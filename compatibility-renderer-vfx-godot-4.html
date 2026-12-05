@@ -82,7 +82,7 @@ footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padd
 <p>Two more things showed up only in Compatibility. Shadow acne (thin stripes) on the figures and props went away with <code>shadow_bias</code> at 0.12 and <code>shadow_normal_bias</code> at 2.5 on the key light. And flame tongues that use premultiplied alpha piled up and clipped to a flat yellow-white. Forward+ keeps the sum in HDR and the filmic tonemap rolls it off to a pale orange. Compatibility has nowhere to put the extra light.</p>
 
 <h2>Do the maths in linear light</h2>
-<p>Since Compatibility hands a <code>source_color</code> uniform to the shader as written (sRGB) and reads <code>ALBEDO</code> back as sRGB, convert on the way in and on the way out, only on that renderer. Vertex colours are written the way they should look and converted on every renderer. This is the code from my stage shader, cut down to the parts that matter. It has run on Forward+, Mobile and Compatibility on 4.4.1 and 4.7.2.</p>
+<p>Since Compatibility hands a <code>source_color</code> uniform to the shader as written (sRGB) and reads <code>ALBEDO</code> back as sRGB, convert on the way in and on the way out, only on that renderer. Vertex colours are written the way they should look and converted on every renderer. The four functions are the ones in my stage shader, which runs on Forward+, Mobile and Compatibility on 4.4.1 and 4.7.2. The <code>fragment()</code> is a cut-down example of how it uses them.</p>
 <pre><code>shader_type spatial;
 uniform vec4 base_color : source_color = vec4(0.62, 0.55, 0.48, 1.0);
 
