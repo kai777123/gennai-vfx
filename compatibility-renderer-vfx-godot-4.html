@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports</title>
+<meta name="description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports">
+<meta property="og:description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Why effects look different in Godot 4's Compatibility renderer and Web exports",
+ "description": "Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.",
+ "url": "https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html",
+ "datePublished": "2026-12-06",
+ "dateModified": "2026-12-06",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports</h1>
+<p class="meta">Updated 2026-12-06. Measured on Godot 4.4.1 and 4.7.2, Forward+, Mobile and Compatibility.</p>
+
+<p>The Compatibility renderer works in sRGB and has no HDR, while Forward+ and Mobile work in linear light with HDR. A flat colour comes out the same in all three. Anything you multiply inside a shader, anything that lights the same spot twice and anything that adds up past white does not. Web exports always use Compatibility, so this is the renderer your players see in the browser. Below is what the Godot docs say, what I measured on my own test stage, and the shader code I use to make the three match.</p>
+
+<h2>What the Godot docs say</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html">renderer overview</a> lists Compatibility's colour buffer as RGBA8, "Low dynamic range, medium precision", against RGBA16F for Forward+. HDR output and the 2D HDR viewport aren't supported. For the Web, Compatibility "is the only choice".</p>
+<p>The <a href="https://docs.godotengine.org/en/stable/engine_details/architecture/internal_rendering_architecture.html">internal rendering architecture</a> page explains why colours shift. In Compatibility, "colors are tonemapped and stored in sRGB format so there is no HDR support", and lights with shadows are blended "in sRGB space instead of linear space".</p>
+<p>The same overview table also lists two particle features that Compatibility doesn't have: particle trails and particle SDF collision. Shaders can tell which case they're in: the built-in <code>OUTPUT_IS_SRGB</code> is <code>true</code> in Compatibility and <code>false</code> in Forward+ and Mobile (<a href="https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/spatial_shader.html">spatial shader reference</a>), and the shader preprocessor has <code>CURRENT_RENDERER</code>.</p>
+
+<h2>What I measured</h2>
+<p>I build a VFX demo stage that has to look the same on all three renderers, because the same project ships as a desktop demo and a Web demo. These numbers come from that stage on Godot 4.4.1 and 4.7.2, measured on 2026-10-22. They are 8-bit pixel values from screenshots of the same view.</p>
+<div class="t"><table>
+<thead><tr><th>Case</th><th>Forward+</th><th>Compatibility</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td>A flat colour from a <code>source_color</code> uniform</td><td>same</td><td>same</td><td>No difference.</td></tr>
+<tr><td>A surface darkened by a vertex colour of 0.25</td><td>136</td><td>63</td><td>Compatibility reads the vertex colour as sRGB, Forward+ as linear. The darkening is about twice as strong.</td></tr>
+<tr><td>A sunlit wall, shadowed sun plus ambient light</td><td>116</td><td>151</td><td>Compatibility lights it much brighter. With only the sun or only the ambient light, the two matched.</td></tr>
+<tr><td>Average brightness of a night view, glow off and on</td><td>33.0 and 33.1</td><td>about 10% darker with glow on</td><td>Glow barely changes Forward+ but darkens the whole Compatibility frame.</td></tr>
+</tbody>
+</table></div>
+<p>Mobile stayed within 1% of Forward+ in every view, so it needed no fix.</p>
+<p>Two more things showed up only in Compatibility. Shadow acne (thin stripes) on the figures and props went away with <code>shadow_bias</code> at 0.12 and <code>shadow_normal_bias</code> at 2.5 on the key light. And flame tongues that use premultiplied alpha piled up and clipped to a flat yellow-white. Forward+ keeps the sum in HDR and the filmic tonemap rolls it off to a pale orange. Compatibility has nowhere to put the extra light.</p>
+
+<h2>Do the maths in linear light</h2>
+<p>Since Compatibility hands a <code>source_color</code> uniform to the shader as written (sRGB) and reads <code>ALBEDO</code> back as sRGB, convert on the way in and on the way out, only on that renderer. Vertex colours are written the way they should look and converted on every renderer. This is the code from my stage shader, cut down to the parts that matter. It has run on Forward+, Mobile and Compatibility on 4.4.1 and 4.7.2.</p>
+<pre><code>shader_type spatial;
+uniform vec4 base_color : source_color = vec4(0.62, 0.55, 0.48, 1.0);
+
+// sRGB &lt;-&gt; linear, the standard formulas
+vec3 to_linear(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, step(c, vec3(0.04045)));
+}
+vec3 to_srgb(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+}
+
+// A source_color uniform, taken to linear light on every renderer
+vec3 uniform_in(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return to_linear(c);
+#else
+	return c;
+#endif
+}
+
+// Linear light, handed back the way the renderer reads ALBEDO
+vec3 albedo_out(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return to_srgb(c);
+#else
+	return c;
+#endif
+}
+
+void fragment() {
+	vec3 c = uniform_in(base_color.rgb);
+	c *= to_linear(COLOR.rgb);   // vertex colour written as it should look, converted everywhere
+	// ... multiply in noise, mottles and tones here, all in linear light ...
+	ALBEDO = albedo_out(c);
+}</code></pre>
+<p>My stage and my packs have used it since then.</p>
+
+<h2>Lights with shadows</h2>
+<p>There's no single number for this one. How much brighter Compatibility gets depends on the balance between the shadowed sun and the ambient light. On my stage I scale the sun's energy on Compatibility only, measured for each look: 0.45 for the daytime look, 0.7 for the dark stage and 1.0 for night. After that, the average difference over 8 camera angles was -0.3%, -0.6% and -2.1%. If your scene has a different balance, measure it the same way: take the same screenshot in both renderers and compare the average brightness of the lit areas.</p>
+
+<h2>Glow</h2>
+<p>I leave glow off by default in demos that also run on the Web. If you need it, set the Compatibility brightness separately rather than reusing the Forward+ environment as is.</p>
+
+<h2>Stacked additive and premultiplied particles</h2>
+<p>When many sprites add light on top of each other, the sum clips at white in the LDR frame. Changing the colour or shape of one tongue didn't help, because it's the sum that clips. What worked was to add half as much light and cover more, so each sprite mostly replaces what's behind it.</p>
+<pre><code>// c = the colour this sprite adds, fa = its alpha (blend_premul_alpha)
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	c *= 0.5;                                   // add half as much light
+	fa = 1.0 - pow(max(1.0 - fa, 0.0), 2.0);    // and cover more of what is behind
+#endif
+	ALBEDO = c;
+	ALPHA = fa;</code></pre>
+<p>On a burning body this brought the colour difference from Forward+ from 13.4 to 9.7 (ΔE).</p>
+
+<h2>A checklist before you ship a Web build</h2>
+<ul>
+<li>Switch the editor to the Compatibility renderer and run the scene there. If the difference shows in the editor too, the renderer causes it and the export is fine.</li>
+<li>Check anything you multiply in a shader: noise, mottles, vertex colours, gradients.</li>
+<li>Check scenes that have a shadowed light and ambient light at the same time.</li>
+<li>Turn glow on and off and compare.</li>
+<li>Look for places where particles pile up: fire, explosions, magic circles. If they go flat white or yellow, see the particle section above.</li>
+<li>Particle trails and particle SDF collision aren't available, so plan a fallback for effects that need them.</li>
+</ul>
+<p>Other people have hit the same thing: <a href="https://github.com/godotengine/godot/issues/88214">godot#88214</a> and <a href="https://forum.godotengine.org/t/how-to-minimize-the-visual-difference-between-rendering-backends/57945">a forum thread on minimizing the difference between backends</a>.</p>
+
+<h2>The packs</h2>
+<p>All my Godot 4 VFX packs are built on this stage and checked on Forward+, Mobile and Compatibility, so their Web demos match the desktop look. The list is in the <a href="./">catalog</a>, and the free versions of thirteen of them are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="fire-effect-godot-4.html">fire</a>, <a href="explosion-effect-godot-4.html">explosions</a>, <a href="best-godot-4-vfx-packs.html">Best Godot 4 VFX packs</a>.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -5,7 +5,7 @@ Facts come from the catalog (live packs only), pack.json (preset counts, Godot
 versions, renderers) and the READMEs (sprite packs). Nothing is guessed: a value
 that cannot be read is left out and printed as MISSING.
 """
-import json, re, html, importlib.util
+import json, re, html, importlib.util, subprocess, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]      # C:\gennai
@@ -17,6 +17,8 @@ SHOP = "https://gennai.itch.io"
 BLUESKY = "https://bsky.app/profile/gennaivfx.bsky.social"
 UTM = "?utm_source=github_pages&utm_medium=catalog"
 H1 = "Godot 4 VFX Packs by gennai"
+# Shown as "Updated" on the catalog. Change by hand when the catalog's content changes.
+UPDATED = "2026-12-06"
 # Guide pages (file, title, one line). Added by hand when a page is written.
 GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
            "A campfire in about 60 lines of GDScript, variations, where particles stop being enough, and the pack."),
@@ -32,8 +34,28 @@ GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
            "A white hit flash, a squash and a blood spray in 3D and 2D, the timing that sells the impact, and the pack."),
           ("sword-trail-godot-4.html", "How to make a sword trail and slash effect in Godot 4",
            "A fading ribbon from the blade's base and tip in about 45 lines, smoothing, slashes and hits, and the pack."),
+          ("compatibility-renderer-vfx-godot-4.html", "Why effects look different in Godot 4's Compatibility renderer and Web exports",
+           "sRGB and no HDR: measured differences on 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match."),
           ("best-godot-4-vfx-packs.html", "Best Godot 4 VFX packs in 2026 (free and paid)",
            "23 packs from 12 authors compared by use: price, 2D or 3D, Godot version, free versions and browser demos. Mine are in the list, said up front.")]
+# One repository per free effect (listed in README.md since 057679b)
+REPO_LIST = [
+ "- [Fire and explosion (PYROLUX Lite)](https://github.com/kai777123/godot-4-free-fire-vfx)",
+ "- [Lightning and laser (ARCFLUX Lite)](https://github.com/kai777123/godot-4-free-lightning-vfx)",
+ "- [Rain (NIMBLUX Lite)](https://github.com/kai777123/godot-4-free-rain-vfx)",
+ "- [Smoke (from PYROLUX)](https://github.com/kai777123/godot-4-free-smoke-vfx)",
+ "- [Sword trail and slash (EDGEFLUX Lite)](https://github.com/kai777123/godot-4-free-sword-vfx)",
+ "- [Ice Lance (GLACILUX Lite)](https://github.com/kai777123/godot-4-free-ice-lance-vfx)",
+ "- [Bullet Impact (MUZZLUX Lite)](https://github.com/kai777123/godot-4-free-gun-vfx)",
+ "- [Dark Magic Bolt (GLYPHLUX Lite)](https://github.com/kai777123/godot-4-free-magic-bolt-vfx)",
+ "- [Dissolve Shader (from CINELUX)](https://github.com/kai777123/godot-4-free-dissolve-vfx)",
+ "- [Fireball (from PYROLUX)](https://github.com/kai777123/godot-4-free-fireball-vfx)",
+ "- [Fireflies (ATMOLUX Lite)](https://github.com/kai777123/godot-4-free-fireflies-vfx)",
+ "- [Fog (from NIMBLUX)](https://github.com/kai777123/godot-4-free-fog-vfx)",
+ "- [Footstep and Landing Dust (TERRALUX Lite)](https://github.com/kai777123/godot-4-free-footstep-dust-vfx)",
+ "- [Water Bolt (UNDALUX Lite)](https://github.com/kai777123/godot-4-free-water-bolt-vfx)",
+ "- [Shockwave (from ARCFLUX)](https://github.com/kai777123/godot-4-free-shockwave-vfx)"
+]
 # itch public titles that differ from the catalog name (catalog starts with a coined word)
 TITLE_OVERRIDE = {"fx2": "Pixel Art Laser Beam & Lightning VFX (ARCBIT)"}
 # sprite packs without a pack.json: README that states Godot / Unity support
@@ -167,6 +189,21 @@ def faq(packs):
             ("Unity support", a5)]
 
 
+def lastmod(rel):
+    """The page's own content date (JSON-LD dateModified, or UPDATED for the catalog).
+    Otherwise today if it differs from git HEAD, else its last commit date."""
+    if rel == "index.html":
+        return UPDATED
+    m = re.search(r'"dateModified": "(\d{4}-\d\d-\d\d)"', (SITE / rel).read_text(encoding="utf-8"))
+    if m:
+        return m.group(1)
+    def git(*a):
+        return subprocess.run(["git", "-C", str(SITE), *a], capture_output=True, text=True).stdout.strip()
+    if git("status", "--porcelain", "--", rel):
+        return datetime.date.today().isoformat()
+    return git("log", "-1", "--format=%cs", "--", rel) or datetime.date.today().isoformat()
+
+
 def build():
     cat, packs = load()
     live_fx = vfx.build(cat, missing)
@@ -183,9 +220,10 @@ def build():
 
     items = []
     for i, p in enumerate(packs, 1):
-        prod = {"@type": "Product", "name": p["name"], "url": f"{SHOP}/{p['slug']}",
-                "brand": {"@type": "Brand", "name": "gennai"}, "description": p["use"]}
-        items.append({"@type": "ListItem", "position": i, "item": prod})
+        # Plain links: Google's product rich results only support single-product pages
+        # (product-snippet docs). Search Console flagged 11 Product items without offers here.
+        items.append({"@type": "ListItem", "position": i, "name": p["name"],
+                      "url": f"{SHOP}/{p['slug']}", "description": p["use"]})
     ld = {"@context": "https://schema.org", "@type": "ItemList", "name": H1,
           "url": BASE, "itemListElement": items}
 
@@ -244,6 +282,7 @@ footer{{margin-top:2.5em;color:var(--muted)}}
 <main>
 <h1>{e(H1)}</h1>
 <p>{e(intro)}</p>
+<p>Updated {UPDATED}.</p>
 <h2>Which pack do I need?</h2>
 <div class="t"><table>
 <thead><tr><th>You need</th><th>Pack</th><th>Size</th><th>Free version</th></tr></thead>
@@ -268,7 +307,7 @@ footer{{margin-top:2.5em;color:var(--muted)}}
 """
     (SITE / "index.html").write_text(page, encoding="utf-8", newline="\n")
 
-    md = [f"# {H1}", "", intro, "", "## Which pack do I need?", "",
+    md = [f"# {H1}", "", intro, "", f"Updated {UPDATED}.", "", "## Which pack do I need?", "",
           "| You need | Pack | Size | Free version |", "|---|---|---|---|"]
     for p in packs:
         free = f"[Free version]({url(p['lite'])})" if p["lite"] else ""
@@ -281,7 +320,8 @@ footer{{margin-top:2.5em;color:var(--muted)}}
         else:
             md.append(f"[Get the pack]({url(p['slug'])}).")
         md.append("")
-    md += ["## Free samples on GitHub", "", "The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx.", ""]
+    md += ["## Free samples on GitHub", "", "The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx. Each effect below also has its own repository:", ""]
+    md += REPO_LIST + [""]
     md += ["## Guides", ""] + [f"[{t}]({BASE}{f}). {d}" for f, t, d in GUIDES] + [""]
     md += ["## Try the effects in your browser", "", f"One page per effect, with the code and a demo that runs in the page: [all effects]({BASE}vfx/)."] + [f"[{x['h1']}]({BASE}vfx/{x['file']}.html). {x['short']}" for x in live_fx] + [""]
     md += ["## FAQ", ""]
@@ -293,12 +333,11 @@ footer{{margin-top:2.5em;color:var(--muted)}}
     (SITE / "README.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
 
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8", newline="\n")
+    paths = ["index.html"] + [f for f, _, _ in GUIDES] + ["vfx/index.html"] + [f"vfx/{x['file']}.html" for x in live_fx]
+    locs = [""] + [f for f, _, _ in GUIDES] + ["vfx/"] + [f"vfx/{x['file']}.html" for x in live_fx]
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f"  <url><loc>{BASE}</loc></url>\n"
-        + "".join(f"  <url><loc>{BASE}{f}</loc></url>\n" for f, _, _ in GUIDES)
-        + f"  <url><loc>{BASE}vfx/</loc></url>\n"
-        + "".join(f"  <url><loc>{BASE}vfx/{x['file']}.html</loc></url>\n" for x in live_fx)
+        + "".join(f"  <url><loc>{BASE}{l}</loc><lastmod>{lastmod(q)}</lastmod></url>\n" for l, q in zip(locs, paths))
         + "</urlset>\n", encoding="utf-8", newline="\n")
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
     print(f"built {len(packs)} packs")

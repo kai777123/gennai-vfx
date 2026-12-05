@@ -223,7 +223,7 @@ def build(catalog, missing, live_only_nav=True):
         ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": title, "description": desc,
               "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": DATE, "dateModified": DATE,
               "author": {"@type": "Person", "name": "gennai", "url": SHOP + "/"}, "dependencies": "Godot 4.4 or newer",
-              "mentions": {"@type": "Product", "name": name, "url": f"{SHOP}/{c['slug']}", "brand": {"@type": "Brand", "name": "gennai"}}}
+              "mentions": {"@type": "CreativeWork", "name": name, "url": f"{SHOP}/{c['slug']}", "creator": {"@type": "Person", "name": "gennai"}}}
         robots = "" if ef["live"] else '<meta name="robots" content="noindex">\n'
         others = "".join(f'<li><a href="{o["file"]}.html">{e(o["h1"])}</a></li>' for o in EFFECTS if o is not ef and o["live"])
         page = f"""<!doctype html>
