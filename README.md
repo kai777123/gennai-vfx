@@ -130,7 +130,23 @@ Sprite sheets for any engine.
 
 ## Free samples on GitHub
 
-The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx.
+The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx. Each effect below also has its own repository:
+
+- [Fire and explosion (PYROLUX Lite)](https://github.com/kai777123/godot-4-free-fire-vfx)
+- [Lightning and laser (ARCFLUX Lite)](https://github.com/kai777123/godot-4-free-lightning-vfx)
+- [Rain (NIMBLUX Lite)](https://github.com/kai777123/godot-4-free-rain-vfx)
+- [Smoke (from PYROLUX)](https://github.com/kai777123/godot-4-free-smoke-vfx)
+- [Sword trail and slash (EDGEFLUX Lite)](https://github.com/kai777123/godot-4-free-sword-vfx)
+- [Ice Lance (GLACILUX Lite)](https://github.com/kai777123/godot-4-free-ice-lance-vfx)
+- [Bullet Impact (MUZZLUX Lite)](https://github.com/kai777123/godot-4-free-gun-vfx)
+- [Dark Magic Bolt (GLYPHLUX Lite)](https://github.com/kai777123/godot-4-free-magic-bolt-vfx)
+- [Dissolve Shader (from CINELUX)](https://github.com/kai777123/godot-4-free-dissolve-vfx)
+- [Fireball (from PYROLUX)](https://github.com/kai777123/godot-4-free-fireball-vfx)
+- [Fireflies (ATMOLUX Lite)](https://github.com/kai777123/godot-4-free-fireflies-vfx)
+- [Fog (from NIMBLUX)](https://github.com/kai777123/godot-4-free-fog-vfx)
+- [Footstep and Landing Dust (TERRALUX Lite)](https://github.com/kai777123/godot-4-free-footstep-dust-vfx)
+- [Water Bolt (UNDALUX Lite)](https://github.com/kai777123/godot-4-free-water-bolt-vfx)
+- [Shockwave (from ARCFLUX)](https://github.com/kai777123/godot-4-free-shockwave-vfx)
 
 ## Guides
 
