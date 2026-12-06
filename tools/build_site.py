@@ -56,6 +56,15 @@ REPO_LIST = [
  "- [Water Bolt (UNDALUX Lite)](https://github.com/kai777123/godot-4-free-water-bolt-vfx)",
  "- [Shockwave (from ARCFLUX)](https://github.com/kai777123/godot-4-free-shockwave-vfx)"
 ]
+# gennai's single shaders on godotshaders.com (group, [(title, url)]). Added by hand when one is posted.
+SHADER_INTRO = 'Some effects are also posted on godotshaders.com as one shader each, under MIT. They are smaller than the packs: one effect and its settings in a single shader file.'
+SHADERS = [
+ ('Fire and explosions', [('Torch Flame Shader (Fire on One Quad)', 'https://godotshaders.com/shader/torch-flame-shader-fire-on-one-quad/'), ('Explosion Fireball Shader', 'https://godotshaders.com/shader/explosion-fireball-shader/'), ('Shockwave Ring Shader (Expanding Ground Blast)', 'https://godotshaders.com/shader/shockwave-ring-shader-expanding-ground-blast/'), ('Muzzle Flash Shader (Random Shape per Shot)', 'https://godotshaders.com/shader/muzzle-flash-shader-random-shape-per-shot/'), ('Pixel Art Explosion Shader (2D)', 'https://godotshaders.com/shader/pixel-art-explosion-shader-2d/')]),
+ ('Lightning, beams and sci-fi', [('Laser Beam and Lightning Shader', 'https://godotshaders.com/shader/laser-and-lightning-beam/'), ('Pixel Art Laser Beam Shader (2D)', 'https://godotshaders.com/shader/pixel-art-laser-beam-shader-2d/'), ('Energy Shield Shader with Hit Ripple', 'https://godotshaders.com/shader/energy-shield-with-hit-ripple/'), ('Hologram Shader (Scanlines, Flicker and Glitch)', 'https://godotshaders.com/shader/hologram-shader-scanlines-flicker-and-glitch/')]),
+ ('Magic and status effects', [('Magic Circle Shader (Procedural Runes)', 'https://godotshaders.com/shader/procedural-magic-circle-2/'), ('Portal Shader (Swirling Vortex)', 'https://godotshaders.com/shader/portal-shader-swirling-vortex/'), ('Dissolve Shader with Glowing Edge', 'https://godotshaders.com/shader/dissolve-shader-with-glowing-edge/'), ('Poison Effect Shader for Any Mesh', 'https://godotshaders.com/shader/poison-effect-shader-for-any-mesh/'), ('Frost Shader Overlay for Any Mesh', 'https://godotshaders.com/shader/frost-overlay-for-any-mesh/')]),
+ ('Combat and items', [('Sword Slash Shader (Arc Trail)', 'https://godotshaders.com/shader/sword-slash-arc/'), ('Blood Splatter Decal Shader', 'https://godotshaders.com/shader/blood-splatter-decal-shader/'), ('Ground Crack Shader (Spreading Decal)', 'https://godotshaders.com/shader/ground-crack-shader-spreading-decal/'), ('Loot Beam Shader (Rarity Light Pillar)', 'https://godotshaders.com/shader/loot-beam-shader-rarity-light-pillar/'), ('Outline Highlight Shader (Pulsing Item Glow)', 'https://godotshaders.com/shader/outline-highlight-shader-pulsing-item-glow/')]),
+ ('Weather and scenery', [('Rain Ripples Shader for Wet Floors', 'https://godotshaders.com/shader/rain-ripples-on-a-wet-floor/'), ('Wet Floor Shader with Puddles', 'https://godotshaders.com/shader/wet-floor-shader-with-puddles/'), ('Ground Fog Shader (Drifting Low Mist, No Fog Volumes)', 'https://godotshaders.com/shader/ground-fog-shader-drifting-low-mist-no-fog-volumes/'), ('God Rays Shader (Fake Light Shafts, No Volumetric Fog)', 'https://godotshaders.com/shader/fake-god-rays-light-shafts-no-volumetric-fog/'), ('Grass Wind Shader (Swaying Blades with Moving Gusts)', 'https://godotshaders.com/shader/grass-wind-shader-swaying-blades-with-moving-gusts/')]),
+]
 # itch public titles that differ from the catalog name (catalog starts with a coined word)
 TITLE_OVERRIDE = {"fx2": "Pixel Art Laser Beam & Lightning VFX (ARCBIT)"}
 # sprite packs without a pack.json: README that states Godot / Unity support
@@ -241,6 +250,10 @@ def build():
             lines += f'<p><a href="{e(url(p["slug"]))}">Get the pack</a>.</p>'
         secs += f'<section><h3 id="{e(p["slug"])}">{e(p["name"])}</h3>{lines}</section>\n'
     faqh = "".join(f"<h3>{e(a)}</h3><p>{e(b)}</p>\n" for a, b in q)
+    def _links(ss):
+        a = [f'<a href="{e(u)}">{e(t)}</a>' for t, u in ss]
+        return a[0] if len(a) == 1 else ', '.join(a[:-1]) + ' and ' + a[-1]
+    shaders = ''.join(f'<p>{e(g)}: {_links(ss)}.</p>\n' for g, ss in SHADERS)
     guides = "".join(f'<p><a href="{e(f)}">{e(t)}</a>. {e(d)}</p>\n' for f, t, d in GUIDES)
     tryfx = "".join(f'<p><a href="vfx/{e(x["file"])}.html">{e(x["h1"])}</a>. {e(x["short"])}</p>\n' for x in live_fx)
     page = f"""<!doctype html>
@@ -292,7 +305,10 @@ footer{{margin-top:2.5em;color:var(--muted)}}
 <h2>The packs</h2>
 {secs}<h2>Free samples on GitHub</h2>
 <p>The free versions of thirteen packs are also on GitHub under the MIT license: <a href="https://github.com/kai777123/godot-4-free-vfx">github.com/kai777123/godot-4-free-vfx</a>.</p>
-<h2>Guides</h2>
+<!-- gs-links -->
+<h2 id="shaders">Single shaders on godotshaders.com</h2>
+<p>{e(SHADER_INTRO)}</p>
+{shaders}<h2>Guides</h2>
 {guides}<h2>Try the effects in your browser</h2>
 <p>One page per effect, with the code and a demo that runs in the page. <a href="vfx/">All effects</a>.</p>
 {tryfx}<h2>FAQ</h2>
@@ -322,6 +338,7 @@ footer{{margin-top:2.5em;color:var(--muted)}}
         md.append("")
     md += ["## Free samples on GitHub", "", "The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx. Each effect below also has its own repository:", ""]
     md += REPO_LIST + [""]
+    md += ["## Single shaders on godotshaders.com", "", SHADER_INTRO, ""] + [f"{g}: " + ", ".join(f"[{t}]({u})" for t, u in ss) + ".  " for g, ss in SHADERS] + [""]
     md += ["## Guides", ""] + [f"[{t}]({BASE}{f}). {d}" for f, t, d in GUIDES] + [""]
     md += ["## Try the effects in your browser", "", f"One page per effect, with the code and a demo that runs in the page: [all effects]({BASE}vfx/)."] + [f"[{x['h1']}]({BASE}vfx/{x['file']}.html). {x['short']}" for x in live_fx] + [""]
     md += ["## FAQ", ""]
