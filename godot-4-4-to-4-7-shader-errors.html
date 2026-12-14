@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t</title>
+<meta name="description" content="gdshader code that compiles on Godot 4.7 but fails on 4.4: stencil_mode, REGION_RECT in fragment, integer abs/clamp/min/max/sign. Test shaders compiled on five versions.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t">
+<meta property="og:description" content="gdshader code that compiles on Godot 4.7 but fails on 4.4: stencil_mode, REGION_RECT in fragment, integer abs/clamp/min/max/sign. Test shaders compiled on five versions.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Godot 4.4 to 4.7 gdshader errors: what changed and what didn't",
+ "description": "gdshader code that compiles on Godot 4.7 but fails on 4.4: stencil_mode, REGION_RECT in fragment, integer abs/clamp/min/max/sign. Test shaders compiled on five versions.",
+ "url": "https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t</h1>
+<p class="meta">Updated 2026-12-15. 231 test runs (a few repeated), each compiled on Godot 4.4.1, 4.5.2, 4.6.3, 4.7.2 and 4.8 in headless mode.</p>
+<p>When a <code>.gdshader</code> that worked on one Godot 4 version fails on another, the error message rarely says that the version is the problem. I wrote test shaders covering render modes, built-ins, built-in functions, hints and uniform types, compiled each on five versions, and kept the ones where the result differed. Three differences came out, and they are below with a fix for each. The same run also gives a list of errors that look version-related but are identical everywhere.</p>
+<p>The check uses Godot's own shader parser through the headless dummy renderer, so it finds syntax and type errors. It does not run the generated GLSL on a GPU, so driver-side compile problems are outside it.</p>
+
+<h2>What the Godot docs say</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/spatial_shader.html">spatial shader reference</a> has a "Stencil modes" section that opens with "Stencil support is experimental, use at your own risk." The <a href="https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/canvas_item_shader.html">CanvasItem shader reference</a> lists <code>REGION_RECT</code> as <code>in vec4</code>, "Visible area of the sprite region in format (x, y, width, height)", under the <code>fragment()</code> built-ins. The <a href="https://docs.godotengine.org/en/4.7/tutorials/shaders/shader_reference/shader_functions.html">built-in functions page</a> lists scalar and vector integer overloads for <code>abs</code>, <code>sign</code>, <code>min</code>, <code>max</code> and <code>clamp</code> through the aliases <code>vec_int_type</code> ("int, ivec2, ivec3, or ivec4") and <code>vec_uint_type</code>. The <a href="https://docs.godotengine.org/en/4.4/tutorials/shaders/shader_reference/shader_functions.html">4.4 version of that page</a> lists them too, which matters for the third case below.</p>
+
+<h2>What I measured</h2>
+<div class="t"><table>
+<thead><tr><th>Shader code</th><th>4.4.1</th><th>4.5.2</th><th>4.6.3</th><th>4.7.2</th><th>4.8</th></tr></thead>
+<tbody>
+<tr><td><code>stencil_mode read, compare_equal, 1;</code> (top level, spatial)</td><td>error</td><td>ok</td><td>ok</td><td>ok</td><td>ok</td></tr>
+<tr><td><code>REGION_RECT</code> in a canvas_item <code>fragment()</code></td><td>error</td><td>ok</td><td>ok</td><td>ok</td><td>ok</td></tr>
+<tr><td><code>int a = abs(-1);</code> (also <code>sign</code>, <code>min</code>, <code>max</code>, <code>clamp</code> on <code>int</code>)</td><td>error</td><td>error</td><td>error</td><td>ok</td><td>ok</td></tr>
+<tr><td><code>uint a = max(1u, 2u);</code> (also <code>min</code>, <code>clamp</code> on <code>uint</code>)</td><td>error</td><td>error</td><td>error</td><td>ok</td><td>ok</td></tr>
+<tr><td>The same calls on <code>ivec2</code>, <code>ivec3</code>, <code>uvec2</code></td><td>ok</td><td>ok</td><td>ok</td><td>ok</td><td>ok</td></tr>
+</tbody>
+</table></div>
+
+<h2>Difference 1: <code>stencil_mode</code> needs 4.5 or later</h2>
+<p>On 4.4.1 the line gives <code>Expected constant, function, uniform or varying.</code> and the shader fails. On 4.5.2 and later it compiles. Note the position: <code>stencil_mode</code> is its own statement outside <code>render_mode</code>. If you put it inside <code>render_mode</code>, every version fails, with <code>Invalid render mode: 'stencil_mode'.</code> on 4.4.1 and <code>Expected an identifier for render mode.</code> on 4.5.2 and later. I found no 4.4 syntax for stencils, so a shader that needs the stencil can't be ported to 4.4 unchanged.</p>
+<pre><code>shader_type spatial;
+stencil_mode read, compare_equal, 1;   // 4.5 and later
+void fragment() { ALBEDO = vec3(1.0); }</code></pre>
+
+<h2>Difference 2: <code>REGION_RECT</code> in <code>fragment()</code> needs 4.5 or later</h2>
+<p>On 4.4.1: <code>Unknown identifier in expression: 'REGION_RECT'.</code> On 4.5.2 and later it compiles in <code>fragment()</code>. In <code>vertex()</code> it is unknown on every version I tested, in line with the docs listing it under the fragment built-ins only.</p>
+
+<h2>Difference 3: integer forms of <code>abs</code>, <code>sign</code>, <code>min</code>, <code>max</code>, <code>clamp</code> need 4.7</h2>
+<p>This is the one that looks like a typing mistake. On 4.4.1, 4.5.2 and 4.6.3, <code>int a = abs(-1);</code> fails with <code>Invalid assignment of 'float' to 'int'.</code> and the <code>uint</code> forms fail with <code>Invalid assignment of 'float' to 'uint'.</code> The call resolves to the float overload. On 4.7.2 and 4.8 it compiles. The vector forms (<code>ivec2</code>, <code>ivec3</code>, <code>uvec2</code>) work on all five versions. The 4.4 documentation already lists the scalar integer signatures, but the 4.4.1 compiler did not accept them in my test.</p>
+<p>A form that compiled on all five versions goes through float:</p>
+<pre><code>int a = int(abs(float(i)));
+int b = int(clamp(float(i), 0.0, 5.0));
+uint c = uint(max(float(u), 2.0));
+int d = (i &lt; 5) ? i : 5;   // min without the overload</code></pre>
+<p>Float has 24 bits of integer precision, so integers above 2^24 are not exact after this round trip. Use the plain call on 4.7 and later if you need large values.</p>
+
+<h2>Errors that are not version problems</h2>
+<p>These failed the same way on all five versions, so changing the Godot version will not fix them.</p>
+<div class="t"><table>
+<thead><tr><th>Code</th><th>Error on every version tested</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><code>texture(SCREEN_TEXTURE, SCREEN_UV)</code></td><td><code>SCREEN_TEXTURE has been removed in favor of using hint_screen_texture with a uniform.</code></td><td><code>uniform sampler2D screen_tex : hint_screen_texture;</code></td></tr>
+<tr><td><code>struct S { float a; }; uniform S s;</code></td><td><code>The 'struct' data type is not supported for uniforms.</code></td><td>Use separate uniforms or an array.</td></tr>
+<tr><td><code>float a = true ? 1 : 0.5;</code></td><td><code>Invalid argument to ternary operator: 'bool, int, float'.</code></td><td>Write <code>1.0</code>.</td></tr>
+<tr><td><code>float a[2] = {1.0, 2};</code></td><td><code>Invalid assignment of 'int' to 'float'.</code></td><td>Write <code>2.0</code>.</td></tr>
+<tr><td><code>uniform vec3 v : hint_range(0.0, 1.0, 0.1);</code></td><td><code>Range hint is for 'float' and 'int' only.</code></td><td>Use a float or int uniform for a range hint.</td></tr>
+</tbody>
+</table></div>
+
+<h2>What was identical on all five versions</h2>
+<p>These gave the same result (accepted, or rejected with the same message) on every version in my run: <code>group_uniforms</code>, <code>instance uniform</code> with and without a hint, function-style <code>#define</code> macros, <code>global uniform</code>, <code>VIEW_INDEX</code>, <code>hint_depth_texture</code> and the other texture hints I tried, the <code>fog</code> and <code>sky</code> shader types, <code>alpha_to_coverage</code>, <code>depth_prepass_alpha</code>, <code>shadow_to_opacity</code>, the toon diffuse and specular modes, <code>particle_trails</code>, 44 spatial and 21 canvas_item built-in identifiers, and dozens of built-in functions such as <code>textureGather</code>, <code>bitfieldExtract</code>, <code>fma</code> and <code>frexp</code>.</p>
+
+<h2>A checklist when you move a shader between versions</h2>
+<ul>
+<li>Search for <code>stencil_mode</code> and <code>REGION_RECT</code> if you target 4.4.</li>
+<li>Search for scalar <code>abs</code>, <code>sign</code>, <code>min</code>, <code>max</code>, <code>clamp</code> whose result is assigned to <code>int</code> or <code>uint</code> if you target anything before 4.7.</li>
+<li>If the error is one in the second table, it is the code, not the version.</li>
+<li>Compile every shader on your oldest and newest target. Headless is enough for syntax: run <code>godot --headless -s script.gd</code> with a script that sets <code>Shader.code</code>, and the error is printed.</li>
+</ul>
+
+<h2>The packs</h2>
+<p>My Godot 4 VFX packs are written as code and checked on Forward+, Mobile and Compatibility, with Web demos. The list is in the <a href="./">catalog</a>, and the whole set is in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trouble_3">Godot 4 VFX complete collection</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>, <a href="shader-works-in-editor-not-export-godot-4.html">shader missing after export</a></p>
+</footer>
+</main>
+</body>
+</html>

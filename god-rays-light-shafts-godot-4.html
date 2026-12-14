@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make god rays and light shafts in Godot 4</title>
+<meta name="description" content="A light shaft in Godot 4 from a cylinder and two small shaders: soft edges, a pool of light on the floor and drifting dust. The numbers, variations for moonlight, trees and caves, and where it runs out.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make god rays and light shafts in Godot 4">
+<meta property="og:description" content="A light shaft in Godot 4 from a cylinder and two small shaders: soft edges, a pool of light on the floor and drifting dust. The numbers, variations for moonlight, trees and caves, and where it runs out.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_light_godot4.png">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make god rays and light shafts in Godot 4",
+ "description": "A light shaft in Godot 4 from a cylinder and two small shaders: soft edges, a pool of light on the floor and drifting dust. The numbers, variations for moonlight, trees and caves, and where it runs out.",
+ "url": "https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_light_godot4.png",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "Product", "name": "Light Shafts & Ambient VFX for Godot 4", "url": "https://gennai.itch.io/light-shafts-ambient-vfx-godot-4", "brand": {"@type": "Brand", "name": "gennai"}}
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make god rays and light shafts in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
+<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+
+<p>Short version: a light shaft is a cone of light you can see, and in a game it's a cheap mesh and not a light. The shaft is a cylinder that is narrow at the top and wide at the bottom, with no end caps, and a shader that fades it toward its own edges and toward the floor. A second quad on the floor makes the pool of light where it lands. A few dozen specks of dust drifting inside it do most of the selling. Below is one script and two small shaders, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
+
+<figure>
+<img src="img/diy_light_godot4.gif" alt="A slanted shaft of warm light comes down through a dark room in Godot 4 and lands in a soft pool on the floor, with specks of dust drifting inside it" width="640" height="360">
+<figcaption>The 3D version on Godot 4.7.2, Forward+. Nothing is moving except the dust and a slow change in brightness.</figcaption>
+</figure>
+
+<h2>The 3D version</h2>
+<p>Put <code>light.gd</code> on a <code>Node3D</code> where the light comes in, like a window or a gap in the roof, and tilt the node. The shaft runs along the node's local -Y. The script works out how far that line is from the floor, builds the cylinder to that length, puts the pool where the line meets the floor, and fills the beam with dust. <code>strength</code> sets the brightness of everything.</p>
+<p><code>light_shaft.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform vec4 tint : source_color = vec4(1.0, 0.86, 0.6, 1.0);
+uniform float strength = 0.5;
+
+void fragment() {
+	// facing is 1 where the surface faces you and 0 at the silhouette, so the edges melt away
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float soft = pow(facing, 2.0);
+	float along = pow(1.0 - UV.y, 0.7) * smoothstep(0.0, 0.05, UV.y);   // bright at the window, gone at the floor
+	float bands = 0.8 + 0.2 * sin(UV.x * TAU * 6.0 + TIME * 0.3);      // slow vertical streaks
+	ALBEDO = tint.rgb * strength * soft * along * bands;
+	ALPHA = 1.0;
+}</code></pre>
+<p><code>light_pool.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform vec4 tint : source_color = vec4(1.0, 0.86, 0.6, 1.0);
+uniform float strength = 0.5;
+
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float a = pow(1.0 - smoothstep(0.0, 1.0, r), 2.0);
+	ALBEDO = tint.rgb * strength * a;
+	ALPHA = 1.0;
+}</code></pre>
+<p><code>light.gd</code></p>
+<pre><code>extends Node3D
+# Put this node where the light comes in (a window, a gap in the roof). It points its local -Y at the floor
+# and builds the shaft, the pool of light where it lands, and the dust floating inside it.
+const FLOOR_Y := 0.0
+const TOP_RADIUS := 0.45
+const BOTTOM_RADIUS := 1.2
+const POOL_SIZE := 4.2
+const BREATH_TIME := 5.0
+const MOTE_COUNT := 90
+
+@export var strength := 0.5
+var _shaft_mat := ShaderMaterial.new()
+var _pool_mat := ShaderMaterial.new()
+
+func _ready() -&gt; void:
+	var down := global_transform.basis * Vector3.DOWN
+	var length := (global_position.y - FLOOR_Y) / -down.y     # distance along the beam to the floor
+	_shaft_mat.shader = load(&quot;res://light_shaft.gdshader&quot;)
+	_pool_mat.shader = load(&quot;res://light_pool.gdshader&quot;)
+	_shaft_mat.set_shader_parameter(&quot;strength&quot;, strength)
+	_pool_mat.set_shader_parameter(&quot;strength&quot;, strength)
+
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = TOP_RADIUS
+	cyl.bottom_radius = BOTTOM_RADIUS
+	cyl.height = length
+	cyl.radial_segments = 32
+	cyl.rings = 1
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var shaft := MeshInstance3D.new()
+	shaft.mesh = cyl
+	shaft.material_override = _shaft_mat
+	shaft.position = Vector3(0, -length * 0.5, 0)
+	add_child(shaft)
+
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * POOL_SIZE
+	var pool := MeshInstance3D.new()
+	pool.mesh = q
+	pool.material_override = _pool_mat
+	add_child(pool)
+	pool.top_level = true
+	pool.global_position = global_position + down * length + Vector3.UP * 0.02
+	pool.rotation_degrees = Vector3(-90, 0, 0)
+
+	_motes(length)
+
+	var tw := create_tween().set_loops()    # the beam breathes a little
+	tw.tween_method(_set_strength, strength, strength * 0.65, BREATH_TIME * 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(_set_strength, strength * 0.65, strength, BREATH_TIME * 0.5).set_trans(Tween.TRANS_SINE)
+
+func _set_strength(v: float) -&gt; void:
+	_shaft_mat.set_shader_parameter(&quot;strength&quot;, v)
+	_pool_mat.set_shader_parameter(&quot;strength&quot;, v)
+
+func _motes(length: float) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(TOP_RADIUS, length * 0.5, TOP_RADIUS)
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.02
+	pm.initial_velocity_max = 0.1
+	pm.gravity = Vector3.ZERO
+	var s := SphereMesh.new()
+	s.radius = 0.01
+	s.height = 0.02
+	s.radial_segments = 6
+	s.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.95, 0.8)
+	s.material = mat
+	var p := GPUParticles3D.new()
+	p.amount = MOTE_COUNT
+	p.lifetime = 8.0
+	p.preprocess = 8.0            # start with the air already full
+	p.local_coords = true         # the motes stay with the beam if you move it
+	p.process_material = pm
+	p.draw_pass_1 = s
+	p.position = Vector3(0, -length * 0.5, 0)
+	p.visibility_aabb = AABB(Vector3(-3, -length, -3), Vector3(6, length * 1.2, 6))
+	add_child(p)</code></pre>
+
+<h2>Why the timing matters</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Value</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Soft edges</td><td>facing<sup>2</sup></td><td>A cylinder has a hard silhouette. The shader multiplies the brightness by how much the surface faces the camera, so it falls to zero at the silhouette and the beam looks like a volume from every side. Without this the shaft looks like a glowing tube.</td></tr>
+<tr><td>Top to floor</td><td>0.45 m to 1.2 m</td><td>The beam is brightest at the window and fades before the floor, and it spreads out as it goes. The fade along the length uses the cylinder's UV, so it works for any length.</td></tr>
+<tr><td>Streaks</td><td>6, slow</td><td>A sine wave around the cylinder at 0.8 to 1.0 of the brightness, scrolled with <code>TIME</code>. It's subtle on purpose: you notice it only when it's missing.</td></tr>
+<tr><td>Pool</td><td>4.2 m</td><td>A quad on the floor with an additive radial falloff. The shaft and the pool share <code>strength</code>, so they always move together.</td></tr>
+<tr><td>Breathing</td><td>5.0 s</td><td>A looping tween takes the strength down to 65 percent and back on a sine curve. Air is never perfectly still.</td></tr>
+<tr><td>Dust</td><td>90 motes</td><td>Tiny unshaded spheres drifting at 2 to 10 cm per second in a box the size of the beam's top. <code>preprocess = 8</code> fills the air before the first frame, and <code>local_coords</code> keeps them in the beam if you move it.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Variations</h2>
+<p>Moonlight is a blue-white <code>tint</code> and a lower strength. A sunset is an orange tint and a steeper tilt. For several shafts from one window, put a few nodes side by side with slightly different angles and widths. For god rays through trees, scatter several thin shafts with different radii and heights. For a cave crack, a very thin top radius with a very wide bottom looks right. All of these are the same script with other numbers.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The shaft only shows light, it doesn't cast any. The floor under the pool isn't brighter, and a character walking through the beam isn't lit by it. If you want that you add a real <code>SpotLight3D</code> and match the angle by hand.</p>
+<p>It doesn't know about the geometry. A crate or a wall crossing the beam gets a plain edge where the cylinder passes through it, and the beam doesn't stop at occluders such as tree trunks. Fixing that means reading the depth texture, which this shader doesn't do.</p>
+<p>Godot's volumetric fog draws real shafts that do react to occluders, but only on Forward+. This version trades that for working on every renderer.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for this is <a href="https://gennai.itch.io/light-shafts-ambient-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=light">Light Shafts &amp; Ambient VFX for Godot 4</a>. One node and a shaft of sunlight stands in your room, thick from every angle, with dust turning over inside it and a pool of light where it lands. It has five sources (attic window, canopy gap, cave crack, skylight, moonlight), god rays through an opening you size with gaps for trunks and pillars, dust that lights up inside the shaft and goes dark outside it, fireflies, pollen, falling leaves, haze and steam, and a whole room from one node. That's 64 presets in 3D and 2D. Every beam and mote is a static mesh moved in the vertex shader, so there's no particle system, no volumetric fog and no light required. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: a shaft is the light you see and not the light that falls on things (<code>add_light</code> gives it a real SpotLight3D), and no depth texture is read, so a crate crossing a beam gets a plain edge.</p>
+<figure>
+<img src="img/atmolux_attic_window.gif" alt="Light Shafts and Ambient VFX for Godot 4: attic window shafts with dust and a pool of light on the floor" loading="lazy">
+<figcaption>Attic window shafts, from the pack.</figcaption>
+</figure>
+<p>The free <a href="https://gennai.itch.io/free-god-rays-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=light">god rays</a> are on itch, and the free versions of my other packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/ambient">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particles or shaders missing in a Godot 4 Web export</title>
+<meta name="description" content="Why particles and shaders look wrong or disappear in a Godot 4 Web export: the Web build uses Compatibility, unsupported particle features, VRAM texture compression targets. Tested on Godot 4.4.1 and 4.7.2.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Particles or shaders missing in a Godot 4 Web export">
+<meta property="og:description" content="Why particles and shaders look wrong or disappear in a Godot 4 Web export: the Web build uses Compatibility, unsupported particle features, VRAM texture compression targets. Tested on Godot 4.4.1 and 4.7.2.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Particles or shaders missing in a Godot 4 Web export",
+ "description": "Why particles and shaders look wrong or disappear in a Godot 4 Web export: the Web build uses Compatibility, unsupported particle features, VRAM texture compression targets. Tested on Godot 4.4.1 and 4.7.2.",
+ "url": "https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Particles or shaders missing in a Godot 4 Web export</h1>
+<p class="meta">Updated 2026-12-15. Checked with Godot 4.4.1 and 4.7.2 in headless mode. The Web export was run on 4.7.2 only, and I did not open the exported build in a browser for this page.</p>
+<p>A Web export of a Godot 4 project does not use the renderer you work in. It uses Compatibility (WebGL 2.0), and some particle features and export settings behave differently there. This page lists the causes I could confirm, either by running a test project or from the Godot documentation, and what to change for each. Causes I could not back up are left out.</p>
+
+<h2>What the Godot docs say</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html">Web export page</a> says: "Godot 4 can only target WebGL 2.0 (using the Compatibility rendering method)." and "Forward+/Mobile are not supported on the web platform". The <a href="https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html">renderer overview</a> lists two particle features as not supported in Compatibility: particle trails and particle SDF collision. It also says that when you develop for the web, "Compatibility is the only choice".</p>
+<p>The <a href="https://docs.godotengine.org/en/stable/classes/class_gpuparticles3d.html">GPUParticles3D reference</a> adds two details. <code>emit_particle()</code> "is only supported on the Forward+ and Mobile rendering methods, not Compatibility". And if the particle material doesn't have <code>use_particle_trails</code> turned on, "setting trail_enabled to true will have no effect".</p>
+
+<h2>What I reproduced</h2>
+<p>The test project is a Forward+ project with a <code>GPUParticles3D</code> that has <code>trail_enabled</code> set, plus a PNG imported as VRAM Compressed. I ran it headless on 4.4.1 and 4.7.2 and exported it with two Web presets that differ only in the VRAM compression targets.</p>
+<div class="t"><table>
+<thead><tr><th>Check</th><th>Godot 4.4.1</th><th>Godot 4.7.2</th></tr></thead>
+<tbody>
+<tr><td>Project renderer</td><td><code>forward_plus</code></td><td><code>forward_plus</code></td></tr>
+<tr><td><code>rendering/renderer/rendering_method.web</code>, which I never set</td><td><code>gl_compatibility</code></td><td><code>gl_compatibility</code></td></tr>
+<tr><td><code>GPUParticles3D</code> has <code>trail_enabled</code>, <code>sub_emitter</code>, <code>visibility_aabb</code></td><td>yes</td><td>yes</td></tr>
+<tr><td><code>CPUParticles3D.convert_from_particles()</code> exists</td><td>yes</td><td>yes</td></tr>
+<tr><td>Web export, VRAM compression <em>For Desktop</em> on: texture data in the .pck</td><td>not run (no 4.4.1 Web template on my machine)</td><td><code>spark.png-...s3tc.ctex</code> is packed</td></tr>
+<tr><td>Web export, both VRAM compression targets off</td><td>not run</td><td>only <code>spark.png.import</code> is packed, no texture data, no warning</td></tr>
+</tbody>
+</table></div>
+<p>So a project set to Forward+ still gets a Compatibility default for the Web, and a texture that is imported as VRAM Compressed can be left out of the export without any message in the command-line export log.</p>
+
+<h2>Cause 1: you tested in Forward+ and the Web build is Compatibility</h2>
+<p>Because of the setting above, what you see in the editor is not what the browser renders. Switch the project to Compatibility (or run the editor with <code>--rendering-method gl_compatibility</code>) and look at the effect there first. If it already looks wrong, the renderer is the cause and the export is fine. The colour and brightness differences are measured in <a href="compatibility-renderer-vfx-godot-4.html">this guide</a>.</p>
+<p>I rendered the same non-trail particle effect on 4.7.2 in both renderers. In Compatibility the particles still appear, but where they overlap the centre saturates to a bright yellow-white and the effect looks brighter than in Forward+. So a difference like this is the renderer, not a broken export.</p>
+<figure><img src="img/trouble_compare_1.png" alt="The same particles in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Same particles on Godot 4.7.2. Left: Forward+. Right: Compatibility, with a brighter, more saturated centre.</figcaption></figure>
+
+<h2>Cause 2: the effect uses a feature Compatibility doesn't have</h2>
+<p>Trails, SDF collision and <code>emit_particle()</code> are listed above as unsupported in Compatibility. I ran a <code>trail_enabled</code> particle system under Compatibility on 4.7.2: Godot prints <code>The Compatibility renderer does not support particle trails.</code> and the effect is not blank, but the ribbons do not form a continuous band. They scatter as short fragments. What follows from the docs:</p>
+<ul>
+<li>Don't rely on particle trails, particle SDF collision or <code>emit_particle()</code> in a Web build. Build the trail from something else, such as a mesh strip.</li>
+<li>To find out whether the GPU particle path is the problem, <code>CPUParticles3D</code> is the other particle node; <code>convert_from_particles()</code> exists on it in 4.4.1 and 4.7.2.</li>
+</ul>
+<p>Compare the same trail particles in both renderers below. The right image is Compatibility.</p>
+<figure><img src="img/trouble_compare_2.png" alt="Trail ribbons in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Same trail setup on Godot 4.7.2. Left: Forward+, a connected ribbon. Right: Compatibility, short separate pieces.</figcaption></figure>
+
+<h2>Cause 3: the texture was not exported for the Web</h2>
+<p>The Web export page says: "If you plan to use VRAM compression make sure that VRAM Texture Compression is enabled for the targeted platforms". In my test the preset with both targets off exported the .import file but no compressed texture data, and Godot printed nothing about it. Fix: in the Web export preset turn on <em>VRAM Texture Compression &gt; For Desktop</em>, or change the texture's import mode away from VRAM Compressed (for example to Lossless) and re-import. The doc also says that enabling both targets gives "a bigger, but more compatible export".</p>
+<p>I did not open a real Web build in a browser. As a stand-in I reproduced it by giving the particles a texture that failed to load (a null texture) on 4.7.2. Godot logs <code>Resource file not found</code> and the particles draw as crisp solid squares, not black and not hidden. Treat this as a reproduction of the missing-texture case, not as a capture of an actual Web export.</p>
+
+<h2>Cause 4: particles vanish when the emitter leaves the screen</h2>
+<p>The GPUParticles3D reference says: "Grow the box if particles suddenly appear/disappear when the node enters/exits the screen." The property is <code>visibility_aabb</code>, and it exists in both versions I tested.</p>
+<p>In my test, with a small <code>visibility_aabb</code> particles that come in from outside the screen did not appear at all. After enlarging the box they appeared.</p>
+
+<h2>Cause 5: nothing renders at all</h2>
+<p>If the page loads but the project does not run, check the threads setting. The docs say a threaded export needs the headers <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code>, and that without them "the project will not run".</p>
+
+<h2>What does not apply to the Web</h2>
+<p>You may read that shader compilation hitches or "ubershaders" are the problem. The <a href="https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html">pipeline compilation page</a> says: "This page only applies to the Forward+ and Mobile renderers, not Compatibility." and, for the Web, "the shader baker is not supported on the web platform". For Compatibility the page's advice is the older one: show materials, shaders and particles on screen for at least one frame while the level loads.</p>
+
+<h2>A checklist before you ship a Web build</h2>
+<ul>
+<li>Run the scene with the Compatibility renderer in the editor first.</li>
+<li>Look for particle trails, SDF collision and <code>emit_particle()</code>.</li>
+<li>In the export preset, enable a VRAM compression target, or avoid VRAM Compressed for textures the effect needs.</li>
+<li>Check <code>visibility_aabb</code> on emitters that move or sit near the screen edge.</li>
+<li>If you use threads, serve the two cross-origin headers.</li>
+</ul>
+
+<h2>The packs</h2>
+<p>My Godot 4 VFX packs are written as code and checked on Forward+, Mobile and Compatibility, with Web demos. The list is in the <a href="./">catalog</a>, and the whole set is in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trouble_1">Godot 4 VFX complete collection</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>, <a href="best-godot-4-vfx-packs.html">Best Godot 4 VFX packs</a></p>
+</footer>
+</main>
+</body>
+</html>

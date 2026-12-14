@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a magic circle and a spell bolt in Godot 4</title>
+<meta name="description" content="A magic circle that draws itself and a spell bolt in Godot 4 with one script and one shader: rings, runes and a star from formulas, a charge, a bolt with a trail and an impact. The timing, variations, and where it runs out.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/magic-circle-spell-bolt-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a magic circle and a spell bolt in Godot 4">
+<meta property="og:description" content="A magic circle that draws itself and a spell bolt in Godot 4 with one script and one shader: rings, runes and a star from formulas, a charge, a bolt with a trail and an impact. The timing, variations, and where it runs out.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/magic-circle-spell-bolt-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_magic_godot4.png">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a magic circle and a spell bolt in Godot 4",
+ "description": "A magic circle that draws itself and a spell bolt in Godot 4 with one script and one shader: rings, runes and a star from formulas, a charge, a bolt with a trail and an impact. The timing, variations, and where it runs out.",
+ "url": "https://kai777123.github.io/gennai-vfx/magic-circle-spell-bolt-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_magic_godot4.png",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "Product", "name": "Dark Magic, Holy & Arcane VFX for Godot 4", "url": "https://gennai.itch.io/magic-spell-vfx-godot-4", "brand": {"@type": "Brand", "name": "gennai"}}
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a magic circle and a spell bolt in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
+<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+
+<p>Short version: a spell is a build-up and a release. A circle draws itself line by line in front of the caster, it brightens as it charges, and then a bolt leaves through it and bursts where it lands. The circle is a single quad with one shader that draws every ring, rune and star from formulas, so it needs no texture. The bolt is a glowing sphere with a particle trail, moved by a tween. Below is one script and one shader, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
+
+<figure>
+<img src="img/diy_magic_godot4.gif" alt="A violet magic circle draws itself ring by ring in front of a dummy target in Godot 4, flashes as it charges and fires a glowing bolt with a trail that bursts on the target" width="640" height="360">
+<figcaption>The 3D version on Godot 4.7.2, Forward+. The circle hangs 1.3 m above the floor and the target is 7 m away.</figcaption>
+</figure>
+
+<h2>The 3D version</h2>
+<p>Put <code>magic.gd</code> on a <code>Node3D</code> where the circle should hang, and call <code>cast(target)</code> with a point in world space. The circle faces the node's local +Z, so turn the node to aim it. The bolt leaves in a straight line to the target, and the game decides whether anything was hit. With <code>autoplay</code> on it casts at the exported <code>target</code> every 3.2 seconds.</p>
+<p><code>circle.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform vec4 tint : source_color = vec4(0.65, 0.35, 1.0, 1.0);
+uniform float draw : hint_range(0.0, 1.0) = 0.0;   // how much of the circle has been drawn
+uniform float glow : hint_range(0.0, 1.0) = 0.0;   // charge
+uniform float fade : hint_range(0.0, 1.0) = 0.0;   // 1 = gone
+uniform float spin_speed = 0.5;
+const float W = 0.012;
+
+float hash(float n) { return fract(sin(n * 91.7) * 43758.5); }
+
+vec2 rot(vec2 p, float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
+// distance to the edge of a regular polygon with n sides and a circumradius of 1
+float poly(vec2 p, float n) {
+	float a = atan(p.x, p.y) + PI;
+	float s = TAU / n;
+	return abs(cos(floor(0.5 + a / s) * s - a) * length(p) - cos(PI / n));
+}
+
+float line(float d, float w) { return 1.0 - smoothstep(w, w * 2.0, d); }
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float ang = fract(atan(p.y, p.x) / TAU);       // 0..1 once around
+	// the four parts draw one after another, each sweeping round the circle
+	float v0 = clamp(draw * 4.0, 0.0, 1.0);        // rim rings
+	float v1 = clamp(draw * 4.0 - 1.0, 0.0, 1.0);  // runes
+	float v2 = clamp(draw * 4.0 - 2.0, 0.0, 1.0);  // star
+	float v3 = clamp(draw * 4.0 - 3.0, 0.0, 1.0);  // hub ring
+
+	float rim = line(abs(r - 0.96), W) + 0.6 * line(abs(r - 0.88), W * 0.7);
+	rim *= step(ang, v0);
+
+	float k = floor(ang * 24.0);                    // 24 slots, some with a rune bar in them
+	float cell = fract(ang * 24.0);
+	float on = step(0.35, hash(k));
+	float top = 0.74 + 0.1 * hash(k + 3.0);
+	float runes = on * step(0.25, cell) * step(cell, 0.75) * step(0.74, r) * step(r, top);
+	runes *= step(ang, v1);
+
+	vec2 q = rot(p, TIME * spin_speed) / 0.7;       // the star turns slowly
+	float star = max(line(poly(q, 3.0) * 0.7, W), line(poly(rot(q, PI), 3.0) * 0.7, W));
+	star *= step(ang, v2);
+
+	float hub = line(abs(r - 0.28), W) + (1.0 - smoothstep(0.02, 0.05, r));
+	hub *= step(ang, v3);
+
+	float m = (rim + runes + star + hub) * step(r, 1.0);
+	ALBEDO = tint.rgb * (m * (1.0 + 2.0 * glow) + glow * 0.5 * exp(-r * r * 6.0)) * (1.0 - fade);
+	ALPHA = 1.0;
+}</code></pre>
+<p><code>magic.gd</code></p>
+<pre><code>extends Node3D
+# Put this where the circle should hang. cast(target) draws the circle, charges it, fires a bolt through it at target.
+const DRAW_TIME := 1.0
+const CHARGE_TIME := 0.25
+const FADE_TIME := 0.4
+const BOLT_SPEED := 18.0
+const TRAIL_LIFE := 0.35
+const CIRCLE_SIZE := 2.4
+const AUTOPLAY_INTERVAL := 3.2
+
+@export var autoplay := true
+@export var target := Vector3(0, 1.3, -7)
+var _mat := ShaderMaterial.new()
+var _violet := Color(0.65, 0.35, 1.0)
+
+func _ready() -&gt; void:
+	_mat.shader = load(&quot;res://circle.gdshader&quot;)
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * CIRCLE_SIZE
+	var m := MeshInstance3D.new()
+	m.mesh = q
+	m.material_override = _mat
+	add_child(m)
+	_param(&quot;draw&quot;, 0.0)
+	if autoplay:
+		cast(target)
+		var t := Timer.new()
+		t.wait_time = AUTOPLAY_INTERVAL
+		t.autostart = true
+		t.timeout.connect(func(): cast(target))
+		add_child(t)
+
+func _param(param: String, v: float) -&gt; void:
+	_mat.set_shader_parameter(param, v)
+
+func cast(to: Vector3) -&gt; void:
+	_param(&quot;draw&quot;, 0.0)
+	_param(&quot;glow&quot;, 0.0)
+	_param(&quot;fade&quot;, 0.0)
+	var tw := create_tween()
+	tw.tween_method(func(v: float): _param(&quot;draw&quot;, v), 0.0, 1.0, DRAW_TIME)        # rings and runes draw themselves
+	tw.tween_method(func(v: float): _param(&quot;glow&quot;, v), 0.0, 1.0, CHARGE_TIME)      # then it charges
+	tw.tween_callback(_release.bind(to))
+	tw.tween_method(func(v: float): _param(&quot;glow&quot;, v), 1.0, 0.0, 0.15)
+	tw.tween_method(func(v: float): _param(&quot;fade&quot;, v), 0.0, 1.0, FADE_TIME)
+
+func _release(to: Vector3) -&gt; void:
+	var orb := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.12
+	s.height = 0.24
+	s.material = _glow_mat(Color(0.9, 0.8, 1.0))
+	orb.mesh = s
+	get_parent().add_child(orb)
+	orb.global_position = global_position
+	var trail := _trail()
+	orb.add_child(trail)
+	var time := global_position.distance_to(to) / BOLT_SPEED
+	var tw := create_tween()
+	tw.tween_property(orb, &quot;global_position&quot;, to, time)
+	tw.tween_callback(func():
+		trail.emitting = false
+		orb.mesh = null          # the orb is gone, the trail finishes on its own
+		_impact(to))
+	get_tree().create_timer(time + TRAIL_LIFE + 0.2).timeout.connect(orb.queue_free)
+
+func _trail() -&gt; GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.5
+	pm.gravity = Vector3.ZERO
+	pm.scale_min = 0.4
+	pm.scale_max = 1.0
+	var d := SphereMesh.new()
+	d.radius = 0.03
+	d.height = 0.06
+	d.radial_segments = 6
+	d.rings = 3
+	d.material = _glow_mat(_violet)
+	var p := GPUParticles3D.new()
+	p.amount = 60
+	p.lifetime = TRAIL_LIFE
+	p.local_coords = false         # drops stay where they were left, which draws the tail
+	p.process_material = pm
+	p.draw_pass_1 = d
+	p.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40))
+	p.emitting = true
+	return p
+
+func _impact(at: Vector3) -&gt; void:
+	var f := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.5
+	s.height = 1.0
+	var mat := _glow_mat(Color(0.85, 0.7, 1.0, 0.9))
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	s.material = mat
+	f.mesh = s
+	get_parent().add_child(f)
+	f.global_position = at
+	f.scale = Vector3.ONE * 0.2
+	var tw := create_tween().set_parallel()
+	tw.tween_property(f, &quot;scale&quot;, Vector3.ONE * 1.4, 0.2)
+	tw.tween_property(mat, &quot;albedo_color:a&quot;, 0.0, 0.2)
+	tw.chain().tween_callback(f.queue_free)
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 0, 1)
+	pm.spread = 70.0
+	pm.initial_velocity_min = 2.0
+	pm.initial_velocity_max = 7.0
+	pm.gravity = Vector3(0, -4.0, 0)
+	var d := SphereMesh.new()
+	d.radius = 0.02
+	d.height = 0.04
+	d.radial_segments = 6
+	d.rings = 3
+	d.material = _glow_mat(_violet)
+	var p := GPUParticles3D.new()
+	p.amount = 36
+	p.lifetime = 0.6
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.process_material = pm
+	p.draw_pass_1 = d
+	p.visibility_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+	get_parent().add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(0.9).timeout.connect(p.queue_free)
+
+func _glow_mat(c: Color) -&gt; StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	return m</code></pre>
+
+<h2>Why the timing matters</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Drawing</td><td>1.0 s</td><td>The <code>draw</code> uniform goes from 0 to 1 and the shader splits it into four steps: the outer rings, the runes, the star and the inner ring. Each one sweeps once round the circle before the next starts. Drawing it in order is what makes it read as being cast. A circle that fades in all at once looks like a texture.</td></tr>
+<tr><td>Charge</td><td>0.25 s</td><td>The <code>glow</code> uniform triples the brightness of the lines and adds a soft light in the middle. It's short, long enough to see the circle fill and short enough that the player doesn't wait.</td></tr>
+<tr><td>Bolt</td><td>18.0 m/s</td><td>The flight time comes from the distance, so a far target takes longer and every shot has the same speed. The orb is one unshaded sphere. The trail is 60 small spheres with <code>local_coords = false</code>, so each stays where it was dropped and the line behind the orb draws itself over 0.35 s.</td></tr>
+<tr><td>Impact</td><td>0.2 s and 0.6 s</td><td>A sphere that grows from 0.2 to 1.4 scale while its alpha goes to zero, and a burst of 36 sparks. The orb mesh is removed on arrival and the trail stops emitting, then finishes on its own.</td></tr>
+<tr><td>Fade</td><td>0.4 s</td><td>The circle fades out after the release, so the next cast starts from nothing.</td></tr>
+</tbody>
+</table></div>
+<p>The star is two triangles from one polygon function that returns the distance to the edge of a regular polygon. Pass 4 or 5 instead of 3 for a square or a pentagon, and change the rotation speed for a faster or slower turn. The 24 rune slots each get a hashed height or are left empty, which makes them look like writing without any glyphs.</p>
+
+<h2>Variations</h2>
+<p>A holy spell is a gold <code>tint</code> and an upward burst. An arcane one is cyan with a hexagon in place of the triangles. For a ground circle, rotate the node so the quad lies flat and have the bolt go straight up. For an area spell, skip the bolt and do the impact at the caster. A longer <code>CHARGE_TIME</code> with a growing orb in the middle makes a heavier spell. For a rapid-fire version, skip the circle drawing and call the bolt part alone.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The bolt flies a straight line to a point and doesn't use physics. Your game decides what it hit, and it doesn't curve, bounce, split or follow a target unless you add it. The circle is a flat quad, so seen edge-on it disappears.</p>
+<p>The circle also draws the same lines each time. Several different circles with their own shapes and runes mean a shader for each or a lot of parameters. And it doesn't touch anything: no runes crawl over the target, nothing stays burned into the floor, and nothing reacts to being hit by the spell.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for this is <a href="https://gennai.itch.io/magic-spell-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=magic">Dark Magic, Holy &amp; Arcane VFX for Godot 4</a>. Its main trick is a curse that crawls over any mesh from where a bolt lands: violet veins in dark, gold circuit lines in holy, blue runes in arcane, and it burns out from the far ends when you purge it. It also has 3D magic circles that draw themselves ring by ring, then charge and release (a summoning circle, a holy pillar of light and more), casting at a staff tip or a hand where the orb grows with light pulled into it and fires a bolt when you release, bolts in four shapes, impacts and auras. That's 49 presets in 3D and 2D. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: the curse needs a mesh to sit on, and a bolt flies straight to the point you give it and doesn't use physics.</p>
+<figure>
+<img src="img/glyphlux_casting_holy_bolt.gif" alt="Dark Magic, Holy and Arcane VFX for Godot 4: casting a holy bolt" loading="lazy">
+<figcaption>Casting a holy bolt, from the pack.</figcaption>
+</figure>
+<p>The free <a href="https://gennai.itch.io/free-magic-bolt-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=magic">dark magic bolt</a> and the free <a href="https://gennai.itch.io/free-magic-circle-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=magic">magic circle</a> are on itch, and the free versions of other packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/magic">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

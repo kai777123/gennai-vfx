@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a water splash and ripples in Godot 4</title>
+<meta name="description" content="A water splash in Godot 4 with one script and one shader: expanding rings, a crown of drops and loose drops. The timing, variations for footsteps, belly flops and rain, and where it runs out.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a water splash and ripples in Godot 4">
+<meta property="og:description" content="A water splash in Godot 4 with one script and one shader: expanding rings, a crown of drops and loose drops. The timing, variations for footsteps, belly flops and rain, and where it runs out.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_water_godot4.png">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a water splash and ripples in Godot 4",
+ "description": "A water splash in Godot 4 with one script and one shader: expanding rings, a crown of drops and loose drops. The timing, variations for footsteps, belly flops and rain, and where it runs out.",
+ "url": "https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_water_godot4.png",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "Product", "name": "Water & Splash VFX for Godot 4", "url": "https://gennai.itch.io/water-splash-vfx-godot-4", "brand": {"@type": "Brand", "name": "gennai"}}
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a water splash and ripples in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
+<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+
+<p>Short version: when something lands in water, three things happen. Rings run outward over the surface, a thin crown of water flies up and out around the spot, and loose drops go higher and fall back. The rings are a quad on the water with a shader that draws one expanding ring. The crown is a particle burst that starts from a ring-shaped area and is pushed outward as it rises. The drops are a second burst with a wider spread. Below is one script and one shader, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
+
+<figure>
+<img src="img/diy_water_godot4.gif" alt="A small ball falls into dark blue water in Godot 4 and throws up a ring of thin drops and a few loose ones while three rings spread over the surface" width="640" height="360">
+<figcaption>The 3D version on Godot 4.7.2, Forward+. The water is a plain reflective plane.</figcaption>
+</figure>
+
+<h2>The 3D version</h2>
+<p>Put <code>water.gd</code> on a <code>Node3D</code> at the height of the water surface and call <code>splash(position, size)</code>. It starts 3 ripples, 0.14 s apart, then the crown and the drops. With <code>autoplay</code> on it also drops a ball every 1.3 seconds from 3 m up, and calls <code>splash()</code> where the ball reaches the surface. In a real game you call <code>splash()</code> from your own code, when a body enters the water.</p>
+<p><code>ripple.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+uniform vec4 tint : source_color = vec4(0.8, 0.92, 1.0, 1.0);
+uniform float t : hint_range(0.0, 1.0) = 0.0;   // 0 = just landed, 1 = gone
+
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float radius = 0.1 + 0.9 * (1.0 - pow(1.0 - t, 2.0));   // quick at first, then it slows down
+	float width = mix(0.05, 0.02, t);
+	float ring = 1.0 - smoothstep(0.0, width, abs(r - radius));
+	float echo = 0.35 * (1.0 - smoothstep(0.0, width * 2.5, abs(r - radius * 0.8)));   // a fainter second ring behind
+	float edge = 1.0 - smoothstep(0.85, 1.0, r);            // keep it from being cut off at the quad&#x27;s edge
+	ALBEDO = tint.rgb;
+	ALPHA = clamp(ring + echo, 0.0, 1.0) * (1.0 - t) * edge * 0.8;
+}</code></pre>
+<p><code>water.gd</code></p>
+<pre><code>extends Node3D
+# Put this at the water surface. splash(at, size) draws ripples, a crown and flying drops where something lands.
+const RIPPLE_TIME := 1.4
+const RIPPLE_COUNT := 3
+const RIPPLE_GAP := 0.14
+const RIPPLE_SIZE := 3.0
+const CROWN_LIFE := 0.55
+const DROP_LIFE := 0.8
+const FALL_TIME := 0.45
+const AUTOPLAY_INTERVAL := 1.3
+
+@export var autoplay := true
+var _ripple_shader: Shader = load(&quot;res://ripple.gdshader&quot;)
+
+func _ready() -&gt; void:
+	if autoplay:
+		var t := Timer.new()
+		t.wait_time = AUTOPLAY_INTERVAL
+		t.autostart = true
+		t.timeout.connect(_drop_ball)
+		add_child(t)
+
+func _drop_ball() -&gt; void:      # a ball falls in, then the splash happens where it lands
+	var x := randf_range(-1.0, 1.0)
+	var ball := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.15
+	s.height = 0.3
+	ball.mesh = s
+	add_child(ball)
+	ball.global_position = global_position + Vector3(x, 3.0, 0)
+	var tw := create_tween()
+	tw.tween_property(ball, &quot;global_position:y&quot;, global_position.y, FALL_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		splash(ball.global_position)
+		ball.queue_free())
+
+func splash(at: Vector3, size := 1.0) -&gt; void:
+	for i in RIPPLE_COUNT:
+		get_tree().create_timer(i * RIPPLE_GAP).timeout.connect(_ripple.bind(at, size))
+	_crown(at, size)
+	_drops(at, size)
+
+func _ripple(at: Vector3, size: float) -&gt; void:
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * RIPPLE_SIZE * size
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = _ripple_shader
+	m.material_override = mat
+	add_child(m)
+	m.global_position = at + Vector3.UP * 0.01
+	m.rotation_degrees.x = -90.0
+	var tw := create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter(&quot;t&quot;, v), 0.0, 1.0, RIPPLE_TIME)
+	tw.tween_callback(m.queue_free)
+
+func _crown(at: Vector3, size: float) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_axis = Vector3.UP
+	pm.emission_ring_radius = 0.25 * size
+	pm.emission_ring_inner_radius = 0.2 * size
+	pm.emission_ring_height = 0.02
+	pm.direction = Vector3.UP
+	pm.spread = 15.0
+	pm.initial_velocity_min = 2.2 * size
+	pm.initial_velocity_max = 3.0 * size
+	pm.radial_accel_min = 2.0       # pushes each drop away from the middle, so the ring flares open
+	pm.radial_accel_max = 3.5
+	pm.gravity = Vector3(0, -9.8, 0)
+	var c := CapsuleMesh.new()
+	c.radius = 0.02
+	c.height = 0.12
+	c.material = _water_mat(0.85)
+	pm.particle_flag_align_y = true
+	_emit(at, pm, c, 36, CROWN_LIFE)
+
+func _drops(at: Vector3, size: float) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 35.0
+	pm.initial_velocity_min = 2.0 * size
+	pm.initial_velocity_max = 5.0 * size
+	pm.gravity = Vector3(0, -9.8, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.2
+	var s := SphereMesh.new()
+	s.radius = 0.025
+	s.height = 0.05
+	s.radial_segments = 8
+	s.rings = 4
+	s.material = _water_mat(0.9)
+	_emit(at + Vector3.UP * 0.03, pm, s, 40, DROP_LIFE)
+
+func _water_mat(alpha: float) -&gt; StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.75, 0.9, 1.0, alpha)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+func _emit(pos: Vector3, pm: ParticleProcessMaterial, mesh: Mesh, count: int, life: float) -&gt; void:
+	var p := GPUParticles3D.new()
+	p.amount = count
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.process_material = pm
+	p.draw_pass_1 = mesh
+	p.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 6, 8))
+	add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)</code></pre>
+
+<h2>Why the timing matters</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Ripples</td><td>1.4 s each, 3 of them</td><td>The radius follows <code>1 - (1 - t)^2</code>, so the ring goes out fast and slows down, and the alpha falls to zero over the same time. Each ring also draws a fainter second ring behind it. Three rings 0.14 s apart look like one disturbance and not like one ring.</td></tr>
+<tr><td>Crown</td><td>0.55 s</td><td>36 drops start on a ring a little bigger than the ball and go up at 2.2 to 3 m/s. <code>radial_accel</code> pushes each one away from the middle, so the ring opens like a flower. Each drop is a thin capsule stretched along its flight (<code>particle_flag_align_y</code>).</td></tr>
+<tr><td>Loose drops</td><td>0.8 s</td><td>40 round drops with a wider spread and higher speed, so a few go much higher than the crown. They live a little longer than the crown, which keeps something moving after the first burst.</td></tr>
+<tr><td>Fall</td><td>0.45 s</td><td>The ball uses a quadratic ease-in so it speeds up like something falling, and the splash starts on the frame it arrives.</td></tr>
+</tbody>
+</table></div>
+<p>The <code>size</code> argument scales the ripples, the ring radius and the speeds together. A pebble is around 0.3 and a big rock is 2 or more.</p>
+
+<h2>Variations</h2>
+<p>For a footstep in a puddle, use <code>size = 0.3</code>, one ripple and no crown. A belly flop is a larger size with a lower, wider crown (less upward speed, more radial acceleration). A fish jumping is a ripple on its own with a few drops. For rain, call <code>splash()</code> at random points with a small size and one ripple. Tint the drops and the ring green for slime, or dark for oil.</p>
+
+<h2>Where this stops being enough</h2>
+<p>There is no water in this. The surface is a plane with a reflective material, and the splash shows up at the height you give it. If your water moves, such as waves or a river, you have to pass in the height of the surface at that point, and the ripples will still be flat rings that don't follow the waves.</p>
+<p>The drops don't land on anything. They fall through the surface and vanish, and they don't hit the character or the shore. And the ball doesn't push the water: nothing is displaced, nothing sloshes.</p>
+<p>It also doesn't make anything wet. A body that comes out of the water stays dry, and the water that ran off it and dripped back is missing.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for this is <a href="https://gennai.itch.io/water-splash-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=water">Water &amp; Splash VFX for Godot 4</a>. Its main trick is a wet surface: <code>soak(hit_point)</code> on a node under any mesh and the wet patch spreads from that point, runs downhill, darkens and shines, then dries from the edges, on skinned characters too. It also has a water cannon and hose, water bolts in four kinds with their own impact splashes, splashes in four styles (crown, impact, footstep, belly flop) that get bigger with a harder hit, cave drips, puddles you can step in and water pouring out of a spout. That's 48 presets in 3D and 2D. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: no water surface is included, so splashes appear at the <code>surface_y</code> you give them and the sea or lake shader is yours to bring, and the wet is a layer over your material, so it changes darkness and shine but not the shape of the mesh.</p>
+<figure>
+<img src="img/undalux_bolts_and_crates.gif" alt="Water and Splash VFX for Godot 4: water bolts hit crates and burst into splashes" loading="lazy">
+<figcaption>Water bolts and their impact splashes, from the pack.</figcaption>
+</figure>
+<p>The free <a href="https://gennai.itch.io/free-water-bolt-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=water">water bolt</a> is on itch, and the free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/water">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

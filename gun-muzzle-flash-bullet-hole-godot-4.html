@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a muzzle flash and bullet holes in Godot 4</title>
+<meta name="description" content="A muzzle flash, a tracer, dust and sparks and a bullet hole that stays on the wall in Godot 4: one script and three small shaders, the timing, variations for other guns and walls, and where it runs out.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/gun-muzzle-flash-bullet-hole-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a muzzle flash and bullet holes in Godot 4">
+<meta property="og:description" content="A muzzle flash, a tracer, dust and sparks and a bullet hole that stays on the wall in Godot 4: one script and three small shaders, the timing, variations for other guns and walls, and where it runs out.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/gun-muzzle-flash-bullet-hole-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_gun_godot4.png">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a muzzle flash and bullet holes in Godot 4",
+ "description": "A muzzle flash, a tracer, dust and sparks and a bullet hole that stays on the wall in Godot 4: one script and three small shaders, the timing, variations for other guns and walls, and where it runs out.",
+ "url": "https://kai777123.github.io/gennai-vfx/gun-muzzle-flash-bullet-hole-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_gun_godot4.png",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "Product", "name": "Gun & Shooting VFX for Godot 4", "url": "https://gennai.itch.io/gun-shooting-vfx-godot-4", "brand": {"@type": "Brand", "name": "gennai"}}
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a muzzle flash and bullet holes in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
+<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+
+<p>Short version: one shot is five things that happen in a row. A flash at the barrel for about 0.08 s, a tracer that crosses the gap, dust and sparks where it lands, and a hole that stays on the wall afterwards. The flash is a billboard quad with a shader that draws a star, plus a short light. The hole is another quad laid on the wall at the hit point. The only physics call is a raycast that finds where the shot ends. Below is one script and three small shaders, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
+
+<figure>
+<img src="img/diy_gun_godot4.gif" alt="A box standing in for a gun in Godot 4 fires at a wall: a star-shaped muzzle flash, a tracer, dust and sparks at the hit and a dark bullet hole left on the wall" width="640" height="360">
+<figcaption>The 3D version on Godot 4.7.2, Forward+. The gun fires every 0.6 seconds at the same wall.</figcaption>
+</figure>
+
+<h2>The 3D version</h2>
+<p>Put <code>gun.gd</code> on a node at the barrel. It fires along its own -Z, so rotate the node to aim. <code>fire()</code> casts a ray, then plays the flash, the tracer and, a few frames later, the impact and the hole. The wall needs a collision shape, because the ray ends on the first body it meets. If the ray hits nothing the tracer just flies to the end of its range.</p>
+<p><code>muzzle_flash.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform vec4 tint : source_color = vec4(1.0, 0.7, 0.3, 1.0);
+uniform float seed = 0.0; // a new value per shot so no two flashes match
+
+void vertex() {
+	// always face the camera
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float a = atan(p.y, p.x) + seed * TAU;
+	float spikes = pow(abs(cos(a * 3.0)), 8.0) * pow(max(1.0 - r, 0.0), 2.0);
+	float core = exp(-r * r * 14.0);
+	ALBEDO = mix(tint.rgb, vec3(1.0), core) * (core + spikes) * 2.0;
+	ALPHA = clamp(core + spikes, 0.0, 1.0);
+}</code></pre>
+<p><code>bullet_hole.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+uniform float fade : hint_range(0.0, 1.0) = 0.0; // 0 = fresh, 1 = gone
+uniform float seed = 0.0;
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float rag = 1.0 + 0.12 * sin(a * 7.0 + seed * 20.0) + 0.08 * sin(a * 13.0 + seed * 7.0);
+	float hole = 1.0 - smoothstep(0.30 * rag, 0.34 * rag, r);   // black centre with a ragged edge
+	float scorch = (1.0 - smoothstep(0.30, 1.0, r)) * 0.55;     // soft dark halo around it
+	ALBEDO = vec3(0.02);
+	ALPHA = clamp(hole + scorch, 0.0, 1.0) * (1.0 - fade);
+}</code></pre>
+<p><code>gun.gd</code></p>
+<pre><code>extends MeshInstance3D
+# Put this on the node at the barrel. It shoots along its own -Z. fire() does the whole shot.
+const FLASH_TIME := 0.08
+const TRACER_TIME := 0.05
+const HOLE_LIFE := 4.0
+const HOLE_FADE := 1.0
+const HOLE_SIZE := 0.16
+const RANGE := 100.0
+const AUTOPLAY_INTERVAL := 0.6
+
+@export var autoplay := true
+var _flash_mat := ShaderMaterial.new()
+var _hole_shader: Shader = load(&quot;res://bullet_hole.gdshader&quot;)
+var _flash: MeshInstance3D
+var _light: OmniLight3D
+
+func _ready() -&gt; void:
+	_flash_mat.shader = load(&quot;res://muzzle_flash.gdshader&quot;)
+	_flash = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.8, 0.8)
+	_flash.mesh = q
+	_flash.material_override = _flash_mat
+	_flash.position = Vector3(0, 0, -0.45)
+	_flash.visible = false
+	add_child(_flash)
+	_light = OmniLight3D.new()
+	_light.light_color = Color(1.0, 0.7, 0.35)
+	_light.omni_range = 5.0
+	_light.light_energy = 0.0
+	_light.position = Vector3(0, 0, -0.6)
+	add_child(_light)
+	if autoplay:
+		var t := Timer.new()
+		t.wait_time = AUTOPLAY_INTERVAL
+		t.autostart = true
+		t.timeout.connect(fire)
+		add_child(t)
+
+func fire() -&gt; void:
+	var dir := -global_transform.basis.z
+	var from := global_position + dir * 0.45
+	_muzzle(from, dir)
+	var end := from + dir * RANGE
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, end))
+	if hit.is_empty():
+		_tracer(from, end)
+		return
+	_tracer(from, hit.position)
+	get_tree().create_timer(TRACER_TIME).timeout.connect(_impact.bind(hit.position, hit.normal))
+
+func _muzzle(from: Vector3, dir: Vector3) -&gt; void:
+	_flash.visible = true
+	_flash_mat.set_shader_parameter(&quot;seed&quot;, randf())
+	_light.light_energy = 6.0
+	var tw := create_tween()
+	tw.tween_property(_light, &quot;light_energy&quot;, 0.0, FLASH_TIME)
+	tw.tween_callback(func(): _flash.visible = false)
+	_burst(from, dir, 8, 4.0, 9.0, 0.012, 0.25, Color(1.0, 0.8, 0.4), true)   # a few sparks
+
+func _tracer(from: Vector3, to: Vector3) -&gt; void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.012, 0.012, 1.2)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.85, 0.5)
+	b.material = mat
+	m.mesh = b
+	get_parent().add_child(m)
+	m.look_at_from_position(from, to)
+	create_tween().tween_property(m, &quot;global_position&quot;, to, TRACER_TIME)
+	get_tree().create_timer(TRACER_TIME + 0.02).timeout.connect(m.queue_free)
+
+func _impact(pos: Vector3, n: Vector3) -&gt; void:
+	_burst(pos, n, 18, 0.6, 2.2, 0.03, 0.6, Color(0.7, 0.68, 0.63), false)   # concrete dust
+	_burst(pos, n, 10, 3.0, 8.0, 0.01, 0.3, Color(1.0, 0.8, 0.4), true)      # sparks
+	_hole(pos, n)
+
+func _hole(pos: Vector3, n: Vector3) -&gt; void:
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(HOLE_SIZE, HOLE_SIZE)
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = _hole_shader
+	mat.set_shader_parameter(&quot;seed&quot;, randf())
+	m.material_override = mat
+	get_parent().add_child(m)
+	var up := Vector3.UP if absf(n.y) &lt; 0.99 else Vector3.RIGHT
+	m.look_at_from_position(pos + n * 0.003, pos - n, up)   # +Z of the quad faces out of the wall
+	m.rotate_object_local(Vector3.BACK, randf() * TAU)
+	var tw := create_tween()
+	tw.tween_interval(HOLE_LIFE)
+	tw.tween_method(func(v: float): mat.set_shader_parameter(&quot;fade&quot;, v), 0.0, 1.0, HOLE_FADE)
+	tw.tween_callback(m.queue_free)
+
+func _burst(pos: Vector3, dir: Vector3, count: int, vmin: float, vmax: float, size: float, life: float, col: Color, glow: bool) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = dir
+	pm.spread = 40.0 if glow else 55.0
+	pm.initial_velocity_min = vmin
+	pm.initial_velocity_max = vmax
+	pm.gravity = Vector3(0, -9.8 if glow else -1.5, 0)
+	pm.damping_min = 0.0 if glow else 1.0
+	pm.damping_max = 0.0 if glow else 2.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	var mesh := SphereMesh.new()
+	mesh.radius = size
+	mesh.height = size * 2.0
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	if glow: mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = mat
+	var p := GPUParticles3D.new()
+	p.amount = count
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.process_material = pm
+	p.draw_pass_1 = mesh
+	p.visibility_aabb = AABB(Vector3(-4, -3, -4), Vector3(8, 6, 8))
+	get_parent().add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)</code></pre>
+
+<h2>Why the timing matters</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Muzzle flash</td><td>0.08 s</td><td>About five frames at 60 fps. The shader gets a new <code>seed</code> every shot, which turns the star, so two shots in a row never show the same shape. The light uses the same 0.08 s fade, which is what makes the wall and the floor flicker.</td></tr>
+<tr><td>Tracer</td><td>0.05 s</td><td>A thin box that moves from the barrel to the hit point. It's fast enough to read as a line, and the impact starts when it arrives, not when you pull the trigger. Without that delay the dust appears before the round has got there.</td></tr>
+<tr><td>Dust and sparks</td><td>0.6 s and 0.3 s</td><td>Two one-shot bursts at the hit point, aimed along the wall's normal. The dust is grey, slows down with damping and drifts. The sparks are unshaded so they stay bright in shadow, and they fall with gravity.</td></tr>
+<tr><td>Bullet hole</td><td>4.0 s, then 1.0 s fade</td><td>A 0.16 m quad 3 mm off the wall so it doesn't flicker against it. The shader draws a black centre with a ragged edge from a couple of sine waves, plus a soft dark halo, so no texture is needed. A random turn around the normal keeps the holes from lining up.</td></tr>
+</tbody>
+</table></div>
+<p>The muzzle flash shader multiplies a colour by a core and by <code>cos(3a)</code> raised to the 8th power, which gives six spikes. Raise the exponent for thinner spikes, or change the 3 to get more or fewer.</p>
+
+<h2>Variations</h2>
+<p>A shotgun is a loop that calls <code>fire()</code> with the barrel turned a few degrees each time. A faster gun is a shorter <code>AUTOPLAY_INTERVAL</code>, with shorter <code>FLASH_TIME</code> so the flashes don't overlap. For a different wall, change the colour and the two <code>_burst</code> calls in <code>_impact()</code>: sparks only for metal, long thin pieces for wood, a cloud with no sparks for sand. A suppressed or sci-fi weapon is the same code with a blue tint on the flash and no sparks. Casings are a third one-shot burst of small boxes with gravity, starting beside the barrel.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The impact is the same on every surface. A real game reads the material of whatever was hit, from a node name, a metadata key or a physics material, and picks the dust and sparks to match. That's a lookup table, but filling it in with six or seven good-looking surfaces is most of the work.</p>
+<p>The hole is a flat quad. On a strongly curved surface it floats off the edges, and on a skinned character it stays where it was while the body moves. Godot's <code>Decal</code> node projects onto geometry instead, at the cost of one node per hole.</p>
+<p>The flash is a camera-facing quad, which looks fine from behind and from the side but gives no sense of a cone. And nothing here ejects a casing, leaves smoke at the barrel or pools the shots into a burst of fire from a machine gun.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for this is <a href="https://gennai.itch.io/gun-shooting-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=gun">Gun &amp; Shooting VFX for Godot 4</a>. You put one node under your barrel and call <code>fire()</code>: the flash, the round, an impact that knows what it hit, a bullet hole that stays and the brass on the floor happen in order. It has 58 muzzle, tracer and impact presets, 48 in 3D and 10 in 2D, eight weapons, impacts for nine surfaces, holes with no Decal node, ejected brass, six tracer modes, barrel smoke and heat shimmer. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: the holes are flat quads, so they clip on strongly curved surfaces and don't project onto skinned meshes, and the casings bounce on one ground height.</p>
+<figure>
+<img src="img/muzzlux_bullet_holes.gif" alt="Gun and Shooting VFX for Godot 4: bullet holes that stay on the wall with no Decal node" loading="lazy">
+<figcaption>Bullet holes that stay on the wall, from the pack.</figcaption>
+</figure>
+<p>The free <a href="https://gennai.itch.io/free-gun-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=gun">bullet impact pack</a> on itch has the concrete, metal and wood impacts, and the free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/gun">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

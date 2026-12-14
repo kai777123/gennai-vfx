@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a dust cloud and a ground crack in Godot 4</title>
+<meta name="description" content="A ground slam in Godot 4 with one script and one shader: a ring of dust, cracks that grow and stay, and flying rubble. The timing, variations for footsteps, landings and snow, and where it runs out.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/ground-crack-dust-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a dust cloud and a ground crack in Godot 4">
+<meta property="og:description" content="A ground slam in Godot 4 with one script and one shader: a ring of dust, cracks that grow and stay, and flying rubble. The timing, variations for footsteps, landings and snow, and where it runs out.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/ground-crack-dust-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_ground_godot4.png">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a dust cloud and a ground crack in Godot 4",
+ "description": "A ground slam in Godot 4 with one script and one shader: a ring of dust, cracks that grow and stay, and flying rubble. The timing, variations for footsteps, landings and snow, and where it runs out.",
+ "url": "https://kai777123.github.io/gennai-vfx/ground-crack-dust-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_ground_godot4.png",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "Product", "name": "Ground & Rock VFX for Godot 4", "url": "https://gennai.itch.io/ground-rock-vfx-godot-4", "brand": {"@type": "Brand", "name": "gennai"}}
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a dust cloud and a ground crack in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
+<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+
+<p>Short version: when something heavy lands, three things happen to the floor. A ring of dust is pushed outward along it, cracks run out from the centre and stay behind, and a few bits of rubble are thrown up and fall back. The dust is a one-shot particle burst that is spread in every direction and then flattened onto the floor. The cracks are one quad lying on the ground, and a shader draws the lines on it. Below is one script and one shader, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
+
+<figure>
+<img src="img/diy_ground_godot4.gif" alt="A ground slam in Godot 4: a ring of brown dust spreads over the floor while dark cracks run out from the centre and small pieces of rubble fly up, next to a capsule for scale" width="640" height="360">
+<figcaption>The 3D version on Godot 4.7.2, Forward+. The capsule is 1.8 m tall.</figcaption>
+</figure>
+
+<h2>The 3D version</h2>
+<p>Put <code>ground.gd</code> on any <code>Node3D</code> and call <code>slam(position, power)</code> with a point on the floor. The script adds a flat quad just above the floor with the crack shader on it, then starts two particle bursts. <code>power</code> scales the size of the cracks and the speed of the dust. With <code>autoplay</code> on it slams at its own position every 1.8 seconds.</p>
+<p><code>crack.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+uniform float grow : hint_range(0.0, 1.0) = 0.0;   // how far the cracks have travelled
+uniform float fade : hint_range(0.0, 1.0) = 0.0;   // 0 = fresh, 1 = gone
+uniform float seed = 0.0;
+uniform float width = 0.012;
+const float RAYS = 9.0;
+
+float hash(float n) { return fract(sin(n * 127.1 + seed * 311.7) * 43758.5453); }
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float u = atan(p.y, p.x) / TAU * RAYS;                    // one whole number per crack
+	float wob = 0.18 * sin(r * 21.0 + seed * 9.0) + 0.10 * sin(r * 47.0 + seed * 3.0);
+	float id = floor(u + 0.5);
+	float f = abs(fract(u + wob + 0.5) - 0.5);                // 0 right on a crack
+	float dist = f * TAU * r / RAYS;                          // the same, as a distance
+	float reach = 0.45 + 0.55 * hash(id);                     // every crack runs a different length
+	float w = width * (1.0 - 0.6 * r / reach);                // thinner toward the tip
+	float line = 1.0 - smoothstep(w * 0.6, w, dist);
+	float front = 1.0 - smoothstep(reach * grow - 0.02, reach * grow, r);   // the tip travels outward
+	float pit = (1.0 - smoothstep(0.0, 0.08, r)) * grow;      // dark pit at the centre
+	float a = max(line * front * step(r, reach), pit);
+	ALBEDO = vec3(0.03, 0.025, 0.02);
+	ALPHA = a * (1.0 - fade);
+}</code></pre>
+<p><code>ground.gd</code></p>
+<pre><code>extends Node3D
+# Put this anywhere in the scene. slam(at, power) cracks the floor, throws a dust ring and flings rubble.
+const CRACK_SIZE := 6.0
+const CRACK_GROW := 0.25     # seconds for the cracks to reach full length
+const CRACK_LIFE := 3.0
+const CRACK_FADE := 1.0
+const DUST_LIFE := 1.1
+const RUBBLE_LIFE := 0.9
+const AUTOPLAY_INTERVAL := 1.8
+
+@export var autoplay := true
+var _crack_shader: Shader = load(&quot;res://crack.gdshader&quot;)
+
+func _ready() -&gt; void:
+	if autoplay:
+		var t := Timer.new()
+		t.wait_time = AUTOPLAY_INTERVAL
+		t.autostart = true
+		t.timeout.connect(func(): slam(global_position))
+		add_child(t)
+
+func slam(at: Vector3, power := 1.0) -&gt; void:
+	_crack(at, power)
+	_dust_ring(at, power)
+	_rubble(at, power)
+
+func _crack(at: Vector3, power: float) -&gt; void:
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * CRACK_SIZE * power
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = _crack_shader
+	mat.set_shader_parameter(&quot;seed&quot;, randf() * 10.0)
+	m.material_override = mat
+	add_child(m)
+	m.global_position = at + Vector3.UP * 0.01
+	m.rotation_degrees.x = -90.0   # lay the quad flat, facing up
+	var tw := create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter(&quot;grow&quot;, v), 0.0, 1.0, CRACK_GROW)
+	tw.tween_interval(CRACK_LIFE)
+	tw.tween_method(func(v: float): mat.set_shader_parameter(&quot;fade&quot;, v), 0.0, 1.0, CRACK_FADE)
+	tw.tween_callback(m.queue_free)
+
+func _dust_ring(at: Vector3, power: float) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.RIGHT
+	pm.spread = 180.0            # every way round...
+	pm.flatness = 0.9            # ...but squashed onto the floor
+	pm.initial_velocity_min = 2.0 * power
+	pm.initial_velocity_max = 5.0 * power
+	pm.damping_min = 2.5
+	pm.damping_max = 3.5
+	pm.gravity = Vector3(0, 0.3, 0)
+	pm.scale_min = 0.8
+	pm.scale_max = 1.6
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([Color(0.62, 0.55, 0.45, 0.75), Color(0.62, 0.55, 0.45, 0.0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = g
+	pm.color_ramp = ramp
+	var grow := Curve.new()      # each puff swells as it travels
+	grow.add_point(Vector2(0.0, 0.4))
+	grow.add_point(Vector2(1.0, 1.0))
+	var grow_tex := CurveTexture.new()
+	grow_tex.curve = grow
+	pm.scale_curve = grow_tex
+	var s := SphereMesh.new()
+	s.radius = 0.25
+	s.height = 0.5
+	s.radial_segments = 8
+	s.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 1.0
+	s.material = mat
+	_emit(at + Vector3.UP * 0.15, pm, s, 30, DUST_LIFE)
+
+func _rubble(at: Vector3, power: float) -&gt; void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 55.0
+	pm.initial_velocity_min = 3.0 * power
+	pm.initial_velocity_max = 6.0 * power
+	pm.gravity = Vector3(0, -12.0, 0)
+	pm.angular_velocity_min = -360.0
+	pm.angular_velocity_max = 360.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.5
+	var b := BoxMesh.new()
+	b.size = Vector3.ONE * 0.08
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.35, 0.3, 0.26)
+	b.material = mat
+	_emit(at + Vector3.UP * 0.1, pm, b, 14, RUBBLE_LIFE)
+
+func _emit(pos: Vector3, pm: ParticleProcessMaterial, mesh: Mesh, count: int, life: float) -&gt; void:
+	var p := GPUParticles3D.new()
+	p.amount = count
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.process_material = pm
+	p.draw_pass_1 = mesh
+	p.visibility_aabb = AABB(Vector3(-8, -2, -8), Vector3(16, 6, 16))
+	add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)</code></pre>
+
+<h2>Why the timing matters</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Cracks growing</td><td>0.25 s</td><td>The <code>grow</code> uniform moves the tip of every crack outward. Each of the nine cracks gets its own length from a hash of its number, and the lines wobble from two sine waves, so the star is never even. They get thinner toward the tip. A crack that appears at full length reads as a decal, not as something that just broke.</td></tr>
+<tr><td>Cracks staying</td><td>3.0 s, then 1.0 s fade</td><td>The scar is the part that tells you what happened. The dust is gone in about a second, but the cracks stay long enough to be looked at, then fade out through the <code>fade</code> uniform.</td></tr>
+<tr><td>Dust ring</td><td>1.1 s</td><td>30 soft spheres thrown out in every direction with <code>spread = 180</code> and <code>flatness = 0.9</code>, so they travel along the floor instead of up. Damping stops them after a short run, a scale curve makes each puff swell as it goes, and a colour ramp fades the alpha to zero.</td></tr>
+<tr><td>Rubble</td><td>0.9 s</td><td>14 small boxes thrown up at 3 to 6 m/s with gravity of -12 and a random spin. The gravity is -12, a little stronger than 9.8, so the pieces are back on the floor well before the dust has gone.</td></tr>
+</tbody>
+</table></div>
+<p>The crack quad is 6.0 m wide at <code>power = 1</code>. It is drawn unshaded and dark brown-black, so it works on any floor colour, but on a very dark floor you'd tint it lighter.</p>
+
+<h2>Variations</h2>
+<p>A footstep is the same dust burst with a quarter of the particles, a low speed and no cracks. A landing is a slam with <code>power</code> set from the fall speed. Snow wants white dust with a slower fade, sand wants a taller and shorter cloud, and mud wants no dust and a darker, wider crack quad. A fissure along a line is the crack shader stretched on a long thin quad with only a few rays. A bigger boss slam is <code>power = 2</code> with the rubble count doubled.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The floor is one flat quad at one height. On a slope or a stair the cracks float or sink. Doing it properly means a raycast down for the height and the normal, and a decal or a projected mesh that follows the surface.</p>
+<p>The rubble is just particles. It falls through the floor if you let it live too long, and it doesn't hit crates, walls or the player. The dust ring doesn't react to anything in its way either.</p>
+<p>It also looks the same on every ground. A real game has dirt, grass, sand, stone and wood floors that each crack, dust and print differently, and the work is in making that table, not in the code above.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for this is <a href="https://gennai.itch.io/ground-rock-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=ground">Ground &amp; Rock VFX for Godot 4</a>. The floor is the target: one call cracks it open in a star, lifts rock shards along the cracks, sends a ring of dust outward and leaves the scar for as long as you set. The call is <code>Terralux.slam(self, hit.position, 1.0, &amp;"stone")</code>. It has 61 crack, shard, dust and footprint presets on nine grounds (dirt, grass, sand, gravel, stone, mud, snow, wood floor, ash), 49 in 3D and 12 in 2D, with footsteps and landings scaled by the fall, footprints and wheel tracks that fade, and an earthquake. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: the floor is one plane per effect with no raycast, so on a step or a hillside you pass the height and the normal yourself, and the shards don't collide with other objects.</p>
+<figure>
+<img src="img/terralux_slam_stone.gif" alt="Ground and Rock VFX for Godot 4: a stone floor cracks open in a star with lifted slabs and a dust ring" loading="lazy">
+<figcaption>A slam on stone, from the pack.</figcaption>
+</figure>
+<p>The free <a href="https://gennai.itch.io/free-footstep-dust-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=ground">footstep and landing dust</a> is on itch, and the free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/ground">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+</body>
+</html>

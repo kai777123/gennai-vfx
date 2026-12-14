@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A shader works in the Godot 4 editor but disappears after export</title>
+<meta name="description" content="Why a gdshader that works in the Godot 4 editor is missing after export: export mode, include and exclude filters, and file name case. Reproduced on Godot 4.4.1 and 4.7.2.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/shader-works-in-editor-not-export-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A shader works in the Godot 4 editor but disappears after export">
+<meta property="og:description" content="Why a gdshader that works in the Godot 4 editor is missing after export: export mode, include and exclude filters, and file name case. Reproduced on Godot 4.4.1 and 4.7.2.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/shader-works-in-editor-not-export-godot-4.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "A shader works in the Godot 4 editor but disappears after export",
+ "description": "Why a gdshader that works in the Godot 4 editor is missing after export: export mode, include and exclude filters, and file name case. Reproduced on Godot 4.4.1 and 4.7.2.",
+ "url": "https://kai777123.github.io/gennai-vfx/shader-works-in-editor-not-export-godot-4.html",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>A shader works in the Godot 4 editor but disappears after export</h1>
+<p class="meta">Updated 2026-12-15. Checked with Godot 4.4.1 and 4.7.2 in headless mode. I exported the project to .pck with <code>--export-pack</code> and ran each .pck with the editor binary (<code>--main-pack</code>). I also exported a Web build on 4.7.2 but did not open it in a browser.</p>
+<p>A shader that works when you press Play can be missing from the exported build. In the test project below, the cause was the export settings or the file name every time, and the shader code was not involved. I also looked for causes in shader precompilation and could not confirm any; that is covered at the end.</p>
+
+<h2>What the Godot docs say</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html">export page</a> lists the resource export modes: "Export all resources in the project", "Export selected scenes (and dependencies)", "Export selected resources (and dependencies)" and "Export all resources in the project except resources checked below". It describes the include filter as the one that "allows non-resource files such as .txt, .json and .csv to be exported with the project", and the exclude filter as one that "can be used to exclude every file of a certain type".</p>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html">project organization page</a> says: "Windows and recent macOS versions use case-insensitive filesystems by default", and "This can cause issues after exporting a project, since Godot's PCK virtual filesystem is case-sensitive."</p>
+
+<h2>What I reproduced</h2>
+<p>The project has <code>res://fx/glow.gdshader</code> and <code>res://fx/params.json</code>. The scene's script loads them by building the path as a string, which is how an effect manager or spawner usually does it, so no scene references the shader. I exported four presets to .pck and ran each .pck.</p>
+<div class="t"><table>
+<thead><tr><th>Case</th><th>Shader found</th><th>params.json found</th></tr></thead>
+<tbody>
+<tr><td>Run from the project folder</td><td>yes (4.4.1 and 4.7.2)</td><td>yes</td></tr>
+<tr><td>Mode: all resources</td><td>yes</td><td>yes</td></tr>
+<tr><td>Mode: selected scenes (only <code>main.tscn</code> ticked)</td><td><strong>no</strong>. <code>load()</code> returns null and prints <code>Cannot load shader: res://fx/glow.gdshader</code></td><td>no</td></tr>
+<tr><td>Mode: selected scenes, include filter <code>fx/*</code></td><td>yes</td><td>yes</td></tr>
+<tr><td>Mode: all resources, exclude filter <code>fx/*.json</code></td><td>yes</td><td><strong>no</strong></td></tr>
+<tr><td>Path written as <code>res://FX/Glow.gdshader</code> (the real file is <code>fx/glow.gdshader</code>)</td><td><code>exists()</code> is <strong>true</strong> when run from the project folder on Windows, <strong>false</strong> from the .pck</td><td>-</td></tr>
+</tbody>
+</table></div>
+<p>The results were the same on 4.4.1 and 4.7.2. The Web build of the "selected scenes" preset on 4.7.2 produced a smaller .pck than the "all resources" one (2,504 bytes against 3,144), which fits with the shader and the JSON being left out.</p>
+
+<h2>Cause 1: the export mode only packs what a scene references</h2>
+<p>With "Export selected scenes (and dependencies)", a shader that is only loaded by a path built in code is not a dependency of anything, so it is not packed. Fixes:</p>
+<ul>
+<li>Use "Export all resources in the project" (worked in the table above).</li>
+<li>Or add the folder to the include filter (<code>fx/*</code> worked in my test).</li>
+<li>Or make the shader a dependency of a scene that is exported, for example by referencing it from a material in that scene. The docs say dependencies are exported with the selected scenes; I did not test this variant.</li>
+</ul>
+
+<h2>Cause 2: non-resource files and filters</h2>
+<p>A JSON file with effect parameters is not a resource. In "selected scenes" mode it was missing until I added the include filter. In "all resources" mode it was packed, and an exclude filter such as <code>fx/*.json</code> removed it while the shader stayed. If your effect reads a config file at runtime, check which filters your preset has.</p>
+
+<h2>Cause 3: file name case</h2>
+<p>On Windows, running from the project folder, <code>ResourceLoader.exists()</code> returned true for <code>res://FX/Glow.gdshader</code> although the file is <code>fx/glow.gdshader</code>. In the .pck the same path was not found. Fix the string to match the file name exactly, and keep to snake_case file names as the docs recommend.</p>
+
+<h2>What I checked and could not confirm as a cause</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html">pipeline compilation page</a> describes ubershaders and pipeline precompilation as ways to reduce hitches when a shader is first used, and says they apply to Forward+ and Mobile only. Its shader baker (Godot 4.5 and later) shortens start-up and is not supported on the Web. None of this describes a shader that is absent from the export, and I could not build a test where precompilation made a shader disappear. If a shader shows up late or causes one stutter, that is the hitch the page talks about. If it never shows up, check the cases above first. The renderer difference between your editor and the Web build is a separate matter, covered <a href="particles-not-showing-web-export-godot-4.html">here</a> and <a href="compatibility-renderer-vfx-godot-4.html">here</a>.</p>
+
+<h2>A checklist before you ship</h2>
+<ul>
+<li>Search the project for <code>load(</code> and <code>ResourceLoader</code> calls with a built path, and confirm those files are included by the export mode or filter.</li>
+<li>Export a .pck with <code>--export-pack</code> and run it (<code>--main-pack</code>) with a script that checks <code>ResourceLoader.exists()</code> for each effect path.</li>
+<li>Compare file names and the strings that load them, character by character.</li>
+<li>Re-run that script after every change to the preset.</li>
+</ul>
+
+<h2>The packs</h2>
+<p>My Godot 4 VFX packs are written as code and checked on Forward+, Mobile and Compatibility, with Web demos. The list is in the <a href="./">catalog</a>, and the whole set is in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trouble_2">Godot 4 VFX complete collection</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="particles-not-showing-web-export-godot-4.html">particles missing in a Web export</a>, <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a></p>
+</footer>
+</main>
+</body>
+</html>

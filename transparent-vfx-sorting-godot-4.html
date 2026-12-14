@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transparent VFX drawn in the wrong order in Godot 4</title>
+<meta name="description" content="Overlapping transparent effects sort wrongly in Godot 4. The settings that exist (render_priority, sorting_offset, depth draw mode, transparency modes), their ranges, and what the docs say. Checked on 4.4.1 and 4.7.2.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Transparent VFX drawn in the wrong order in Godot 4">
+<meta property="og:description" content="Overlapping transparent effects sort wrongly in Godot 4. The settings that exist (render_priority, sorting_offset, depth draw mode, transparency modes), their ranges, and what the docs say. Checked on 4.4.1 and 4.7.2.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+img{max-width:100%;height:auto;display:block;border-radius:6px}
+figure{margin:1.2em 0}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Transparent VFX drawn in the wrong order in Godot 4",
+ "description": "Overlapping transparent effects sort wrongly in Godot 4. The settings that exist (render_priority, sorting_offset, depth draw mode, transparency modes), their ranges, and what the docs say. Checked on 4.4.1 and 4.7.2.",
+ "url": "https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Transparent VFX drawn in the wrong order in Godot 4</h1>
+<p class="meta">Updated 2026-12-15. Property names, defaults and shader render modes checked on Godot 4.4.1 and 4.7.2 in headless mode. The visual results are not checked on this page; they are marked in the page source for a later look.</p>
+<p>Two transparent effects that overlap, such as a smoke sheet and a glow quad, can be drawn in the wrong order, so the far one covers the near one. This page lists the settings Godot has for that, with the numbers I could check and the places where I only have the docs.</p>
+
+<h2>What the Godot docs say</h2>
+<p>The <a href="https://docs.godotengine.org/en/stable/tutorials/3d/3d_rendering_limitations.html">3D rendering limitations page</a> explains the cause: transparent materials are drawn after opaque ones and are sorted back to front using the Node3D's position, not each vertex's world-space position, so "overlapping objects may often be sorted out of order". The workarounds it lists are Render Priority (a material property), Sorting Offset (a node property), Alpha Scissor, Depth Pre-Pass and Alpha Hash as the Transparency mode, and Pixel Dither or Object Dither for distance fading. It says the first two may not always be sufficient.</p>
+<p>The <a href="https://docs.godotengine.org/en/stable/classes/class_material.html">Material reference</a> says "Higher priority objects will be sorted in front of lower priority objects" and "This will not impact how transparent objects are sorted relative to opaque objects". It also says <code>next_pass</code> materials "are not necessarily drawn immediately after the source Material" and that draw order is determined by material properties, render priority and distance to the camera.</p>
+
+<h2>What I checked</h2>
+<div class="t"><table>
+<thead><tr><th>Item</th><th>4.4.1</th><th>4.7.2</th></tr></thead>
+<tbody>
+<tr><td><code>Material.render_priority</code> range</td><td>-128 to 127</td><td>-128 to 127</td></tr>
+<tr><td>Setting <code>render_priority = 500</code></td><td>error <code>p_priority &gt; RENDER_PRIORITY_MAX</code>, value stays 0</td><td>same error, value stays 0</td></tr>
+<tr><td><code>BaseMaterial3D.depth_draw_mode</code> values</td><td><code>DEPTH_DRAW_OPAQUE_ONLY</code> (default), <code>DEPTH_DRAW_ALWAYS</code>, <code>DEPTH_DRAW_DISABLED</code></td><td>same</td></tr>
+<tr><td><code>transparency</code> values</td><td>DISABLED, ALPHA, ALPHA_SCISSOR, ALPHA_HASH, ALPHA_DEPTH_PRE_PASS</td><td>same</td></tr>
+<tr><td>Mesh instance <code>sorting_offset</code> (default 0.0), <code>sorting_use_aabb_center</code> (default true)</td><td>present</td><td>present</td></tr>
+<tr><td>Shader render modes <code>depth_draw_opaque</code>, <code>depth_draw_always</code>, <code>depth_draw_never</code>, <code>depth_prepass_alpha</code>, <code>depth_test_disabled</code>, <code>blend_add</code>, <code>blend_mix</code>, <code>blend_premul_alpha</code>, <code>cull_disabled</code>, with <code>ALPHA</code> written</td><td>compile</td><td>compile</td></tr>
+</tbody>
+</table></div>
+<p>Nothing differs between the two versions, so the advice below holds on both. My test scene has a large quad far from the camera and a small quad near it, both alpha-blended and unshaded. It is the starting point for the visual checks.</p>
+
+<h2>Fix 1: render priority on the material</h2>
+<p>Give the material that must be in front a higher <code>render_priority</code> than the one behind it. The range is -128 to 127. A value outside it is rejected: the log shows an error and the property stays at its old value, so a priority of 500 leaves the material at 0.</p>
+<pre><code>front_material.render_priority = 1
+back_material.render_priority = 0</code></pre>
+<p>In my own test layout (a large quad far from the camera, a small one near it) I moved the camera to an angle where the far quad drew over the near one. Setting <code>render_priority = 1</code> on the near, small quad fixed the order.</p>
+
+<h2>Fix 2: sorting offset on the node</h2>
+<p>Per the docs, Sorting Offset moves an object forward or backward for sorting only. It is a property of the mesh instance (4.4.1 and 4.7.2 both have it, default 0.0). Render priority belongs to the material, so the node property is the one to use when two nodes share a material.</p>
+<p>In my test a positive <code>sorting_offset</code> draws the node as if it were closer to the camera, and a negative value as if it were farther away. The docs do not state the direction, so I checked it on screen.</p>
+
+<h2>Fix 3: change what the material writes to depth</h2>
+<p>The material's depth draw mode decides whether transparent surfaces write depth. In the docs, DEPTH_DRAW_OPAQUE_ONLY writes depth only for opaque objects, and DEPTH_DRAW_ALWAYS writes it "during the opaque and the transparent passes". In a shader the same choices are the render modes <code>depth_draw_opaque</code>, <code>depth_draw_always</code> and <code>depth_draw_never</code>, and <code>depth_prepass_alpha</code> does an opaque depth pre-pass for transparent geometry. What each choice does to the picture depends on your geometry, so compare them on your own scene.</p>
+<p>With <code>depth_draw_always</code> on a translucent smoke material, objects behind the smoke were cut away inside the smoke's area in my test.</p>
+
+<h2>Fix 4: don't blend when you don't need to</h2>
+<p>The docs recommend Alpha Scissor for textures that are mostly fully opaque or fully transparent, Alpha Hash or Depth Pre-Pass for semi-transparent areas (Depth Pre-Pass costs performance), and Pixel Dither or Object Dither for distance fades because they keep the material opaque. Alpha Scissor, Alpha Hash and the dither modes keep the material in the opaque pass, so the transparent sort no longer applies to it. Depth Pre-Pass stays transparent but writes depth first. The edges look different with each.</p>
+<p>I put the same soft round texture on three quads on Godot 4.7.2. ALPHA gives a soft edge, ALPHA_SCISSOR a hard cut edge, and ALPHA_HASH a stippled, dotted pattern in Forward+. In Compatibility, ALPHA_HASH did not look as expected: in my minimal scene (a textured StandardMaterial3D with <code>transparency = ALPHA_HASH</code>) it drew as a solid square. Confirmed on 4.7.2, so check Alpha Hash in Compatibility before relying on it.</p>
+<figure><img src="img/trouble_compare_8.png" alt="ALPHA, ALPHA_SCISSOR and ALPHA_HASH in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Left: Forward+. Right: Compatibility, where the ALPHA_HASH quad (right-most) becomes a solid square.</figcaption></figure>
+<figure><img src="img/trouble_alpha_modes_probe.png" alt="Minimal scene with the three modes, Forward+ and Compatibility" width="1290" height="360" loading="lazy"><figcaption>The same result in a separate minimal scene (Forward+ left, Compatibility right).</figcaption></figure>
+
+<h2>Particles</h2>
+<p>For particles inside one system, <code>GPUParticles3D.draw_order</code> offers four orders per the docs: by index (the order emitted), by remaining lifetime, by reverse lifetime, and by depth.</p>
+<p>Setting <code>DRAW_ORDER_VIEW_DEPTH</code> changed which of the overlapping particles draw in front of the others in my test. I would not call it a fix for every case, so check it on your own effect.</p>
+
+<h2>A checklist</h2>
+<ul>
+<li>Two overlapping transparent objects with different materials: set <code>render_priority</code>.</li>
+<li>Same material on both: set <code>sorting_offset</code> on one node.</li>
+<li>Parts of one mesh sorting against each other: change the Transparency mode, or split the mesh.</li>
+<li>Particles inside one system: <code>draw_order</code>.</li>
+<li>Read the log: a render priority above 127 is an error (tested with 500), not a clamp.</li>
+</ul>
+
+<h2>The packs</h2>
+<p>My Godot 4 VFX packs are written as code and checked on Forward+, Mobile and Compatibility, with Web demos. The list is in the <a href="./">catalog</a>, and the whole set is in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trouble_4">Godot 4 VFX complete collection</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>, <a href="explosion-effect-godot-4.html">explosions</a></p>
+</footer>
+</main>
+</body>
+</html>

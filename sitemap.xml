@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kai777123.github.io/gennai-vfx/</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/fire-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/lightning-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/ice-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
@@ -18,4 +18,15 @@
   <url><loc>https://kai777123.github.io/gennai-vfx/vfx/rain-and-weather-godot-4.html</loc><lastmod>2026-11-16</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html</loc><lastmod>2026-11-16</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/vfx/dissolve-to-ash-godot-4.html</loc><lastmod>2026-11-16</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/gun-muzzle-flash-bullet-hole-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/ground-crack-dust-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/magic-circle-spell-bolt-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/shader-works-in-editor-not-export-godot-4.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/free-godot-4-vfx.html</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>

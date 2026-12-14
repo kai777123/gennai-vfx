@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unity to Godot 4 VFX map: Shuriken, VFX Graph, Shader Graph and URP post-processing</title>
+<meta name="description" content="Where each Unity VFX feature lives in Godot 4: ParticleSystem, VFX Graph, Shader Graph, Trail and Line Renderer, Decal Projector and URP Bloom, with short GDScript and gdshader examples.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Unity to Godot 4 VFX map: Shuriken, VFX Graph, Shader Graph and URP post-processing">
+<meta property="og:description" content="Where each Unity VFX feature lives in Godot 4: ParticleSystem, VFX Graph, Shader Graph, Trail and Line Renderer, Decal Projector and URP Bloom, with short GDScript and gdshader examples.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html">
+<style>
+:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
+h2{font-size:1.35rem;margin:2em 0 .5em}
+p{margin:.6em 0}
+a{color:var(--link)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
+p code,td code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
+.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--head)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
+footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Unity to Godot 4 VFX map: Shuriken, VFX Graph, Shader Graph and URP post-processing",
+ "description": "Where each Unity VFX feature lives in Godot 4: ParticleSystem, VFX Graph, Shader Graph, Trail and Line Renderer, Decal Projector and URP Bloom, with short GDScript and gdshader examples.",
+ "url": "https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html",
+ "datePublished": "2026-12-15",
+ "dateModified": "2026-12-15",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer"
+}
+</script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Unity to Godot 4 VFX map</h1>
+<p class="meta">Updated 2026-12-15. Code examples checked on Godot 4.4.1 and 4.7.2 as described under Notes.</p>
+<p>A feature-by-feature reference for moving Shuriken, VFX Graph, Shader Graph and URP post-processing work to Godot 4.</p>
+
+<h2>Table</h2>
+<p>The Godot 4 side lists the node, resource or property that does the job. Notes point at renderer limits and properties that are easy to miss.</p>
+<div class="t">
+<table>
+<thead>
+<tr><th>Unity side</th><th>Godot 4 side</th><th>Note</th></tr>
+</thead>
+<tbody>
+<tr>
+<td>ParticleSystem (Shuriken)</td>
+<td><code>GPUParticles3D</code> or <code>CPUParticles3D</code> with <code>ParticleProcessMaterial</code></td>
+<td><code>GPUParticles3D</code> takes a <code>process_material</code>; <code>CPUParticles3D</code> is the CPU fallback and exposes its settings as node properties.</td>
+</tr>
+<tr>
+<td>VFX Graph</td>
+<td><code>GPUParticles3D</code> with a <code>ShaderMaterial</code> whose shader is <code>shader_type particles</code></td>
+<td>Custom emission and per-particle updates go in <code>start()</code> and <code>process()</code>. A particle shader keeps its output from the previous frame.</td>
+</tr>
+<tr>
+<td>Shader Graph</td>
+<td><code>VisualShader</code> or a <code>.gdshader</code> file</td>
+<td>A VisualShader is a graph editor over the same shader logic as a script shader, so the two can express the same things.</td>
+</tr>
+<tr>
+<td>Lit / Unlit material switch</td>
+<td><code>StandardMaterial3D.shading_mode</code> with <code>SHADING_MODE_UNSHADED</code></td>
+<td>Unshaded output ignores lights and shadows; use it for additive or unlit VFX cards.</td>
+</tr>
+<tr>
+<td>Color over Lifetime</td>
+<td><code>ParticleProcessMaterial.color_ramp</code> (<code>GradientTexture1D</code>)</td>
+<td>The draw material needs <code>vertex_color_use_as_albedo</code> turned on to use the particle colour.</td>
+</tr>
+<tr>
+<td>Texture Sheet Animation</td>
+<td><code>ParticleProcessMaterial.anim_offset_min</code> / <code>anim_offset_max</code> and <code>anim_speed_min</code> / <code>anim_speed_max</code></td>
+<td>Offset 0 is the first frame and 1 the last; speed is the number of animation cycles over the particle lifetime. The frame grid (<code>particles_anim_h_frames</code>, <code>particles_anim_v_frames</code>) and <code>particles_anim_loop</code> live on the draw material.</td>
+</tr>
+<tr>
+<td>Noise module</td>
+<td><code>ParticleProcessMaterial.turbulence_enabled</code></td>
+<td>Turbulence adds 3D noise movement; the class reference warns it has a high GPU cost, especially on mobile and web.</td>
+</tr>
+<tr>
+<td>Trail Renderer</td>
+<td><code>GPUParticles3D.trail_enabled</code> with a <code>RibbonTrailMesh</code> or <code>TubeTrailMesh</code> in <code>draw_pass_1</code>, plus <code>use_particle_trails</code> on its material</td>
+<td>Both switches must be on. Particle trails work only in the Forward+ and Mobile renderers, not Compatibility.</td>
+</tr>
+<tr>
+<td>Line Renderer</td>
+<td><code>ImmediateMesh</code> with <code>Mesh.PRIMITIVE_LINES</code></td>
+<td>Rebuild the surface from script each time the line changes.</td>
+</tr>
+<tr>
+<td>Decal Projector</td>
+<td><code>Decal</code> node</td>
+<td>A decal cannot change the transparency of the material underneath it, whatever that material's transparency mode.</td>
+</tr>
+<tr>
+<td>Bloom (URP Volume)</td>
+<td><code>Environment.glow_enabled</code> on a <code>WorldEnvironment</code></td>
+<td>Set <code>glow_intensity</code>, <code>glow_bloom</code> and <code>glow_hdr_threshold</code>; in Compatibility, glow uses a different implementation and some properties are unavailable and hidden from the inspector (<code>glow_levels/*</code>, <code>glow_strength</code>, <code>glow_blend_mode</code> and others).</td>
+</tr>
+<tr>
+<td>Custom Post Processing (URP Renderer Feature)</td>
+<td><code>CompositorEffect</code> added to a <code>Compositor</code></td>
+<td>CompositorEffect is not supported in Compatibility, and the class reference marks it as experimental.</td>
+</tr>
+<tr>
+<td>Soft Particles</td>
+<td><code>BaseMaterial3D.proximity_fade_enabled</code> on the particle draw material</td>
+<td>Proximity fade fades out each pixel based on its distance to another object.</td>
+</tr>
+<tr>
+<td>Collision module (world collision)</td>
+<td><code>GPUParticlesCollisionBox3D</code>, <code>GPUParticlesCollisionSphere3D</code>, <code>GPUParticlesCollisionSDF3D</code> or <code>GPUParticlesCollisionHeightField3D</code></td>
+<td>Set <code>collision_mode</code> on the process material; particle collision only affects <code>GPUParticles3D</code>, not <code>CPUParticles3D</code>.</td>
+</tr>
+<tr>
+<td>Force Field / external forces</td>
+<td><code>GPUParticlesAttractorBox3D</code>, <code>GPUParticlesAttractorSphere3D</code> or <code>GPUParticlesAttractorVectorField3D</code></td>
+<td>Enable attractor interaction on the process material. Attractors only affect <code>GPUParticles3D</code>.</td>
+</tr>
+<tr>
+<td>Sub Emitters</td>
+<td><code>GPUParticles3D.sub_emitter</code> with <code>ParticleProcessMaterial.sub_emitter_mode</code></td>
+<td>Modes are disabled, constant, at end, at collision and at start. Once <code>sub_emitter</code> is set, the target node no longer emits particles on its own.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h2>Examples</h2>
+<p>Each snippet is a standalone script or shader. The GDScript uses typed variables.</p>
+
+<h3>GPU particles (GDScript)</h3>
+<pre><code>extends Node3D
+
+var _particles: GPUParticles3D
+var _process_material: ParticleProcessMaterial
+
+
+func _ready() -&gt; void:
+	_process_material = ParticleProcessMaterial.new()
+	_process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	_process_material.emission_sphere_radius = 0.4
+	_process_material.direction = Vector3(0.0, 1.0, 0.0)
+	_process_material.spread = 25.0
+	_process_material.initial_velocity_min = 1.0
+	_process_material.initial_velocity_max = 3.0
+	_process_material.gravity = Vector3(0.0, -9.8, 0.0)
+	_process_material.scale_min = 0.05
+	_process_material.scale_max = 0.15
+	_process_material.color = Color(1.0, 0.65, 0.2, 1.0)
+	_process_material.color_ramp = _make_color_ramp()
+	_process_material.turbulence_enabled = true
+	_process_material.turbulence_noise_strength = 0.6
+	_process_material.turbulence_influence_min = 0.05
+	_process_material.turbulence_influence_max = 0.2
+
+	var particle_mesh: QuadMesh = QuadMesh.new()
+	particle_mesh.size = Vector2(0.3, 0.3)
+	particle_mesh.material = _make_particle_material()
+
+	_particles = GPUParticles3D.new()
+	_particles.amount = 128
+	_particles.lifetime = 1.5
+	_particles.one_shot = false
+	_particles.explosiveness = 0.0
+	_particles.randomness = 0.4
+	_particles.process_material = _process_material
+	_particles.draw_pass_1 = particle_mesh
+	_particles.visibility_aabb = AABB(Vector3(-2.0, -1.0, -2.0), Vector3(4.0, 4.0, 4.0))
+	add_child(_particles)
+	_particles.emitting = true
+
+
+func _make_color_ramp() -&gt; GradientTexture1D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(1.0, 0.9, 0.4, 1.0))
+	gradient.set_color(1, Color(0.15, 0.1, 0.1, 0.0))
+	var ramp: GradientTexture1D = GradientTexture1D.new()
+	ramp.gradient = gradient
+	return ramp
+
+
+func _make_particle_material() -&gt; StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = _make_smoke_texture()
+	return material
+
+
+func _make_smoke_texture() -&gt; GradientTexture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture</code></pre>
+
+<h3>CPU particles (GDScript)</h3>
+<pre><code>extends Node3D
+
+var _particles: CPUParticles3D
+
+
+func _ready() -&gt; void:
+	_particles = CPUParticles3D.new()
+	_particles.amount = 64
+	_particles.lifetime = 1.2
+	_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_particles.emission_sphere_radius = 0.25
+	_particles.direction = Vector3(0.0, 1.0, 0.0)
+	_particles.spread = 30.0
+	_particles.initial_velocity_min = 1.5
+	_particles.initial_velocity_max = 2.5
+	_particles.gravity = Vector3(0.0, -9.8, 0.0)
+	_particles.scale_amount_min = 0.05
+	_particles.scale_amount_max = 0.12
+	_particles.color = Color(0.4, 0.75, 1.0, 1.0)
+	_particles.mesh = _make_particle_mesh()
+	add_child(_particles)
+	_particles.emitting = true
+
+
+func _make_particle_mesh() -&gt; QuadMesh:
+	var particle_mesh: QuadMesh = QuadMesh.new()
+	particle_mesh.size = Vector2(0.2, 0.2)
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	particle_mesh.material = material
+	return particle_mesh</code></pre>
+
+<h3>Ribbon trail (GDScript)</h3>
+<p>Checked on Godot 4.7.2: with the particle speed at 0, as in this sample, the ribbon is not visible in Forward+. Give the particles an initial velocity (I used 1.5 upward) and the ribbon shows. In Compatibility the same sample shows short ribbon fragments, because trails are not supported there.</p>
+<pre><code>extends Node3D
+
+var _trail: GPUParticles3D
+var _elapsed: float = 0.0
+
+
+func _ready() -&gt; void:
+	var process_material: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	process_material.lifetime_randomness = 0.2
+	process_material.direction = Vector3(0.0, 0.0, 0.0)
+	process_material.spread = 0.0
+	process_material.gravity = Vector3(0.0, 0.0, 0.0)
+	process_material.scale_min = 1.0
+	process_material.scale_max = 1.0
+	process_material.color = Color(1.0, 0.55, 0.2, 1.0)
+
+	var ribbon: RibbonTrailMesh = RibbonTrailMesh.new()
+	ribbon.shape = RibbonTrailMesh.SHAPE_FLAT
+	ribbon.sections = 8
+	ribbon.section_length = 0.15
+	ribbon.section_segments = 3
+	ribbon.size = 0.12
+	var ribbon_curve: Curve = Curve.new()
+	ribbon_curve.add_point(Vector2(0.0, 1.0))
+	ribbon_curve.add_point(Vector2(1.0, 0.15))
+	ribbon.curve = ribbon_curve
+	ribbon.material = _make_trail_material()
+
+	_trail = GPUParticles3D.new()
+	_trail.amount = 24
+	_trail.lifetime = 0.8
+	_trail.local_coords = false
+	_trail.process_material = process_material
+	_trail.draw_pass_1 = ribbon
+	_trail.trail_enabled = true
+	_trail.trail_lifetime = 0.3
+	_trail.visibility_aabb = AABB(Vector3(-6.0, -6.0, -6.0), Vector3(12.0, 12.0, 12.0))
+	add_child(_trail)
+	_trail.emitting = true
+
+
+func _process(delta: float) -&gt; void:
+	_elapsed += delta
+	_trail.position = Vector3(
+		cos(_elapsed * 2.0) * 2.0,
+		1.0 + sin(_elapsed * 3.0) * 0.5,
+		sin(_elapsed * 2.0) * 2.0
+	)
+
+
+func _make_trail_material() -&gt; StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.use_particle_trails = true
+	return material</code></pre>
+
+<h3>Line with ImmediateMesh (GDScript)</h3>
+<pre><code>extends Node3D
+
+const POINT_COUNT: int = 64
+const RADIUS: float = 1.5
+
+var _mesh_instance: MeshInstance3D
+var _immediate: ImmediateMesh
+var _material: StandardMaterial3D
+var _points: PackedVector3Array = PackedVector3Array()
+var _elapsed: float = 0.0
+
+
+func _ready() -&gt; void:
+	_material = StandardMaterial3D.new()
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material.albedo_color = Color(0.35, 0.8, 1.0, 1.0)
+
+	_immediate = ImmediateMesh.new()
+	_mesh_instance = MeshInstance3D.new()
+	_mesh_instance.mesh = _immediate
+	add_child(_mesh_instance)
+
+	_points.resize(POINT_COUNT)
+	_rebuild_points()
+	_rebuild_line()
+
+
+func _process(delta: float) -&gt; void:
+	_elapsed += delta
+	_rebuild_points()
+	_rebuild_line()
+
+
+func _rebuild_points() -&gt; void:
+	for index: int in POINT_COUNT:
+		var ratio: float = float(index) / float(POINT_COUNT - 1)
+		var angle: float = ratio * TAU * 3.0 + _elapsed
+		var height: float = ratio * 2.0 - 1.0
+		_points[index] = Vector3(cos(angle) * RADIUS, height, sin(angle) * RADIUS)
+
+
+func _rebuild_line() -&gt; void:
+	_immediate.clear_surfaces()
+	_immediate.surface_begin(Mesh.PRIMITIVE_LINES, _material)
+	for index: int in POINT_COUNT:
+		if index == 0:
+			continue
+		_immediate.surface_add_vertex(_points[index - 1])
+		_immediate.surface_add_vertex(_points[index])
+	_immediate.surface_end()</code></pre>
+
+<h3>Glow environment (GDScript)</h3>
+<pre><code>extends Node3D
+
+
+func _ready() -&gt; void:
+	var environment: Environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.02, 0.02, 0.04, 1.0)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.15, 0.18, 0.25, 1.0)
+	environment.ambient_light_energy = 0.4
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.8
+	environment.glow_strength = 1.0
+	environment.glow_bloom = 0.1
+	environment.glow_hdr_threshold = 0.9
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+
+	var world_environment: WorldEnvironment = WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var camera: Camera3D = Camera3D.new()
+	camera.position = Vector3(0.0, 0.0, 4.0)
+	add_child(camera)
+
+	var sphere: MeshInstance3D = MeshInstance3D.new()
+	sphere.mesh = SphereMesh.new()
+	sphere.material_override = _make_emissive_material()
+	add_child(sphere)
+
+
+func _make_emissive_material() -&gt; StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.45, 0.1, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(1.0, 0.5, 0.1, 1.0)
+	material.emission_energy_multiplier = 6.0
+	return material</code></pre>
+
+<h3>Decal (GDScript)</h3>
+<pre><code>extends Node3D
+
+
+func _ready() -&gt; void:
+	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
+	floor_mesh.mesh = PlaneMesh.new()
+	floor_mesh.position = Vector3(0.0, -0.5, 0.0)
+	add_child(floor_mesh)
+
+	var decal: Decal = Decal.new()
+	decal.size = Vector3(2.0, 1.0, 2.0)
+	decal.texture_albedo = _make_scorch_texture()
+	decal.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	decal.albedo_mix = 0.85
+	decal.cull_mask = 1
+	decal.normal_fade = 0.5
+	add_child(decal)
+
+
+func _make_scorch_texture() -&gt; GradientTexture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(0.05, 0.05, 0.05, 0.9))
+	gradient.set_color(1, Color(0.05, 0.05, 0.05, 0.0))
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	return texture</code></pre>
+
+<h3>Dissolve shader (gdshader)</h3>
+<pre><code>shader_type spatial;
+render_mode blend_mix, cull_back;
+
+uniform float dissolve : hint_range(0.0, 1.0);
+uniform sampler2D noise_texture : source_color, repeat_enable;
+uniform vec4 albedo_color : source_color = vec4(0.7, 0.7, 0.75, 1.0);
+uniform vec4 edge_color : source_color = vec4(1.0, 0.45, 0.1, 1.0);
+uniform float edge_width : hint_range(0.0, 0.25) = 0.05;
+
+void fragment() {
+	float noise_value = texture(noise_texture, UV).r;
+	float threshold = 1.0 - dissolve;
+	ALBEDO = albedo_color.rgb;
+	ALPHA = step(threshold, noise_value);
+	if (noise_value &gt;= threshold &amp;&amp; noise_value &lt; threshold + edge_width) {
+		EMISSION = edge_color.rgb * 2.0;
+	}
+	if (ALPHA &lt; 0.5) {
+		discard;
+	}
+}</code></pre>
+
+<h3>Particle process shader (gdshader)</h3>
+<pre><code>shader_type particles;
+
+uniform float gravity_strength : hint_range(0.0, 30.0) = 9.8;
+uniform float drag : hint_range(0.0, 5.0) = 0.4;
+uniform float spin_speed : hint_range(-10.0, 10.0) = 2.0;
+uniform vec4 start_color : source_color = vec4(1.0, 0.8, 0.4, 1.0);
+uniform vec4 end_color : source_color = vec4(0.2, 0.15, 0.2, 0.0);
+
+uint rand_from_seed(inout uint seed) {
+	int k;
+	int s = int(seed);
+	if (s == 0) {
+		s = 305420679;
+	}
+	k = s / 127773;
+	s = 16807 * (s - k * 127773) - 2836 * k;
+	if (s &lt; 0) {
+		s += 2147483647;
+	}
+	seed = uint(s);
+	return seed;
+}
+
+float random_from(inout uint seed) {
+	int value = int(rand_from_seed(seed));
+	return float(value) / 2147483646.0;
+}
+
+void start() {
+	uint seed = RANDOM_SEED + NUMBER;
+	float random_x = random_from(seed);
+	float random_y = random_from(seed);
+	float random_z = random_from(seed);
+	vec3 offset = vec3(random_x - 0.5, 0.0, random_z - 0.5) * 0.5;
+	TRANSFORM[3].xyz = offset;
+	VELOCITY = vec3(0.0, 1.0 + random_y * 2.0, 0.0);
+	COLOR = start_color;
+	CUSTOM = vec4(random_x, random_y, random_z, 0.0);
+}
+
+void process() {
+	CUSTOM.w += DELTA;
+	float life_ratio = clamp(CUSTOM.w / LIFETIME, 0.0, 1.0);
+	VELOCITY.y -= gravity_strength * DELTA;
+	VELOCITY *= 1.0 - clamp(drag * DELTA, 0.0, 1.0);
+	TRANSFORM[3].xyz += VELOCITY * DELTA;
+	COLOR = mix(start_color, end_color, life_ratio);
+
+	float angle = spin_speed * DELTA;
+	float cosine = cos(angle);
+	float sine = sin(angle);
+	mat4 rotation = mat4(
+		vec4(cosine, 0.0, sine, 0.0),
+		vec4(0.0, 1.0, 0.0, 0.0),
+		vec4(-sine, 0.0, cosine, 0.0),
+		vec4(0.0, 0.0, 0.0, 1.0)
+	);
+	TRANSFORM = TRANSFORM * rotation;
+}</code></pre>
+
+<h2>Notes</h2>
+<p>Feature parity depends on the renderer. The Compatibility renderer has no particle trails and no CompositorEffects, and its glow exposes fewer properties. Check the renderer before porting an effect that relies on any of them.</p>
+<p><code>ParticleProcessMaterial</code> covers most Shuriken modules. Anything it does not express goes into a <code>shader_type particles</code> shader on the same <code>process_material</code> slot, which keeps its output between frames.</p>
+<p>Shader Graph projects can become either a <code>VisualShader</code> resource or a text shader. When a graph uses a node with no direct counterpart, port the maths into <code>void fragment()</code>.</p>
+<p>What was checked: each GDScript example passed <code>--check-only</code> on Godot 4.4.1 and 4.7.2 without errors, and the example project imported on 4.4.1 and 4.7.2 with no errors in the log. The two shaders were loaded on 4.7.2. I did not run the examples in a scene or look at their output.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=unity_map">PYROLUX fire and explosion VFX</a></p>
+</footer>
+</main>
+</body>
+</html>
