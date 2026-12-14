@@ -12,29 +12,6 @@
 <meta property="og:title" content="Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t">
 <meta property="og:description" content="gdshader code that compiles on Godot 4.7 but fails on 4.4: stencil_mode, REGION_RECT in fragment, integer abs/clamp/min/max/sign. Test shaders compiled on five versions.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html">
-<style>
-:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8}
-@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:46rem;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}
-h2{font-size:1.35rem;margin:2em 0 .5em}
-p{margin:.6em 0}
-a{color:var(--link)}
-img{max-width:100%;height:auto;display:block;border-radius:6px}
-figure{margin:1.2em 0}
-figcaption{color:var(--muted);font-size:.9rem;margin-top:.4em}
-pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.45}
-code{font-family:ui-monospace,Consolas,"SF Mono",monospace}
-p code{background:var(--code);padding:1px 4px;border-radius:3px;font-size:.9em}
-.t{overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{background:var(--head)}
-.meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
-footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padding-top:1em}
-</style>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -53,8 +30,10 @@ footer{margin-top:2.5em;color:var(--muted);border-top:1px solid var(--line);padd
  "dependencies": "Godot 4.4 or newer"
 }
 </script>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t</h1>
@@ -126,5 +105,6 @@ int d = (i &lt; 5) ? i : 5;   // min without the overload</code></pre>
 <p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>, <a href="shader-works-in-editor-not-export-godot-4.html">shader missing after export</a></p>
 </footer>
 </main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 </body>
 </html>

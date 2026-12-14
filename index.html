@@ -12,23 +12,6 @@
 <meta property="og:title" content="Godot 4 VFX Packs by gennai">
 <meta property="og:description" content="Catalog of 17 VFX packs for Godot 4 by gennai: fire, lightning, weather, ice, guns, sword trails, ground, light shafts and pixel-art sprites. What each one is for, preset counts, free versions.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/">
-<style>
-:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6}
-@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:60rem;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:1.9rem;line-height:1.25;margin:0 0 .6em}
-h2{font-size:1.35rem;margin:2em 0 .5em}
-h3{font-size:1.05rem;margin:1.4em 0 .3em}
-p{margin:.4em 0}
-a{color:var(--link)}
-.t{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:34rem}
-th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{background:var(--head)}
-footer{margin-top:2.5em;color:var(--muted)}
-</style>
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -158,8 +141,10 @@ footer{margin-top:2.5em;color:var(--muted)}
  ]
 }
 </script>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
 <main>
 <h1>Godot 4 VFX Packs by gennai</h1>
 <p>I make VFX packs for Godot 4 and sell them on itch.io. 13 of them are made entirely in code, without textures. They&#x27;re tested on Forward+, Mobile and Compatibility, which also covers Web exports. The other 4 are pixel-art sprite packs with a Godot project and a Unity package. Below is what each pack is for and where to get it.</p>
@@ -215,7 +200,7 @@ footer{margin-top:2.5em;color:var(--muted)}
 <p>Magic and status effects: <a href="https://godotshaders.com/shader/procedural-magic-circle-2/">Magic Circle Shader (Procedural Runes)</a>, <a href="https://godotshaders.com/shader/portal-shader-swirling-vortex/">Portal Shader (Swirling Vortex)</a>, <a href="https://godotshaders.com/shader/dissolve-shader-with-glowing-edge/">Dissolve Shader with Glowing Edge</a>, <a href="https://godotshaders.com/shader/poison-effect-shader-for-any-mesh/">Poison Effect Shader for Any Mesh</a>, <a href="https://godotshaders.com/shader/frost-overlay-for-any-mesh/">Frost Shader Overlay for Any Mesh</a> and <a href="https://godotshaders.com/shader/level-up-light-shader-rising-rings-and-sparkles/">Level Up Light Shader (Rising Rings and Sparkles)</a>.</p>
 <p>Combat and items: <a href="https://godotshaders.com/shader/sword-slash-arc/">Sword Slash Shader (Arc Trail)</a>, <a href="https://godotshaders.com/shader/blood-splatter-decal-shader/">Blood Splatter Decal Shader</a>, <a href="https://godotshaders.com/shader/ground-crack-shader-spreading-decal/">Ground Crack Shader (Spreading Decal)</a>, <a href="https://godotshaders.com/shader/loot-beam-shader-rarity-light-pillar/">Loot Beam Shader (Rarity Light Pillar)</a> and <a href="https://godotshaders.com/shader/outline-highlight-shader-pulsing-item-glow/">Outline Highlight Shader (Pulsing Item Glow)</a>.</p>
 <p>Weather and scenery: <a href="https://godotshaders.com/shader/rain-ripples-on-a-wet-floor/">Rain Ripples Shader for Wet Floors</a>, <a href="https://godotshaders.com/shader/wet-floor-shader-with-puddles/">Wet Floor Shader with Puddles</a>, <a href="https://godotshaders.com/shader/ground-fog-shader-drifting-low-mist-no-fog-volumes/">Ground Fog Shader (Drifting Low Mist, No Fog Volumes)</a>, <a href="https://godotshaders.com/shader/fake-god-rays-light-shafts-no-volumetric-fog/">God Rays Shader (Fake Light Shafts, No Volumetric Fog)</a>, <a href="https://godotshaders.com/shader/grass-wind-shader-swaying-blades-with-moving-gusts/">Grass Wind Shader (Swaying Blades with Moving Gusts)</a> and <a href="https://godotshaders.com/shader/fireflies-shader-blinking-lights-no-particles/">Fireflies Shader (Blinking Lights, No Particles)</a>.</p>
-<h2>Guides</h2>
+<h2 id="guides">Guides</h2>
 <p><a href="fire-effect-godot-4.html">How to make a fire effect in Godot 4</a>. A campfire in about 60 lines of GDScript, variations, where particles stop being enough, and the pack.</p>
 <p><a href="lightning-effect-godot-4.html">How to make a lightning effect in Godot 4</a>. A bolt in about 80 lines: midpoint displacement, camera-facing ribbons, branches, and the pack.</p>
 <p><a href="ice-effect-godot-4.html">How to make a freeze and frost effect in Godot 4</a>. Frost over any mesh with a next_pass shader in about 75 lines, an ice shell, thawing, and the pack.</p>
@@ -230,7 +215,7 @@ footer{margin-top:2.5em;color:var(--muted)}
 <p><a href="magic-circle-spell-bolt-godot-4.html">How to make a magic circle and a spell bolt in Godot 4</a>. A circle that draws itself and a spell bolt with a trail, from one script and one shader.</p>
 <p><a href="compatibility-renderer-vfx-godot-4.html">Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports</a>. sRGB and no HDR: measured differences on 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.</p>
 <p><a href="best-godot-4-vfx-packs.html">Best Godot 4 VFX packs in 2026 (free and paid)</a>. 23 packs from 12 authors compared by use: price, 2D or 3D, Godot version, free versions and browser demos. Mine are in the list, said up front.</p>
-<p><a href="particles-not-showing-web-export-godot-4.html">Particles or shaders missing in a Godot 4 Web export</a>. Why a Web build looks wrong: the Compatibility renderer, unsupported particle features and texture compression.</p>
+<p id="fixes"><a href="particles-not-showing-web-export-godot-4.html">Particles or shaders missing in a Godot 4 Web export</a>. Why a Web build looks wrong: the Compatibility renderer, unsupported particle features and texture compression.</p>
 <p><a href="transparent-vfx-sorting-godot-4.html">Transparent VFX drawn in the wrong order in Godot 4</a>. render_priority, sorting_offset, depth draw mode and transparency modes, tested.</p>
 <p><a href="shader-works-in-editor-not-export-godot-4.html">A shader works in the Godot 4 editor but disappears after export</a>. Export mode, include and exclude filters and file name case.</p>
 <p><a href="godot-4-4-to-4-7-shader-errors.html">Godot 4.4 to 4.7 gdshader errors: what changed and what didn&#x27;t</a>. Shader code that compiles on 4.7 but fails on 4.4.</p>
@@ -257,5 +242,6 @@ footer{margin-top:2.5em;color:var(--muted)}
 <p>By gennai. <a href="https://gennai.itch.io/?utm_source=github_pages&utm_medium=catalog">itch.io author page</a> | <a href="https://bsky.app/profile/gennaivfx.bsky.social">Bluesky @gennaivfx.bsky.social</a></p>
 </footer>
 </main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 </body>
 </html>
