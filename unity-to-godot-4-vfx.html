@@ -244,7 +244,7 @@ func _make_particle_mesh() -&gt; QuadMesh:
 	return particle_mesh</code></pre>
 
 <h3>Ribbon trail (GDScript)</h3>
-<p>Checked on Godot 4.7.2: with the particle speed at 0, as in this sample, the ribbon is not visible in Forward+. Give the particles an initial velocity (I used 1.5 upward) and the ribbon shows. In Compatibility the same sample shows short ribbon fragments, because trails are not supported there.</p>
+<p>Checked on Godot 4.7.2: the particles need some speed for the ribbon to show. With the speed at 0 nothing is visible in Forward+, so this sample moves them upward at 1.5. In Compatibility the same sample shows short ribbon fragments, because trails are not supported there.</p>
 <pre><code>extends Node3D
 
 var _trail: GPUParticles3D
@@ -254,8 +254,10 @@ var _elapsed: float = 0.0
 func _ready() -&gt; void:
 	var process_material: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	process_material.lifetime_randomness = 0.2
-	process_material.direction = Vector3(0.0, 0.0, 0.0)
+	process_material.direction = Vector3(0.0, 1.0, 0.0)
 	process_material.spread = 0.0
+	process_material.initial_velocity_min = 1.5
+	process_material.initial_velocity_max = 1.5
 	process_material.gravity = Vector3(0.0, 0.0, 0.0)
 	process_material.scale_min = 1.0
 	process_material.scale_max = 1.0
