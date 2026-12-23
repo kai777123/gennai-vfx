@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)</title>
+<meta name="description" content="A lava shader for Godot 4 with the full code: warped noise plates, emissive molten rock, a cool slider for the crust, and how it differs in Compatibility. Tested on 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/lava-shader-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)">
+<meta property="og:description" content="A lava shader for Godot 4 with the full code: warped noise plates, emissive molten rock, a cool slider for the crust, and how it differs in Compatibility. Tested on 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/lava-shader-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_lava_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)",
+ "description": "A lava shader for Godot 4 with the full code: warped noise plates, emissive molten rock, a cool slider for the crust, and how it differs in Compatibility. Tested on 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/lava-shader-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_lava_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "PYROLUX Fire & Explosion VFX for Godot 4",
+  "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a lava shader in Godot 4 is a warped noise field cut at a threshold. Where the noise is high you get dark crust, and where it's low you get molten rock that emits light above 1.0, so the glow post effect picks it up. The noise drifts over time, so the plates slide and tear. One slider, <code>cool</code>, moves the threshold from all molten to mostly crust. I've put the full shader below.</p>
+
+<figure>
+<img src="img/diy_lava_godot4.gif" alt="A pool of lava in a Godot 4 scene with dark crust plates drifting over glowing orange rock and three dark rocks standing in it" width="512" height="288" loading="lazy">
+<figcaption>Cooling from molten to crusted over 8 seconds, captured on Godot 4.8 with Forward+. It is 512 px wide because 640 px went over my 1 MB limit.</figcaption>
+</figure>
+
+<h2>The shader</h2>
+<p>The surface is one <code>PlaneMesh</code>, and its fragment function computes a height value <code>h</code> from fractal noise that has been warped by two other noise samples, which gives the plates their stretched, cracked look. If <code>h</code> is above the threshold <code>cut</code>, the pixel is crust. A narrow <code>smoothstep</code> around the threshold keeps the edge sharp but not aliased. Near the plate edges I push the colour from dull red to yellow, which is the part that made it read as lava for me. The crust gets <code>ALBEDO</code> only, and the molten part gets <code>EMISSION</code> with a multiplier of 2.2.</p>
+<p>Like in my smoke shader, I used a hash without <code>sin()</code>, because the <code>sin(dot(...))</code> version showed square blocks on my GPU in Forward+.</p>
+<p><code>lava.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode specular_disabled;
+// A flowing lava surface. Molten rock glows (EMISSION above 1.0, so the glow post effect picks it up),
+// and a dark crust floats on top. `cool` 0 = all molten, 1 = nearly all crust.
+uniform float cool : hint_range(0.0, 1.0) = 0.35;
+uniform float flow_speed = 0.06;
+uniform float scale = 0.45;
+uniform vec3 hot : source_color = vec3(1.0, 0.55, 0.08);
+uniform vec3 crust : source_color = vec3(0.07, 0.045, 0.04);
+uniform float glow = 2.2;
+
+float hash(vec2 p) {   // no sin(): sin of a big number is blocky on some GPUs
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0, a = 0.5;
+	for (int i = 0; i &lt; 4; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+	return v;
+}
+// the crust height field: warped noise that drifts along +x, so the plates move and slowly tear
+float plates(vec2 p) {
+	vec2 w = vec2(fbm(p + vec2(TIME * flow_speed, 0.0)), fbm(p + 5.2 - vec2(0.0, TIME * flow_speed * 0.7)));
+	return fbm(p + w * 1.6 + vec2(TIME * flow_speed * 2.0, 0.0));
+}
+
+void fragment() {
+	vec2 p = UV * 40.0 * scale;
+	float h = plates(p);
+	// crust where h is above a threshold that falls as cool rises
+	float cut = mix(0.62, 0.40, cool);
+	float c = smoothstep(cut - 0.015, cut + 0.015, h);        // 1 = crust, 0 = molten
+	float near = smoothstep(cut - 0.14, cut, h);              // 1 right at a plate edge, 0 deep in the pool
+	float fine = fbm(p * 3.0 - vec2(TIME * flow_speed * 3.0, 0.0));
+	// deep lava is a dull red, the cracks around the plates burn yellow-white
+	vec3 molten = mix(vec3(0.55, 0.10, 0.02), hot, near) + vec3(0.5, 0.35, 0.1) * near * near * fine;
+	float rough = fbm(p * 5.0);
+	ALBEDO = crust * (0.4 + rough);
+	EMISSION = (1.0 - c) * molten * glow;
+	ROUGHNESS = 0.9;
+}</code></pre>
+
+<h2>The pool script</h2>
+<p>Put this on a <code>MeshInstance3D</code>. It makes its own plane and material, and <code>set_cool()</code> lets you animate the crust.</p>
+<p><code>lava.gd</code></p>
+<pre><code>extends MeshInstance3D
+# A lava pool. Put it on a MeshInstance3D; it makes its own plane and material.
+@export var size := Vector2(14, 14)
+@export_range(0.0, 1.0) var cool := 0.5
+var _mat := ShaderMaterial.new()
+
+func _ready() -&gt; void:
+	var pm := PlaneMesh.new()
+	pm.size = size
+	mesh = pm
+	_mat.shader = load(&quot;res://lava.gdshader&quot;)
+	_mat.set_shader_parameter(&quot;cool&quot;, cool)
+	material_override = _mat
+
+func set_cool(v: float) -&gt; void:   # 0 = molten ... 1 = mostly crust
+	_mat.set_shader_parameter(&quot;cool&quot;, v)</code></pre>
+<p>The glow comes from the environment, so you need <code>glow_enabled</code> on and <code>glow_hdr_threshold</code> at 1.0. This is what my test scene uses:</p>
+<pre><code>var e := Environment.new()
+e.background_mode = Environment.BG_COLOR
+e.background_color = Color(0.02, 0.015, 0.02)
+e.glow_enabled = true
+e.glow_intensity = 0.6
+e.glow_hdr_threshold = 1.0
+$WorldEnvironment.environment = e
+
+var light := OmniLight3D.new()          # the lava lights what stands next to it
+light.light_color = Color(1.0, 0.45, 0.12)
+light.light_energy = 2.0
+light.omni_range = 9.0
+light.position = Vector3(0, 0.8, 0)
+add_child(light)</code></pre>
+<p>Nothing in the shader lights its surroundings. The <code>OmniLight3D</code> is what makes the rocks standing in the pool glow orange on their lower half.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Plates</td><td><code>fbm(p + w * 1.6)</code> with two warp samples <code>w</code></td><td>Warping the noise with other noise pulls it into streaks. Without it the crust looks like clouds.</td></tr>
+<tr><td>Threshold</td><td><code>mix(0.62, 0.40, cool)</code></td><td>A lower threshold means more of the surface counts as crust. At <code>cool</code> 0.85, which is where my GIF ends, most of the pool is covered.</td></tr>
+<tr><td>Edge</td><td><code>smoothstep(cut - 0.015, cut + 0.015, h)</code></td><td>A narrow band. Make it wider and the crust edge goes soft and looks like mud.</td></tr>
+<tr><td>Crack glow</td><td><code>near = smoothstep(cut - 0.14, cut, h)</code></td><td>It is 1 right at a plate edge, so the cracks burn yellow while the open pool stays dull red.</td></tr>
+<tr><td>Flow</td><td><code>flow_speed</code> 0.06, scaled by 2.0 on the top layer</td><td>The layers drift at different speeds, so the plates slide over the warp and tear slowly.</td></tr>
+<tr><td>Emission</td><td><code>glow</code> 2.2</td><td>Anything over 1.0 reaches the glow pass. Below 1.0 you get orange paint with no bloom.</td></tr>
+</tbody>
+</table></div>
+
+<h2>The cool slider</h2>
+<figure>
+<img src="img/diy_lava_cool.png" alt="Three panels of the same lava pool at cool 0.2, 0.5 and 0.8, going from mostly molten to mostly dark crust" width="1920" height="360" loading="lazy">
+<figcaption>One pool at <code>cool</code> 0.2, 0.5 and 0.8 (left to right), Godot 4.8, Forward+.</figcaption>
+</figure>
+<p>I like 0.35 to 0.5 for a pool that reads as active. Above 0.7 it starts to look like a cooling flow, and at 0.8 only thin orange lines are left.</p>
+
+<h2>Compatibility looks different</h2>
+<p>The shader runs in all three renderers on both Godot versions, with no errors or warnings, but it doesn't look the same everywhere. In Compatibility the molten part came out redder and more saturated than in Forward+ and Mobile, and the glow looked different too. I compared the screenshots by eye and didn't measure it, so I can't give you a number. If your game targets Compatibility, set <code>hot</code> and <code>glow</code> on that renderer and look at it there, instead of trusting the Forward+ look.</p>
+
+<h2>Variations</h2>
+<p>For a lava river, use a long plane and raise <code>flow_speed</code>. For a lava lamp mood, drop <code>scale</code> to make the plates larger. I haven't rendered either of those, so they are guesses from how the uniforms behave.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The surface is flat, so there is no real height, no waves and no splashes where a rock falls in. Nothing floats on the lava, because the crust is drawn and doesn't exist as geometry. It also doesn't cast light unless you add the <code>OmniLight3D</code> yourself, and I didn't try screen-space reflections or fog above it. The cost of the four-octave noise, evaluated several times per pixel, wasn't measured on this page.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs, in 4.4.1 and in 4.8, had zero errors and zero warnings in the log.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell a pack with ready-made fire, blasts and burning objects, <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=lava">PYROLUX Fire &amp; Explosion VFX for Godot 4</a>. It has 49 presets, and each one is a scene you drop into your project.</p>
+<figure>
+<img src="img/pyrolux_campfire.gif" alt="A campfire in a Godot 4 scene" loading="lazy">
+<figcaption>A campfire from the PYROLUX pack.</figcaption>
+</figure>
+<p>The free versions of some of my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under MIT. That repository has fire and explosion effects but no lava.</p>
+<!-- gs-links -->
+<p>If you only want a single shader to start from, I posted these on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/blood-splatter-decal-shader/">Blood Splatter Decal Shader</a> and <a href="https://godotshaders.com/shader/energy-shield-with-hit-ripple/">Energy Shield Shader with Hit Ripple</a>. The full list is on the <a href="./#shaders">main page</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

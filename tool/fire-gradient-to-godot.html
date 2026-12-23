@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fire gradient to Godot 4: color ramp generator for fire and explosions</title>
+<meta name="description" content="Free browser tool. Pick a fire or explosion color ramp, preview it on a particle flame, and copy a GradientTexture1D .tres or the GDScript lines for a Godot 4 color ramp.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/fire-gradient-to-godot.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fire gradient to Godot 4: color ramp generator for fire and explosions">
+<meta property="og:description" content="Free browser tool. Pick a fire or explosion color ramp, preview it on a particle flame, and copy a GradientTexture1D .tres or the GDScript lines for a Godot 4 color ramp.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/fire-gradient-to-godot.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Fire gradient to Godot 4",
+ "description": "Free browser tool. Pick a fire or explosion color ramp, preview it on a particle flame, and copy a GradientTexture1D .tres or the GDScript lines for a Godot 4 color ramp.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/fire-gradient-to-godot.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "mentions": {"@type": "CreativeWork", "name": "PYROLUX Fire & Explosion VFX", "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> &rsaquo; Tools</p>
+<h1>Fire gradient to Godot 4</h1>
+<p class="meta">Updated 2026-12-22, and I tested the output on Godot 4.4.1 and 4.8.</p>
+<p>Pick a color ramp for a flame or an explosion, edit the stops and watch it run on a small particle fire. Then copy a <code>GradientTexture1D</code> .tres file or the GDScript lines that build the same ramp. I made it because I kept retyping the same orange-to-black ramps. It all runs in this page, so I don't see your colors.</p>
+
+<div class="t" style="padding:14px" id="tool">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<canvas id="view" width="420" height="300" style="width:420px;max-width:100%;height:auto;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Particle flame preview"></canvas>
+<div style="flex:1;min-width:230px">
+<label>Preset <select id="preset"></select></label><br>
+<label>Preview <select id="mode"><option value="flame">Flame (continuous)</option><option value="burst">Explosion (burst)</option></select></label><br>
+<label>Blend <select id="blend"><option value="lighter">Additive</option><option value="source-over">Normal (alpha)</option></select></label><br>
+<label>Interpolation <select id="interp"><option value="0">Linear</option><option value="1">Constant (stepped)</option></select></label><br>
+<label>HDR multiplier <input id="hdr" type="range" min="1" max="4" step="0.1" value="1"> <output id="hdrv">1.0</output></label><br>
+<label>Texture width <select id="width"><option>64</option><option selected>256</option><option>512</option></select></label>
+</div>
+</div>
+<p style="margin:12px 0 4px"><strong>Ramp</strong> (left is the particle's birth, right is its death)</p>
+<canvas id="bar" width="640" height="28" style="width:100%;height:28px;border:1px solid var(--line);border-radius:6px;background:#0c0d10" aria-label="Gradient bar"></canvas>
+<div id="stops" style="margin-top:10px"></div>
+<button id="add" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Add stop</button>
+</div>
+
+<h2>Output</h2>
+<p><code>fire_ramp.tres</code> (save it as a .tres file in your project):</p>
+<pre><code id="out-tres"></code></pre>
+<p><button id="copy-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy .tres</button> <button id="dl-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Download fire_ramp.tres</button></p>
+<p>The same ramp as GDScript lines:</p>
+<pre><code id="out-gd"></code></pre>
+<p><button id="copy-gd" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy GDScript</button></p>
+
+<h2>How to use it</h2>
+<ol>
+<li>You start from the closest preset and drag the stops, changing an offset, a color or an alpha, with up to 8 stops in total.</li>
+<li>The flame or the burst plays in the preview, and if the tail looks too hard you can switch Blend to Normal and check the alpha.</li>
+<li>Once it looks right you can copy the .tres or the GDScript, and I usually take the .tres, since it's one drag in the inspector.</li>
+</ol>
+
+<h2>Using it in Godot 4</h2>
+<p>I save the file as <code>res://fire_ramp.tres</code>, select a <code>GPUParticles3D</code> or <code>GPUParticles2D</code>, open its Process Material and drag the file into the <strong>Color Ramp</strong> field under Color. The ramp runs from a particle's birth to its death.</p>
+<p>A <code>CPUParticles</code> node wants a plain <code>Gradient</code> in the same field, so use the second block of GDScript lines for it. Either block can go straight into <code>_ready()</code>.</p>
+<p>The HDR multiplier scales RGB above 1.0. It only shows when glow is on (Forward+ or Mobile with a <code>WorldEnvironment</code>). Compatibility clamps to 1.0, so I keep it at 1 for my Web builds, and I check the result there.</p>
+
+<h2>What it can't do</h2>
+<ul>
+<li>The preview is a simple flame. Real size, speed and blending depend on your material and texture.</li>
+<li>Additive blend lives on the draw material (<code>Blend Mode: Add</code> on a <code>StandardMaterial3D</code>), so this tool can't set it.</li>
+<li>Only linear and stepped interpolation are offered, and colors are sRGB like the editor's color picker.</li>
+</ul>
+
+<h2>Want finished fire instead of a ramp</h2>
+<p>A ramp is only one piece of a fire. I sell <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=fire-gradient-to-godot">PYROLUX Fire &amp; Explosion VFX for Godot 4</a>, with campfires, fireballs and explosions set up in 3D and 2D, plus a Lite version. Free pieces are on the <a href="../fire-effect-godot-4.html">fire effect guide</a>.</p>
+
+<footer>
+<p>By gennai. Output tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+</footer>
+
+<script>
+(function () {
+  var PRESETS = {
+    "Campfire": [[0, "#fff4c2", 1], [0.25, "#ffb637", 1], [0.55, "#e8501a", 0.9], [0.8, "#6b1b0b", 0.6], [1, "#1a0a06", 0]],
+    "Explosion": [[0, "#ffffff", 1], [0.12, "#fff1a8", 1], [0.35, "#ff9a1f", 1], [0.6, "#c4300d", 0.9], [0.85, "#3a1a12", 0.6], [1, "#151515", 0]],
+    "Blue flame": [[0, "#ffffff", 1], [0.2, "#bfe8ff", 1], [0.5, "#3d8bff", 0.9], [0.8, "#1a2c9a", 0.6], [1, "#0a0a30", 0]],
+    "Embers": [[0, "#ffd27a", 1], [0.4, "#ff6a1f", 1], [0.8, "#7a1d0a", 0.6], [1, "#000000", 0]],
+    "Toxic fire": [[0, "#f4ffc0", 1], [0.3, "#9dff3a", 1], [0.65, "#1f8a2a", 0.8], [1, "#052008", 0]],
+    "Magic purple": [[0, "#fff0ff", 1], [0.3, "#ff7af0", 1], [0.65, "#7a2bd1", 0.8], [1, "#14052a", 0]]
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var stops = [];
+
+  function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255]; }
+  function rgb2hex(c) { return "#" + c.map(function (v) { var n = Math.round(Math.max(0, Math.min(1, v)) * 255); return (n < 16 ? "0" : "") + n.toString(16); }).join(""); }
+  function num(v) { var s = (Math.round(v * 10000) / 10000).toString(); return s; }
+
+  function loadPreset(name) {
+    stops = PRESETS[name].map(function (p) { return { o: p[0], c: hex2rgb(p[1]), a: p[2] }; });
+    renderStops(); update();
+  }
+  function sorted() { return stops.slice().sort(function (a, b) { return a.o - b.o; }); }
+
+  // sample: returns [r,g,b,a] 0..1 (no HDR), t in 0..1
+  function sample(t) {
+    var s = sorted(), constant = $("interp").value === "1";
+    if (t <= s[0].o) return s[0].c.concat([s[0].a]);
+    for (var i = 0; i < s.length - 1; i++) {
+      if (t < s[i + 1].o) {
+        if (constant) return s[i].c.concat([s[i].a]);
+        var u = (t - s[i].o) / Math.max(1e-6, s[i + 1].o - s[i].o);
+        return [0, 1, 2].map(function (k) { return s[i].c[k] + (s[i + 1].c[k] - s[i].c[k]) * u; }).concat([s[i].a + (s[i + 1].a - s[i].a) * u]);
+      }
+    }
+    var l = s[s.length - 1]; return l.c.concat([l.a]);
+  }
+
+  function renderStops() {
+    var box = $("stops"); box.innerHTML = "";
+    stops.forEach(function (st, i) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0";
+      row.innerHTML = '<span style="font:12px var(--mono);width:3ch">#' + (i + 1) + '</span>' +
+        '<label>offset <input type="number" min="0" max="1" step="0.01" value="' + num(st.o) + '" style="width:5em" data-k="o"></label>' +
+        '<label>color <input type="color" value="' + rgb2hex(st.c) + '" data-k="c"></label>' +
+        '<label>alpha <input type="range" min="0" max="1" step="0.01" value="' + st.a + '" data-k="a"></label>' +
+        '<button type="button" data-k="x" aria-label="Remove stop ' + (i + 1) + '">Remove</button>';
+      row.addEventListener("input", function (e) {
+        var k = e.target.getAttribute("data-k");
+        if (k === "o") st.o = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0));
+        if (k === "c") st.c = hex2rgb(e.target.value);
+        if (k === "a") st.a = parseFloat(e.target.value);
+        update();
+      });
+      row.querySelector('[data-k="x"]').addEventListener("click", function () {
+        if (stops.length > 2) { stops.splice(i, 1); renderStops(); update(); }
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function hdr() { return parseFloat($("hdr").value); }
+
+  function buildTres() {
+    var s = sorted(), m = hdr();
+    var offs = s.map(function (x) { return num(x.o); }).join(", ");
+    var cols = s.map(function (x) { return [num(x.c[0] * m), num(x.c[1] * m), num(x.c[2] * m), num(x.a)].join(", "); }).join(", ");
+    var t = '[gd_resource type="GradientTexture1D" load_steps=2 format=3]\n\n' +
+      '[sub_resource type="Gradient" id="Gradient_fire"]\n';
+    if ($("interp").value !== "0") t += "interpolation_mode = " + $("interp").value + "\n";
+    t += "offsets = PackedFloat32Array(" + offs + ")\n" +
+      "colors = PackedColorArray(" + cols + ")\n\n" +
+      "[resource]\ngradient = SubResource(\"Gradient_fire\")\nwidth = " + $("width").value + "\n";
+    return t;
+  }
+  function buildGd() {
+    var s = sorted(), m = hdr();
+    var offs = s.map(function (x) { return num(x.o); }).join(", ");
+    var cols = s.map(function (x) { return "Color(" + [num(x.c[0] * m), num(x.c[1] * m), num(x.c[2] * m), num(x.a)].join(", ") + ")"; }).join(", ");
+    var g = "var ramp := Gradient.new()\n";
+    if ($("interp").value !== "0") g += "ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT\n";
+    g += "ramp.offsets = PackedFloat32Array([" + offs + "])\n" +
+      "ramp.colors = PackedColorArray([" + cols + "])\n\n" +
+      "# GPUParticles3D / GPUParticles2D: ParticleProcessMaterial wants a texture\n" +
+      "var tex := GradientTexture1D.new()\ntex.gradient = ramp\ntex.width = " + $("width").value + "\n" +
+      "($GPUParticles3D.process_material as ParticleProcessMaterial).color_ramp = tex\n\n" +
+      "# CPUParticles3D / CPUParticles2D: takes the gradient itself\n" +
+      "$CPUParticles3D.color_ramp = ramp\n";
+    return g;
+  }
+
+  function drawBar() {
+    var c = $("bar"), x = c.getContext("2d"), w = c.width, h = c.height, m = hdr();
+    x.clearRect(0, 0, w, h);
+    // checker so alpha is visible
+    for (var i = 0; i < w; i += 8) for (var j = 0; j < h; j += 8) { x.fillStyle = ((i + j) / 8) % 2 ? "#2a2c33" : "#1a1b20"; x.fillRect(i, j, 8, 8); }
+    for (var px = 0; px < w; px++) {
+      var v = sample(px / (w - 1));
+      x.fillStyle = "rgba(" + Math.round(Math.min(1, v[0]) * 255) + "," + Math.round(Math.min(1, v[1]) * 255) + "," + Math.round(Math.min(1, v[2]) * 255) + "," + v[3] + ")";
+      x.fillRect(px, 0, 1, h);
+    }
+  }
+
+  function update() {
+    $("out-tres").textContent = buildTres();
+    $("out-gd").textContent = buildGd();
+    $("hdrv").textContent = hdr().toFixed(1);
+    drawBar();
+    buildLUT();
+  }
+
+  // ---- particle preview ----
+  var lut = [];
+  function buildLUT() { lut = []; for (var i = 0; i <= 64; i++) lut.push(sample(i / 64)); }
+  var parts = [], last = 0, burstClock = 0;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function spawn(mode) {
+    var cv = $("view");
+    if (mode === "flame") {
+      parts.push({ x: cv.width / 2 + rnd(-26, 26), y: cv.height - 50, vx: rnd(-12, 12), vy: rnd(-90, -150), age: 0, life: rnd(0.8, 1.5), size: rnd(26, 46), ph: rnd(0, 6.28) });
+    } else {
+      var a = rnd(0, 6.28), sp = rnd(30, 230) * Math.sqrt(Math.random());
+      parts.push({ x: cv.width / 2, y: cv.height / 2 + 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 20, age: 0, life: rnd(0.6, 1.5), size: rnd(30, 60), ph: rnd(0, 6.28) });
+    }
+  }
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    var cv = $("view"), g = cv.getContext("2d"), mode = $("mode").value;
+    if (mode === "flame") { var n = Math.round(dt * 130); for (var i = 0; i < n; i++) spawn("flame"); }
+    else { burstClock += dt; if (burstClock > 2.2) { burstClock = 0; for (var k = 0; k < 140; k++) spawn("burst"); } }
+    g.globalCompositeOperation = "source-over";
+    g.fillStyle = "#0c0d10"; g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = $("blend").value;
+    for (var p = parts.length - 1; p >= 0; p--) {
+      var q = parts[p]; q.age += dt;
+      if (q.age >= q.life) { parts.splice(p, 1); continue; }
+      var t = q.age / q.life;
+      if (mode === "flame") { q.vx += Math.sin(q.age * 6 + q.ph) * 30 * dt; q.vy -= 30 * dt; }
+      else { q.vx *= (1 - 1.8 * dt); q.vy = q.vy * (1 - 1.8 * dt) - 25 * dt; }
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      var c = lut[Math.round(t * 64)], r = q.size * (mode === "flame" ? (1 - t * 0.75) : (0.5 + t * 0.7));
+      var rr = Math.round(Math.min(1, c[0]) * 255), gg = Math.round(Math.min(1, c[1]) * 255), bb = Math.round(Math.min(1, c[2]) * 255);
+      var grd = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      grd.addColorStop(0, "rgba(" + rr + "," + gg + "," + bb + "," + (c[3] * 0.55) + ")");
+      grd.addColorStop(1, "rgba(" + rr + "," + gg + "," + bb + ",0)");
+      g.fillStyle = grd; g.beginPath(); g.arc(q.x, q.y, r, 0, 6.2832); g.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function copy(id, btn) {
+    var text = $(id).textContent;
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta);
+  }
+
+  var sel = $("preset");
+  Object.keys(PRESETS).forEach(function (k) { var o = document.createElement("option"); o.textContent = k; sel.appendChild(o); });
+  sel.addEventListener("change", function () { loadPreset(sel.value); });
+  ["interp", "hdr", "width"].forEach(function (id) { $(id).addEventListener("input", update); $(id).addEventListener("change", update); });
+  $("mode").addEventListener("change", function () { parts = []; burstClock = 9; });
+  $("add").addEventListener("click", function () {
+    if (stops.length >= 8) return;
+    var s = sorted(), best = 0, bi = 0;
+    for (var i = 0; i < s.length - 1; i++) if (s[i + 1].o - s[i].o > best) { best = s[i + 1].o - s[i].o; bi = i; }
+    var t = (s[bi].o + s[bi + 1].o) / 2, v = sample(t);
+    stops.push({ o: Math.round(t * 100) / 100, c: v.slice(0, 3), a: Math.round(v[3] * 100) / 100 });
+    renderStops(); update();
+  });
+  $("copy-tres").addEventListener("click", function () { copy("out-tres", this); });
+  $("copy-gd").addEventListener("click", function () { copy("out-gd", this); });
+  $("dl-tres").addEventListener("click", function () {
+    var b = new Blob([buildTres()], { type: "text/plain" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "fire_ramp.tres"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+
+  loadPreset("Campfire");
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

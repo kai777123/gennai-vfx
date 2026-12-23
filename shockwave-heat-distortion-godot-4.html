@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)</title>
+<meta name="description" content="A screen-space shockwave ring and heat haze shader for Godot 4 with full code, plus measured differences between Forward+, Mobile and Compatibility on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/shockwave-heat-distortion-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)">
+<meta property="og:description" content="A screen-space shockwave ring and heat haze shader for Godot 4 with full code, plus measured differences between Forward+, Mobile and Compatibility on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/shockwave-heat-distortion-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_shockwave_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)",
+ "description": "A screen-space shockwave ring and heat haze shader for Godot 4 with full code, plus measured differences between Forward+, Mobile and Compatibility on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/shockwave-heat-distortion-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_shockwave_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "PYROLUX Fire & Explosion VFX for Godot 4",
+  "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a shockwave in Godot 4 is a camera-facing quad with a spatial shader that reads <code>hint_screen_texture</code> and samples it at a slightly shifted position. The shift points outward along a thin ring whose radius grows over time. Heat distortion is the same trick with scrolling noise as the shift. Both shaders are below in full, along with the numbers I used. I also measured how the effect looks in the Compatibility renderer, which doesn't match Forward+ exactly.</p>
+
+<figure>
+<img src="img/diy_shockwave_godot4.gif" alt="A Godot 4 scene with five coloured pillars where a ring-shaped shockwave expands across the screen and bends the pillars and the ground as it passes" width="560" height="315" loading="lazy">
+<figcaption>A ring expanding over 1.4 seconds in my test scene, captured on Godot 4.8 with the Forward+ renderer.</figcaption>
+</figure>
+
+<h2>The shockwave shader</h2>
+<p>The quad draws nothing of its own. It copies the screen behind it, so every pixel it covers shows what was already there, moved a little. So the quad needs to be big enough to hold the whole ring at its largest, and I scale a 1 by 1 <code>QuadMesh</code> to 9 by 9 metres. The vertex function turns the quad to face the camera and keeps its scale. The alpha fades out near the edge of the quad so you never see a hard border where the effect stops.</p>
+<p><code>shockwave.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_disabled, blend_mix;
+// A billboard quad that bends the screen behind it. Nothing is drawn by the quad itself:
+// it re-reads the screen at a shifted position, pushed outward along a thin expanding ring.
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
+uniform float progress : hint_range(0.0, 1.0) = 0.0;   // 0 = just born, 1 = gone
+uniform float strength = 0.06;                          // peak shift, in screen UV units
+uniform float ring_width = 0.12;                        // ring thickness, in quad-radius units
+
+void vertex() {
+	// face the camera, keep the quad's scale
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX[0].xyz = vec3(length(MODEL_MATRIX[0].xyz), 0.0, 0.0);
+	MODELVIEW_MATRIX[1].xyz = vec3(0.0, length(MODEL_MATRIX[1].xyz), 0.0);
+	MODELVIEW_MATRIX[2].xyz = vec3(0.0, 0.0, length(MODEL_MATRIX[2].xyz));
+}
+
+void fragment() {
+	vec2 q = UV * 2.0 - 1.0;                 // -1..1 across the quad
+	float d = length(q);
+	float r = 0.08 + progress * 0.9;         // ring radius grows
+	float x = (d - r) / ring_width;
+	float ring = exp(-x * x);                // bell-shaped band around radius r
+	float fade = (1.0 - progress) * (1.0 - progress);
+	vec2 dir = d &gt; 0.0001 ? q / d : vec2(0.0);
+	vec2 shift = dir * ring * strength * fade;
+	vec3 col = texture(screen_tex, SCREEN_UV - shift).rgb;
+	ALBEDO = col;
+	ALPHA = 1.0 - smoothstep(0.92, 1.0, d);  // no hard edge at the quad border
+}</code></pre>
+<p>This is the part of my test scene that creates the quad and drives it. <code>progress</code> goes from 0 to 1 over 1.4 seconds:</p>
+<pre><code>var wave := MeshInstance3D.new()
+var q := QuadMesh.new()
+q.size = Vector2(1, 1)
+wave.mesh = q
+var mat := ShaderMaterial.new()
+mat.shader = load("res://shockwave.gdshader")
+wave.material_override = mat
+wave.scale = Vector3(9, 9, 1)
+wave.position = Vector3(0, 1.6, 1.0)   # in front of what should bend
+add_child(wave)
+
+var tw := create_tween()
+tw.tween_property(mat, "shader_parameter/progress", 1.0, 1.4)
+tw.tween_callback(wave.queue_free)</code></pre>
+<p>My test scene sets <code>progress</code> from a frame counter instead of a tween, which gives the same values. The scene itself is a sky-blue background, a checkered ground and five coloured pillars behind the quad, so the bend is easy to see.</p>
+
+<h2>The heat distortion shader</h2>
+<p>This one uses the same screen read, but the shift comes from two scrolling noise values. The mask is strong near the bottom of the quad and fades to nothing at the top and sides, so the haze looks like it rises from a source. I used a hash without <code>sin()</code> because the <code>sin(dot(...))</code> version gave me blocky square patterns on my GPU in Forward+.</p>
+<p><code>heat.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_disabled, blend_mix;
+// Heat haze: the screen behind a tall quad wobbles with scrolling noise, strongest low, fading at the top and sides.
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
+uniform float strength = 0.012;
+uniform float speed = 0.35;
+
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX[0].xyz = vec3(length(MODEL_MATRIX[0].xyz), 0.0, 0.0);
+	MODELVIEW_MATRIX[1].xyz = vec3(0.0, length(MODEL_MATRIX[1].xyz), 0.0);
+	MODELVIEW_MATRIX[2].xyz = vec3(0.0, 0.0, length(MODEL_MATRIX[2].xyz));
+}
+void fragment() {
+	vec2 p = vec2(UV.x * 3.0, UV.y * 6.0 + TIME * speed);   // UV.y runs top to bottom, so +TIME scrolls the pattern up
+	vec2 n = vec2(noise(p), noise(p + 17.3)) - 0.5;
+	float mask = smoothstep(0.0, 0.35, 1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.5, UV.y);
+	// UV.y = 1 at the bottom of the quad; the mask is strong there and gone at the top
+	vec2 shift = n * strength * 2.0 * mask;
+	ALBEDO = texture(screen_tex, SCREEN_UV + shift).rgb;
+	ALPHA = 1.0 - smoothstep(0.9, 1.0, max(abs(UV.x * 2.0 - 1.0), abs(UV.y * 2.0 - 1.0)));
+}</code></pre>
+<p>Put it on a tall quad (I used 3.5 by 4.5 metres) standing in front of whatever is hot.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Ring radius</td><td><code>0.08 + progress * 0.9</code></td><td>The ring starts near the centre of the quad and ends close to its edge, where the alpha fade hides it.</td></tr>
+<tr><td>Ring profile</td><td><code>exp(-x*x)</code> with <code>x = (d - r) / ring_width</code></td><td>A smooth bell around the radius. A hard edge here shows up as a visible line in the picture.</td></tr>
+<tr><td>Peak shift</td><td><code>strength</code> 0.06</td><td>This is in screen UV units, so 0.06 moves a pixel by 6 percent of the screen width at most. Larger values tear the picture.</td></tr>
+<tr><td>Fade</td><td><code>(1.0 - progress)</code> squared</td><td>The wave is strongest when it is small and dies off gently, which reads as the energy spreading out.</td></tr>
+<tr><td>Direction</td><td><code>q / d</code></td><td>The shift points away from the centre. Flipping the sign of the shift makes the ring pull the picture inward instead.</td></tr>
+<tr><td>Heat strength</td><td><code>strength</code> 0.012</td><td>Heat haze should be barely visible. At 0.03 it looks like water.</td></tr>
+<tr><td>Heat noise</td><td>Two value-noise samples, <code>UV.x * 3.0</code> and <code>UV.y * 6.0</code></td><td>The stretch along y makes the wobble vertical. The second sample is offset by 17.3 so x and y shifts do not match.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Does it look the same in Compatibility?</h2>
+<p>Not exactly, and I was a bit surprised by how much it moved. I rendered the same scene on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility, took a screenshot with the ring at <code>progress</code> 0.5, and compared each one with a screenshot of the same scene without the quad. A pixel counts as changed when the sum of its absolute red, green and blue differences from the no-effect image is above 6 (out of 765).</p>
+<div class="t"><table>
+<thead><tr><th>Renderer</th><th>Godot</th><th>Changed pixels</th><th>Mean difference</th><th>Overlap with 4.8 Forward+</th><th>Sky outside ring changed</th></tr></thead>
+<tbody>
+<tr><td>Forward+</td><td>4.4.1</td><td>16005</td><td>213.8</td><td>0.997</td><td>0</td></tr>
+<tr><td>Mobile</td><td>4.4.1</td><td>16004</td><td>213.9</td><td>0.979</td><td>0</td></tr>
+<tr><td>Compatibility</td><td>4.4.1</td><td>13303</td><td>259.2</td><td>0.83</td><td>28310 px, off by 1 level at most</td></tr>
+<tr><td>Forward+</td><td>4.8</td><td>16019</td><td>208.1</td><td>1.0 (reference)</td><td>0</td></tr>
+<tr><td>Mobile</td><td>4.8</td><td>15966</td><td>211.1</td><td>0.995</td><td>0</td></tr>
+<tr><td>Compatibility</td><td>4.8</td><td>13303</td><td>259.2</td><td>0.83</td><td>28310 px, off by 1 level at most</td></tr>
+</tbody>
+</table></div>
+<p>I took these at 960 by 540 on an RTX 4060 Ti, with a screenshot on frame 20 and <code>progress</code> fixed at 0.5 (ring age 0.7 seconds), one shot per row. The overlap column is the intersection over union of the changed-pixel masks. I didn't repeat the runs, so treat the last digit of each number as noise.</p>
+<figure>
+<img src="img/diy_shockwave_compare.png" alt="Three panels of the same scene: no effect, the ring in Forward+, and the ring in Compatibility, where the ring looks the same shape but the sky colour is very slightly different" width="1920" height="360" loading="lazy">
+<figcaption>The panels show no effect, the shockwave in Forward+ and the shockwave in Compatibility, all on Godot 4.8.</figcaption>
+</figure>
+<p>Forward+ and Mobile agree closely, and 4.4.1 and 4.8 agree with each other. Compatibility bends the same shape and I could barely tell it apart by eye, but it changes fewer pixels with a larger average difference, so the ring is a little sharper there. The sky outside the ring is off by one level in about 28,000 pixels, which I put down to the screen texture being copied and rounded in that renderer. Even without the effect the whole picture differs from Forward+ by 0.48 on average in Mobile and 1.59 in Compatibility, so some of this is general colour handling and not the shader. One thing did matter, and that was that the colour uniforms on my ground shader needed <code>source_color</code>, because without it the ground came out darker in Compatibility.</p>
+
+<h2>Variations</h2>
+<p>For a ring that gets thicker as it travels, make <code>ring_width</code> a function of <code>progress</code>. For a shockwave that bends only the ground, use a quad lying flat on the floor instead of a billboard and drop the vertex function. I have not rendered either of those, so I can't say how they look. The heat shader also works on a wide quad over a floor grate or a desert, but I only tested the upright quad shown above.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The screen texture only holds what has been drawn before the quad. A transparent particle that sorts after the quad is not bent, and a transparent one that sorts before it is, so the order of your transparent objects decides which smoke gets distorted. In Godot 4.4 and later, reading the screen also costs a copy of the frame, which I didn't measure.</p>
+<p>The effect is a screen-space shift and nothing else. It has no light, no dust lifted off the ground and no debris, and on its own it's hard to see against a plain dark background. The 2D equivalent, which samples a <code>hint_screen_texture</code> in a <code>canvas_item</code> shader, I didn't build or test for this page.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE). All twelve runs, six for the ring and six for the measurement, had zero errors and zero warnings in the log.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell a pack with ready-made versions of this and much more, <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=shockwave">PYROLUX Fire &amp; Explosion VFX for Godot 4</a>. It has 49 presets for fire, blasts, embers and smoke, and each one is a scene you drop into your project.</p>
+<figure>
+<img src="img/diy_explosion_godot4.gif" alt="A Godot 4 explosion with a flash, fire and smoke" loading="lazy">
+<figcaption>An explosion from the PYROLUX family of effects.</figcaption>
+</figure>
+<p>The free versions of the packs, including fire and explosion effects, are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/explosion">GitHub</a> under MIT.</p>
+<!-- gs-links -->
+<p>If you only want a single shader to start from, I posted these on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/blood-splatter-decal-shader/">Blood Splatter Decal Shader</a> and <a href="https://godotshaders.com/shader/energy-shield-with-hit-ripple/">Energy Shield Shader with Hit Ripple</a>. The full list is on the <a href="./#shaders">main page</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

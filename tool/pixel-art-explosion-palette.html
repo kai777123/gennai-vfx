@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel art explosion palette maker: PNG, Godot Gradient .tres and shader array</title>
+<meta name="description" content="Free browser tool. Build a 4 to 8 color palette for pixel art explosions and smoke, preview it on a dot explosion, and export a PNG, a Godot Gradient .tres and a shader const array.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/pixel-art-explosion-palette.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pixel art explosion palette maker: PNG, Godot Gradient .tres and shader array">
+<meta property="og:description" content="Free browser tool. Build a 4 to 8 color palette for pixel art explosions and smoke, preview it on a dot explosion, and export a PNG, a Godot Gradient .tres and a shader const array.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/pixel-art-explosion-palette.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Pixel art explosion palette maker",
+ "description": "Free browser tool. Build a 4 to 8 color palette for pixel art explosions and smoke, preview it on a dot explosion, and export a PNG, a Godot Gradient .tres and a shader const array.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/pixel-art-explosion-palette.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "mentions": {"@type": "CreativeWork", "name": "Pixel Art Explosion & Smoke VFX", "url": "https://gennai.itch.io/arcbit-explosion-smoke-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> &rsaquo; Tools</p>
+<h1>Pixel art explosion palette maker</h1>
+<p class="meta">Last updated 2026-12-22. The saved files were loaded in Godot 4.4.1 and 4.8.</p>
+<p>You pick 4 to 8 colors for a pixel art explosion and watch them play on a tiny dot blast. The tool then exports the palette as a PNG, a Godot gradient or a shader table. I made it because choosing colors by hand was always the slowest part of my explosion sprites, and it all runs right here in the page.</p>
+
+<div class="t" style="padding:14px" id="tool">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<div style="flex:0 1 384px;min-width:240px">
+<canvas id="view" width="64" height="64" style="width:100%;max-width:384px;height:auto;image-rendering:pixelated;background:#101014;border:1px solid var(--line);border-radius:8px" aria-label="Pixel explosion preview"></canvas>
+<p style="margin:6px 0"><button id="replay" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Replay</button> <span id="stat" style="font:12px var(--mono)"></span></p>
+</div>
+<div style="flex:1;min-width:240px">
+<label>Preset <select id="preset"></select></label><br>
+<label>Colors <select id="count"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
+<p style="margin:8px 0 2px">Palette, brightest first:</p>
+<div id="swatches" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<p style="margin:8px 0 2px"><label>Blast size <input type="range" id="blast" min="8" max="30" value="22"></label></p>
+<p style="margin:2px 0"><label>Speed <input type="range" id="speed" min="1" max="3" value="2" step="0.25"></label></p>
+<p style="margin:8px 0 2px"><label>PNG scale <select id="scale"><option value="1">1 px per color</option><option value="8" selected>8 px per color</option><option value="16">16 px per color</option></select></label></p>
+</div>
+</div>
+</div>
+
+<h2>Output</h2>
+<p>The palette strip below is what the PNG contains.</p>
+<p><canvas id="pal" width="6" height="1" style="width:288px;height:36px;image-rendering:pixelated;border:1px solid var(--line)" aria-label="Palette strip"></canvas></p>
+<p><button id="dl-png" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Download palette.png</button></p>
+<p>This gradient resource downloads as <code>my_palette.tres</code>.</p>
+<pre><code id="out-tres"></code></pre>
+<p><button id="copy-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy .tres</button> <button id="dl-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Download my_palette.tres</button></p>
+<p>Paste this into a canvas_item shader if you'd rather keep the colors in code.</p>
+<pre><code id="out-shader"></code></pre>
+<p><button id="copy-shader" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy shader code</button></p>
+
+<h2>How to use it</h2>
+<ol>
+<li>I choose a preset and change any swatch with its color picker, and I keep the brightest color first.</li>
+<li>The preview shows the blast moving through the colors from white-hot to ash, so I can see whether the middle steps read well.</li>
+<li>Last I download the PNG for my sprite editor, which is a quick job, though I take the .tres when the palette is going into Godot.</li>
+</ol>
+
+<h2>Using it in Godot 4</h2>
+<p>Save <code>my_palette.tres</code> into your project and assign it to a color ramp slot, for example on a <code>ParticleProcessMaterial</code>. It uses constant interpolation, so each color stays solid and the steps stay crisp. If a sprite uses the texture, set its filter to Nearest.</p>
+<p>The shader snippet is a canvas_item function. Paste it into your shader and call <code>explosion_palette(t)</code> with a value from 0 for the hottest color to 1 for the last one. Importing the PNG works too, as long as you turn off filtering and compression in the Import dock.</p>
+
+<h2>What it can't do</h2>
+<ul>
+<li>The preview is a small dot animation made for judging color order, and it isn't your sprite.</li>
+<li>Colors are stored as sRGB values, and a linear color workflow in a 3D scene can shift how they look.</li>
+<li>I left out dithering, outlines and hue shifting between steps, because the tool only builds the palette.</li>
+</ul>
+
+<h2>Want finished pixel explosions</h2>
+<p>If you'd like the animated explosions and smoke made for you, my <a href="https://gennai.itch.io/arcbit-explosion-smoke-vfx?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=pixel-art-explosion-palette">Pixel Art Explosion &amp; Smoke VFX</a> pack for Godot 4 has them ready to drop into a scene.</p>
+
+<footer>
+<p>By gennai. Output tested on Godot 4.4.1 and 4.8.</p>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PRESETS = {
+    "Classic fire": ["#fff4c2", "#ffd24a", "#ff9a2e", "#e8501a", "#9c2a14", "#3a1410", "#1c0c0a", "#0a0606"],
+    "Ice blast": ["#f4ffff", "#b8f0ff", "#6cc8ff", "#3a86e0", "#2a4fb0", "#1a2870", "#101840", "#080c20"],
+    "Toxic": ["#f6ffd0", "#c8ff5a", "#7ee02a", "#3fa31c", "#1f6a1a", "#12401a", "#0a240e", "#041008"],
+    "Plasma": ["#ffffff", "#ffc8ff", "#f070ff", "#a030e0", "#6018a8", "#340c70", "#1a0640", "#0a0220"],
+    "Gameboy": ["#e0f8d0", "#88c070", "#346856", "#081820", "#081820", "#081820", "#081820", "#081820"],
+    "Mono": ["#ffffff", "#e0e0e0", "#b0b0b0", "#808080", "#585858", "#383838", "#202020", "#101010"]
+  };
+  var cols = PRESETS["Classic fire"].slice();
+  var N = 6, sw = $("swatches");
+  var start = 0, running = false;
+
+  function hexToRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function f4(v) { return (Math.round(v / 255 * 10000) / 10000).toString(); }
+
+  function buildSwatches() {
+    sw.innerHTML = "";
+    for (var i = 0; i < N; i++) {
+      var inp = document.createElement("input");
+      inp.type = "color"; inp.id = "sw" + i; inp.value = cols[i]; inp.setAttribute("aria-label", "Color " + (i + 1));
+      inp.style.cssText = "width:44px;height:36px;padding:0;border:1px solid var(--line);background:none;cursor:pointer";
+      (function (k) { inp.addEventListener("input", function (e) { cols[k] = e.target.value; update(); }); })(i);
+      sw.appendChild(inp);
+    }
+  }
+  function pal() { return cols.slice(0, N); }
+
+  // deterministic small PRNG
+  function rng(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  var parts = [];
+  function spawn() {
+    var r = rng(12345), R = parseInt($("blast").value, 10);
+    parts = [];
+    for (var i = 0; i < 120; i++) {
+      var a = r() * Math.PI * 2, sp = (0.25 + r() * 0.75) * R / 30;
+      parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.1, life: 0.5 + r() * 0.5, size: 1 + Math.floor(r() * 3) });
+    }
+  }
+  var cv = $("view"), g = cv.getContext("2d");
+  function frame(now) {
+    var spd = parseFloat($("speed").value), t = ((now - start) / 1000) * spd * 0.6;
+    g.clearRect(0, 0, 64, 64);
+    var p = pal();
+    if (t >= 1.3) { start = now; t = 0; }
+    var cx = 32, cy = 34, k = 0;
+    // core flash
+    var cr = Math.max(0, Math.round((1 - t * 1.6) * parseInt($("blast").value, 10) * 0.4));
+    if (cr > 0) { g.fillStyle = p[Math.min(N - 1, Math.floor(t * 3))]; g.beginPath(); g.fillRect(cx - cr, cy - cr, cr * 2, cr * 2); }
+    for (var i = 0; i < parts.length; i++) {
+      var q = parts[i], age = t / q.life;
+      if (age >= 1) continue;
+      var d = t * 30;
+      var x = Math.round(cx + q.vx * d * (1 - age * 0.4)), y = Math.round(cy + q.vy * d * (1 - age * 0.4) + age * age * 6);
+      k = Math.min(N - 1, Math.floor(age * N));
+      g.fillStyle = p[k]; g.fillRect(x, y, q.size, q.size);
+    }
+    $("stat").textContent = N + " colors";
+    if (running) requestAnimationFrame(frame);
+  }
+  function play() { spawn(); start = performance.now(); if (!running) { running = true; requestAnimationFrame(frame); } }
+
+  function drawStrip() {
+    var c = $("pal"); c.width = N; c.height = 1; var x = c.getContext("2d"), p = pal();
+    for (var i = 0; i < N; i++) { x.fillStyle = p[i]; x.fillRect(i, 0, 1, 1); }
+  }
+  function buildTres() {
+    var p = pal(), off = [], cc = [], i, c;
+    for (i = 0; i < N; i++) { off.push(i === 0 ? "0" : (Math.round(i / N * 10000) / 10000).toString()); c = hexToRgb(p[i]); cc.push(f4(c[0]) + ", " + f4(c[1]) + ", " + f4(c[2]) + ", 1"); }
+    return '[gd_resource type="GradientTexture1D" load_steps=2 format=3]\n\n[sub_resource type="Gradient" id="Gradient_pal"]\ninterpolation_mode = 1\noffsets = PackedFloat32Array(' +
+      off.join(", ") + ")\ncolors = PackedColorArray(" + cc.join(", ") + ')\n\n[resource]\ngradient = SubResource("Gradient_pal")\nwidth = 256\n';
+  }
+  function buildShader() {
+    var p = pal(), s = "const vec3 EXPLOSION_PALETTE[" + N + "] = vec3[" + N + "](\n", i, c;
+    for (i = 0; i < N; i++) { c = hexToRgb(p[i]); s += "\tvec3(" + f4(c[0]) + ", " + f4(c[1]) + ", " + f4(c[2]) + ")" + (i < N - 1 ? "," : "") + "\n"; }
+    s += ");\n\nvec3 explosion_palette(float t) {\n\tint i = clamp(int(floor(t * float(" + N + "))), 0, " + (N - 1) + ");\n\treturn EXPLOSION_PALETTE[i];\n}\n";
+    return s;
+  }
+  function update() {
+    $("out-tres").textContent = buildTres(); $("out-shader").textContent = buildShader(); drawStrip();
+  }
+  function copy(id, btn) {
+    var text = $(id).textContent;
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1200); };
+    var fb = function () { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
+  }
+  function download(blob, name) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  var sel = $("preset");
+  Object.keys(PRESETS).forEach(function (k) { var o = document.createElement("option"); o.textContent = k; sel.appendChild(o); });
+  sel.addEventListener("change", function () { cols = PRESETS[sel.value].slice(); buildSwatches(); update(); play(); });
+  $("count").addEventListener("change", function () { N = parseInt($("count").value, 10); buildSwatches(); update(); });
+  $("replay").addEventListener("click", play);
+  $("blast").addEventListener("input", play);
+  $("copy-tres").addEventListener("click", function () { copy("out-tres", this); });
+  $("copy-shader").addEventListener("click", function () { copy("out-shader", this); });
+  $("dl-tres").addEventListener("click", function () { download(new Blob([buildTres()], { type: "text/plain" }), "my_palette.tres"); });
+  $("dl-png").addEventListener("click", function () {
+    var sc = parseInt($("scale").value, 10), c = document.createElement("canvas"), p = pal();
+    c.width = N * sc; c.height = sc; var x = c.getContext("2d");
+    for (var i = 0; i < N; i++) { x.fillStyle = p[i]; x.fillRect(i * sc, 0, sc, sc); }
+    c.toBlob(function (b) { download(b, "palette.png"); }, "image/png");
+  });
+  buildSwatches(); update(); play();
+})();
+
+</script>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

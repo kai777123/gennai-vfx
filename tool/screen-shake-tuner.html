@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Shake Tuner for Godot 4: Camera2D and Camera3D shake script</title>
+<meta name="description" content="Tune screen shake in the browser, then copy a GDScript for Camera2D or Camera3D. Trauma, decay, frequency and noise or random shake, no addon. Output tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/screen-shake-tuner.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Screen Shake Tuner for Godot 4: Camera2D and Camera3D shake script">
+<meta property="og:description" content="Tune screen shake in the browser, then copy a GDScript for Camera2D or Camera3D. Trauma, decay, frequency and noise or random shake, no addon. Output tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/screen-shake-tuner.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_explosion_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Screen Shake Tuner for Godot 4",
+ "description": "Tune screen shake in the browser, then copy a GDScript for Camera2D or Camera3D. Trauma, decay, frequency and noise or random shake.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/screen-shake-tuner.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
+<h1>Screen Shake Tuner for Godot 4</h1>
+<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+
+<p>Pick how hard and how long the camera shakes, watch it below, and copy a GDScript for <code>Camera2D</code> or <code>Camera3D</code>. I used the trauma method because it's the easiest one to tune: each hit adds trauma, trauma drains over time, and the shake is trauma raised to a power.</p>
+
+<figure>
+<canvas id="view" width="640" height="360" style="width:100%;height:auto;display:block;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Preview of the screen shake"></canvas>
+<figcaption>The preview is 1280×720 scaled down, and the HUD text stays still while the world moves. Clicking the picture shakes it.</figcaption>
+</figure>
+
+<div class="demo"><button type="button" id="shake">Shake now</button> <label><input type="checkbox" id="auto" checked> repeat every 2 s</label></div>
+
+<div class="t"><table>
+<tbody>
+<tr><td><label for="dim">Camera</label></td><td><select id="dim"><option value="2d">Camera2D (offset and rotation)</option><option value="3d">Camera3D (pitch, yaw, roll)</option></select></td><td></td></tr>
+<tr><td><label for="mode">Shake type</label></td><td><select id="mode"><option value="noise">Noise (smooth wobble)</option><option value="random">Random every frame (jitter)</option></select></td><td></td></tr>
+<tr><td><label for="exp">Exponent</label></td><td><select id="exp"><option value="1">1 (linear fade)</option><option value="2" selected>2 (quadratic, the usual)</option><option value="3">3 (sharp start, short tail)</option></select></td><td></td></tr>
+<tr><td id="la"><label for="a">Max offset X</label></td><td><input id="a" type="range" min="0" max="80" step="1" value="24" style="width:100%"></td><td><output id="va"></output></td></tr>
+<tr><td id="lb"><label for="b">Max offset Y</label></td><td><input id="b" type="range" min="0" max="80" step="1" value="18" style="width:100%"></td><td><output id="vb"></output></td></tr>
+<tr><td><label for="roll">Max roll (deg)</label></td><td><input id="roll" type="range" min="0" max="10" step="0.1" value="2" style="width:100%"></td><td><output id="vroll"></output></td></tr>
+<tr><td><label for="dur">Duration (s)</label></td><td><input id="dur" type="range" min="0.1" max="4" step="0.05" value="0.8" style="width:100%"></td><td><output id="vdur"></output></td></tr>
+<tr><td><label for="freq">Frequency</label></td><td><input id="freq" type="range" min="2" max="60" step="1" value="25" style="width:100%"></td><td><output id="vfreq"></output></td></tr>
+<tr><td><label for="impact">Trauma per hit</label></td><td><input id="impact" type="range" min="0.05" max="1" step="0.05" value="0.8" style="width:100%"></td><td><output id="vimpact"></output></td></tr>
+</tbody>
+</table></div>
+
+<p><button type="button" data-preset="light">Light hit</button> <button type="button" data-preset="heavy">Heavy hit</button> <button type="button" data-preset="gun">Gun recoil</button> <button type="button" data-preset="boom">Explosion</button> <button type="button" data-preset="quake">Rumble</button></p>
+
+<figure>
+<canvas id="graph" width="640" height="120" style="width:100%;height:auto;display:block;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Shake over the last three seconds"></canvas>
+<figcaption id="info">This graph shows the last 3 seconds of horizontal shake, and the faint outline is the most it can reach.</figcaption>
+</figure>
+
+<h2>Your script</h2>
+<p><button type="button" id="copy">Copy</button> <button type="button" id="dl">Download screen_shake.gd</button> <span id="copied" role="status"></span></p>
+<pre><code id="out"></code></pre>
+
+<h2>How to use it</h2>
+<ol>
+<li>Move the sliders until the preview feels right for one hit. Duration is how long a full hit takes to drain, and frequency is how fast the wobble runs. The exponent decides how the shake dies near the end.</li>
+<li>Copy the script, save it as <code>screen_shake.gd</code> and attach it to your camera.</li>
+<li>Call <code>add_trauma()</code> whenever something should shake the screen. I use 0.2 to 0.4 for a small hit and 0.8 or more for a big one. Trauma adds up and stops at 1.0.</li>
+</ol>
+
+<h2>Using it in Godot</h2>
+<p>Select the <code>Camera2D</code> or <code>Camera3D</code> node, open the Inspector, find <strong>Script</strong>, choose <em>Load</em> and pick the file. The script has <code>extends Camera2D</code> or <code>extends Camera3D</code> at the top, so it only attaches to that node type. From any other script, call it like this:</p>
+<pre><code>$Camera2D.add_trauma(0.5)
+# or, from anywhere, if you put the camera in a group called "shake":
+get_tree().call_group("shake", "add_trauma", 0.5)</code></pre>
+<p>The numbers are in <code>const</code> lines at the top of the script. To change them while the game runs, edit them as <code>@export var</code> and use the Inspector.</p>
+
+<h2>What this does not do</h2>
+<p>My preview uses a simple value noise, while the script uses <code>FastNoiseLite</code> (smooth simplex), so the wobble is the same kind but not the same curve, and Godot's version peaks a little lower. Strength and fade match.</p>
+<p>Random mode changes every frame, so it looks faster on a 144 Hz screen than on a 60 Hz one. Noise doesn't have that problem.</p>
+<p>The 2D script writes <code>offset</code> and <code>rotation</code> on the camera, so it overwrites them if your own code uses those for something else. Camera2D ignores rotation unless <code>ignore_rotation</code> is off, and the script turns it off. Offset is in world units, so a camera with zoom 2 shows the shake twice as large. The 3D script adds small angles to the camera's rotation from when it started. If you aim the camera from code every frame (mouse look), put the camera under a pivot node and let the pivot turn.</p>
+<p>Only the camera moves, so a <code>CanvasLayer</code> with your HUD stays still. It isn't a post-process effect and doesn't blur or split colours. The 3D preview assumes a 75 degree field of view.</p>
+<p>A short freeze on impact makes a hit land harder: <a href="hit-stop-hit-flash-timing.html">Hit-stop and hit-flash timing</a>.</p>
+
+<h2>Want it ready-made</h2>
+<p>The shake is one half of a good explosion or gunshot. <a href="https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=screen-shake-tuner">Explosion VFX for Godot 4</a> and <a href="https://gennai.itch.io/gun-shooting-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=screen-shake-tuner">Gun &amp; Shooting VFX for Godot 4</a> are the particle, light and decal side of the same moment, and both run on all three renderers.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var W=1280,H=720,FOCAL=(H/2)/Math.tan(37.5*Math.PI/180);
+var S={dim:"2d",mode:"noise",exp:2,a:24,b:18,roll:2,dur:0.8,freq:25,impact:0.8,auto:true};
+var PRESETS={
+ light:{a:10,b:8,roll:0.5,dur:0.35,freq:30,impact:0.5,exp:2,mode:"noise"},
+ heavy:{a:22,b:18,roll:1.5,dur:0.6,freq:24,impact:0.8,exp:2,mode:"noise"},
+ gun:{a:6,b:9,roll:0.3,dur:0.18,freq:45,impact:0.45,exp:1,mode:"random"},
+ boom:{a:42,b:34,roll:3,dur:1.2,freq:20,impact:1,exp:2,mode:"noise"},
+ quake:{a:14,b:12,roll:1,dur:3.5,freq:12,impact:0.7,exp:1,mode:"noise"}
+};
+var DEF3D={a:1.2,b:1.0,roll:1.5};
+var DEF2D={a:24,b:18,roll:2};
+
+function fmt(n){var s=String(Number(n.toFixed(3)));return s.indexOf(".")<0?s+".0":s;}
+
+/* preview noise: smooth value noise, a few lines, not the same as FastNoiseLite */
+function hash(i,s){var x=(Math.imul(i,374761393)+Math.imul(s,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);x^=x>>>16;return ((x>>>0)/4294967295)*2-1;}
+function vnoise(x,s){var i=Math.floor(x),f=x-i,u=f*f*f*(f*(f*6-15)+10);return hash(i,s)*(1-u)+hash(i+1,s)*u;}
+
+var trauma=0,tm=0,seed=Math.floor(Math.random()*1000),autoT=0.3,trace=[];
+function addTrauma(v){trauma=Math.min(trauma+v,1);}
+
+function cfg(){
+  S.dim=$("dim").value;S.mode=$("mode").value;S.exp=+$("exp").value;
+  S.a=+$("a").value;S.b=+$("b").value;S.roll=+$("roll").value;
+  S.dur=+$("dur").value;S.freq=+$("freq").value;S.impact=+$("impact").value;S.auto=$("auto").checked;
+}
+function labels(){
+  var d=S.dim==="2d";
+  $("la").innerHTML='<label for="a">'+(d?"Max offset X (px)":"Max yaw (deg)")+"</label>";
+  $("lb").innerHTML='<label for="b">'+(d?"Max offset Y (px)":"Max pitch (deg)")+"</label>";
+  var a=$("a"),b=$("b");
+  a.max=b.max=d?80:6;a.step=b.step=d?1:0.1;
+  $("va").textContent=S.a+(d?" px":" deg");$("vb").textContent=S.b+(d?" px":" deg");
+  $("vroll").textContent=S.roll+" deg";$("vdur").textContent=S.dur+" s";
+  $("vfreq").textContent=S.freq;$("vimpact").textContent=S.impact;
+}
+function sample(){
+  var sh=Math.pow(trauma,S.exp);
+  var n=function(i){return S.mode==="noise"?vnoise(tm*S.freq,i*17+seed):Math.random()*2-1;};
+  var nx=n(0),ny=n(1),nr=n(2),ox,oy,amp;
+  if(S.dim==="2d"){ox=S.a*sh*nx;oy=S.b*sh*ny;amp=S.a*sh;}
+  else{
+    var r=Math.PI/180;
+    ox=FOCAL*Math.tan(S.a*sh*nx*r);oy=FOCAL*Math.tan(S.b*sh*ny*r);amp=FOCAL*Math.tan(S.a*sh*r);
+  }
+  return {ox:ox,oy:oy,rot:S.roll*sh*nr*Math.PI/180,amp:amp};
+}
+
+var vc=$("view"),vx=vc.getContext("2d"),gc=$("graph"),gx=gc.getContext("2d");
+function drawScene(o){
+  var x=vx;x.setTransform(1,0,0,1,0,0);x.fillStyle="#12151c";x.fillRect(0,0,vc.width,vc.height);
+  x.setTransform(0.5,0,0,0.5,0,0);
+  x.save();
+  x.translate(W/2,H/2);x.rotate(-o.rot);x.translate(-W/2-o.ox,-H/2-o.oy);
+  var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1c2740");g.addColorStop(0.62,"#3a3550");g.addColorStop(0.62,"#2a2623");g.addColorStop(1,"#1a1715");
+  x.fillStyle=g;x.fillRect(-200,-200,W+400,H+400);
+  x.strokeStyle="rgba(255,255,255,0.10)";x.lineWidth=2;
+  for(var i=-200;i<W+200;i+=80){x.beginPath();x.moveTo(i,H*0.62);x.lineTo(W/2+(i-W/2)*3,H+200);x.stroke();}
+  for(var j=0;j<6;j++){var yy=H*0.62+Math.pow(j/5,2)*(H*0.38+200);x.beginPath();x.moveTo(-200,yy);x.lineTo(W+200,yy);x.stroke();}
+  x.fillStyle="#4a5a7a";x.fillRect(150,300,120,200);x.fillRect(300,360,80,140);x.fillRect(900,280,160,220);x.fillRect(1090,350,100,150);
+  x.fillStyle="#d8d2c4";x.fillRect(W/2-34,H*0.62-120,68,150);
+  x.fillStyle="#d4561c";x.fillRect(W/2-34,H*0.62-120,68,26);
+  x.restore();
+  x.setTransform(0.5,0,0,0.5,0,0);
+  x.strokeStyle="rgba(255,255,255,0.85)";x.lineWidth=3;
+  x.beginPath();x.moveTo(W/2-18,H/2);x.lineTo(W/2+18,H/2);x.moveTo(W/2,H/2-18);x.lineTo(W/2,H/2+18);x.stroke();
+  x.fillStyle="rgba(255,255,255,0.9)";x.font="600 26px ui-monospace,Consolas,monospace";
+  x.fillText("HUD  HP 80/100",40,56);x.textAlign="right";x.fillText("trauma "+trauma.toFixed(2),W-40,56);x.textAlign="left";
+}
+function drawGraph(){
+  var x=gx,w=gc.width,h=gc.height,n=trace.length,maxAmp=1;
+  x.setTransform(1,0,0,1,0,0);x.fillStyle="#0c0d10";x.fillRect(0,0,w,h);
+  for(var i=0;i<n;i++)if(trace[i].amp>maxAmp)maxAmp=trace[i].amp;
+  maxAmp=Math.max(maxAmp,(S.dim==="2d"?S.a:FOCAL*Math.tan(S.a*Math.PI/180))*0.5,1);
+  var k=(h/2-6)/maxAmp;
+  x.strokeStyle="rgba(255,255,255,0.12)";x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
+  x.fillStyle="rgba(212,86,28,0.18)";x.beginPath();
+  for(i=0;i<n;i++){var px=w-(n-1-i)*(w/180);x.lineTo(px,h/2-trace[i].amp*k);}
+  for(i=n-1;i>=0;i--){px=w-(n-1-i)*(w/180);x.lineTo(px,h/2+trace[i].amp*k);}
+  x.fill();
+  x.strokeStyle="#ff7a3d";x.lineWidth=1.6;x.beginPath();
+  for(i=0;i<n;i++){px=w-(n-1-i)*(w/180);var py=h/2-trace[i].ox*k;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);}
+  x.stroke();
+}
+function info(){
+  var peak=S.dim==="2d"?Math.max(S.a,S.b):FOCAL*Math.tan(Math.PI/180*Math.max(S.a,S.b));
+  var txt="This graph shows the last 3 seconds of horizontal shake, and the faint outline is the most it can reach.";
+  if(peak>0){
+    var need=Math.pow(1/peak,1/S.exp);
+    var secs=S.impact>need?(S.impact-need)*S.dur:0;
+    txt+=" One hit of "+S.impact+" stays above 1 px for about "+secs.toFixed(2)+" s.";
+  }
+  $("info").textContent=txt;
+}
+
+/* ---- GDScript output ---- */
+function gen(){
+  var d=S.dim==="2d",noise=S.mode==="noise",L=[];
+  var rollOn=S.roll>0;
+  L.push("extends "+(d?"Camera2D":"Camera3D"));
+  L.push("# screen_shake.gd: attach to a "+(d?"Camera2D":"Camera3D")+". Call add_trauma(0.5) when something should shake the screen.");
+  L.push("");
+  if(d){
+    L.push("const MAX_OFFSET := Vector2("+fmt(S.a)+", "+fmt(S.b)+")   # pixels at full shake");
+    L.push("const MAX_ROLL_DEG := "+fmt(S.roll));
+  }else{
+    L.push("const MAX_ANGLE_DEG := Vector3("+fmt(S.b)+", "+fmt(S.a)+", "+fmt(S.roll)+")   # pitch, yaw, roll at full shake");
+  }
+  L.push("const DURATION := "+fmt(S.dur)+"   # seconds for trauma 1.0 to drain to 0");
+  if(noise)L.push("const FREQUENCY := "+fmt(S.freq)+"   # how fast the wobble runs");
+  L.push("const EXPONENT := "+fmt(S.exp)+"   # shake = trauma ^ EXPONENT");
+  L.push("");
+  L.push("var trauma := 0.0");
+  L.push("var _shaking := false");
+  if(noise){L.push("var _time := 0.0");L.push("var _noise := FastNoiseLite.new()");}
+  if(!d)L.push("var _base_rotation := Vector3.ZERO");
+  L.push("");
+  L.push("func _ready() -> void:");
+  if(noise){
+    L.push("\t_noise.seed = randi()");
+    L.push("\t_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH");
+    L.push("\t_noise.frequency = 1.0");
+  }
+  if(d)L.push("\tignore_rotation = false   # Camera2D ignores rotation unless this is off");
+  else L.push("\t_base_rotation = rotation");
+  L.push("");
+  L.push("func add_trauma(amount: float) -> void:");
+  L.push("\ttrauma = minf(trauma + amount, 1.0)");
+  L.push("");
+  L.push("func _process(delta: float) -> void:");
+  L.push("\tif trauma > 0.0:");
+  L.push("\t\t_shaking = true");
+  L.push("\t\ttrauma = maxf(trauma - delta / DURATION, 0.0)");
+  if(noise)L.push("\t\t_time += delta");
+  L.push("\t\tvar shake := pow(trauma, EXPONENT)");
+  if(d){
+    L.push("\t\toffset = Vector2(MAX_OFFSET.x * shake * _n(0), MAX_OFFSET.y * shake * _n(1))");
+    L.push("\t\trotation = deg_to_rad(MAX_ROLL_DEG) * shake * _n(2)");
+  }else{
+    L.push("\t\tvar a := Vector3(_n(0), _n(1), _n(2)) * MAX_ANGLE_DEG * shake");
+    L.push("\t\trotation = _base_rotation + Vector3(deg_to_rad(a.x), deg_to_rad(a.y), deg_to_rad(a.z))");
+  }
+  L.push("\telif _shaking:");
+  L.push("\t\t_shaking = false");
+  if(d){L.push("\t\toffset = Vector2.ZERO");L.push("\t\trotation = 0.0");}
+  else L.push("\t\trotation = _base_rotation");
+  L.push("");
+  if(noise){
+    L.push("func _n(axis: int) -> float:");
+    L.push("\treturn _noise.get_noise_2d(_time * FREQUENCY, axis * 100.0)");
+  }else{
+    L.push("func _n(_axis: int) -> float:");
+    L.push("\treturn randf_range(-1.0, 1.0)");
+  }
+  return L.join("\n")+"\n";
+}
+
+function refresh(){cfg();labels();$("out").textContent=gen();info();}
+function loop(now){
+  var dt=Math.min((now-last)/1000,0.05);last=now;
+  if(S.auto){autoT-=dt;if(autoT<=0){addTrauma(S.impact);autoT=2;}}
+  var o={ox:0,oy:0,rot:0,amp:0};
+  if(trauma>0){trauma=Math.max(trauma-dt/S.dur,0);tm+=dt;o=sample();}
+  trace.push({ox:o.ox,amp:o.amp});if(trace.length>180)trace.shift();
+  drawScene(o);drawGraph();
+  requestAnimationFrame(loop);
+}
+var last=performance.now();
+
+["dim","mode","exp","a","b","roll","dur","freq","impact","auto"].forEach(function(id){
+  $(id).addEventListener(id==="dim"?"change":"input",function(){
+    if(id==="dim"){var def=$("dim").value==="2d"?DEF2D:DEF3D;$("a").value=def.a;$("b").value=def.b;$("roll").value=def.roll;cfg();labels();$("a").value=def.a;$("b").value=def.b;}
+    refresh();
+  });
+});
+$("shake").addEventListener("click",function(){addTrauma(S.impact);});
+vc.addEventListener("click",function(){addTrauma(S.impact);});
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var p=PRESETS[btn.getAttribute("data-preset")];
+    if($("dim").value==="3d"){
+      $("a").value=+(p.a/20).toFixed(1);$("b").value=+(p.b/20).toFixed(1);
+    }else{$("a").value=p.a;$("b").value=p.b;}
+    $("roll").value=p.roll;$("dur").value=p.dur;$("freq").value=p.freq;$("impact").value=p.impact;$("exp").value=p.exp;$("mode").value=p.mode;
+    refresh();addTrauma(p.impact);
+  });
+});
+$("copy").addEventListener("click",function(){
+  var t=$("out").textContent;
+  function done(){$("copied").textContent="Copied.";setTimeout(function(){$("copied").textContent="";},1500);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});}
+  else fallback(t,done);
+});
+function fallback(t,done){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}
+$("dl").addEventListener("click",function(){
+  var b=new Blob([$("out").textContent],{type:"text/plain"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="screen_shake.gd";document.body.appendChild(a);a.click();document.body.removeChild(a);
+});
+refresh();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

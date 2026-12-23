@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a dissolve shader in Godot 4 (3D and 2D)</title>
+<meta name="description" content="A dissolve shader in Godot 4 with a glowing burn edge, for 3D meshes and for 2D sprites. Procedural noise, full shaders, no textures. Tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a dissolve shader in Godot 4 (3D and 2D)">
+<meta property="og:description" content="A dissolve shader in Godot 4 with a glowing burn edge, for 3D meshes and for 2D sprites. Procedural noise, full shaders, no textures. Tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_dissolve_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a dissolve shader in Godot 4 (3D and 2D)",
+ "description": "A dissolve shader in Godot 4 with a glowing burn edge, for 3D meshes and for 2D sprites. Procedural noise, full shaders, no textures. Tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_dissolve_godot4.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "CINELUX Death, Dissolve & Petrify VFX for Godot 4",
+  "url": "https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a dissolve shader in Godot 4 (3D and 2D)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a dissolve shader is a noise value per pixel compared against a threshold that you slide from 0 to 1. Pixels where the noise is below the threshold get <code>discard</code>ed in 3D, or get their alpha set to zero in 2D, and the pixels just above the threshold get an emissive colour, which is the burning edge. Below are both shaders and the numbers I settled on, with a note at the end on where they fall short.</p>
+
+<figure>
+<img src="img/diy_dissolve_godot4.gif" alt="A grey capsule in Godot 4 and the Godot icon beside it, both burning away in noisy patches with a glowing orange edge until nothing is left" width="640" height="360">
+<figcaption>The same threshold drives a 3D mesh on the left and a 2D sprite on the right, captured on Godot 4.8 with the Forward+ renderer.</figcaption>
+</figure>
+
+<h2>The shaders</h2>
+<p>I wrote the noise inside the shader instead of using a <code>NoiseTexture2D</code>. A noise texture generates in a thread and can still be empty on the first frames, and a procedural noise needs no asset at all. The 3D version samples the noise by the mesh's local position, so it has no UV dependence and there are no seams on a model that was unwrapped badly. Use <code>cull_disabled</code> so you can see the inside of the shell through the holes.</p>
+<p><code>dissolve3d.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode cull_disabled;
+
+uniform vec3 base_color : source_color = vec3(0.55, 0.57, 0.62);
+uniform vec3 edge_color : source_color = vec3(1.0, 0.45, 0.08);
+uniform float dissolve : hint_range(0.0, 1.0) = 0.0;   // 0 = whole, 1 = gone
+uniform float edge_width = 0.1;
+uniform float noise_scale = 2.5;
+uniform float edge_energy = 4.0;
+
+varying vec3 local_pos;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float vnoise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i + vec3(0, 0, 0)), hash(i + vec3(1, 0, 0)), f.x),
+	               mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+	           mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+	               mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float fbm(vec3 p) {
+	return vnoise(p) * 0.6 + vnoise(p * 2.3) * 0.3 + vnoise(p * 5.1) * 0.1;
+}
+
+void vertex() {
+	local_pos = VERTEX;
+}
+
+void fragment() {
+	float n = fbm(local_pos * noise_scale);                 // roughly 0.1 .. 0.9
+	float t = dissolve * (0.9 + edge_width);                  // walk the threshold across the noise range
+	if (n &lt; t) {
+		discard;
+	}
+	float edge = 1.0 - smoothstep(0.0, edge_width, n - t);   // 1 at the cut line, 0 further inside
+	ALBEDO = base_color;
+	ROUGHNESS = 0.7;
+	EMISSION = edge_color * edge * edge_energy * step(0.001, dissolve);
+}</code></pre>
+<p>The 2D version works on any <code>Sprite2D</code> or <code>TextureRect</code>. It reads the sprite's UV, so the pattern stays attached to the image when the node moves or scales.</p>
+<p><code>dissolve2d.gdshader</code></p>
+<pre><code>shader_type canvas_item;
+
+uniform vec4 edge_color : source_color = vec4(1.0, 0.45, 0.08, 1.0);
+uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_width = 0.1;
+uniform float noise_scale = 8.0;
+
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 x) {
+	vec2 i = floor(x);
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+	           mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+void fragment() {
+	float n = vnoise(UV * noise_scale) * 0.65 + vnoise(UV * noise_scale * 2.7) * 0.35;
+	float t = dissolve * (0.9 + edge_width);
+	vec4 c = texture(TEXTURE, UV);
+	if (n &lt; t) {
+		c.a = 0.0;
+	}
+	float edge = (1.0 - smoothstep(0.0, edge_width, n - t)) * step(0.001, dissolve);
+	c.rgb = mix(c.rgb, edge_color.rgb, edge) * step(0.001, c.a) + c.rgb * (1.0 - step(0.001, c.a));
+	COLOR = vec4(c.rgb, c.a);
+}</code></pre>
+<p>To use them, make a <code>ShaderMaterial</code>, assign the shader, and animate the <code>dissolve</code> parameter. This is the part I use in my test scene, where <code>p</code> goes from 0 to 1 over about two and a half seconds:</p>
+<pre><code>var mat := ShaderMaterial.new()
+mat.shader = load("res://dissolve3d.gdshader")
+$Enemy/MeshInstance3D.material_override = mat
+var tw := create_tween()
+tw.tween_property(mat, "shader_parameter/dissolve", 1.0, 2.5)
+tw.tween_callback($Enemy.queue_free)</code></pre>
+<p>For the glow on the edge, add a <code>WorldEnvironment</code> with glow on (I used <code>glow_intensity</code> 0.8 and <code>glow_hdr_threshold</code> 0.9). The 3D edge goes into <code>EMISSION</code> at 4.0 so it passes the threshold. The 2D edge is a flat colour, which looks fine without glow, and I haven't set up HDR 2D in this project.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Noise</td><td>Three layers of value noise at 1x, 2.3x and 5.1x, weighted 0.6, 0.3 and 0.1</td><td>One layer looks like blobs. The smaller layers rough up the edge of each hole so it reads as burning instead of melting.</td></tr>
+<tr><td>Threshold</td><td><code>dissolve * (0.9 + edge_width)</code></td><td>The noise stays between roughly 0.1 and 0.9. Scaling the threshold this way means 0 shows everything and 1 removes everything, including the last edge pixels.</td></tr>
+<tr><td>Cut</td><td><code>if (n &lt; t) discard;</code> in 3D, <code>c.a = 0.0</code> in 2D</td><td>In 3D <code>discard</code> keeps the object opaque and sortable, and there is no alpha blending to go wrong. In 2D the alpha does the same job.</td></tr>
+<tr><td>Edge</td><td><code>1.0 - smoothstep(0.0, edge_width, n - t)</code></td><td>This is 1 right at the cut and falls to 0 over 0.1 of noise range. A wider range gives a thicker burn.</td></tr>
+<tr><td>Edge in 3D</td><td><code>EMISSION = edge_color * edge * 4.0</code></td><td>Emission ignores lighting, so the edge stays bright in a dark scene. The multiplier decides how hard it blooms.</td></tr>
+<tr><td>Scale</td><td><code>noise_scale</code> 2.5 in 3D, 8.0 in 2D</td><td>This is the number of noise cells across the object. Small values give a few big holes and large values give fine ash.</td></tr>
+</tbody>
+</table></div>
+<p>I tuned the three noise weights by eye until the holes stopped looking like blobs. I did not time the shaders, so I won't give a frame cost. Each fragment evaluates three octaves of noise, which is a few texture-free hash calls, and I saw no errors or warnings on any renderer listed at the top. I kept <code>step(0.001, dissolve)</code> so that the edge colour doesn't show on a whole object before it has started to dissolve.</p>
+
+<h2>Variations</h2>
+<p>I haven't run this one in the test scene, but a burn that travels upward should be one line: add <code>local_pos.y * 0.3</code> to the noise value before the comparison, and the object eats away from the bottom or the top depending on the sign. Ash is a <code>CPUParticles3D</code> that you turn on when the tween starts. For a petrify, swap the edge colour for grey and the burn for a slow desaturation. For a teleport, run the tween in reverse on a freshly spawned object.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The edge is a flat band that leaves no embers behind. A good death effect also has sparks, smoke and a light that fades, and the shader supplies none of them.</p>
+<p>The 2D shader reads UV from 0 to 1 over the texture, so a sprite sheet cell would use the wrong range. You need to remap the UV to the frame first.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log. A 4.4.1 screenshot in Compatibility showed the same holes and glowing edge on both the mesh and the sprite, although the background came out lighter than in Forward+, so the clear colour isn't identical between those two renderers.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell packs that go further, <a href="https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=dissolve">CINELUX Death, Dissolve &amp; Petrify VFX for Godot 4</a> is built around deaths that turn to ash and embers, and <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=dissolve">PYROLUX Fire &amp; Explosion VFX</a> covers burning objects and fire. Each ships as presets you can drop on a scene.</p>
+<figure>
+<img src="img/cinelux_ash_and_ember_dissolve.gif" alt="CINELUX for Godot 4: a character turning to ash and embers as it dissolves" loading="lazy">
+<figcaption>A dissolve into ash and embers from the pack.</figcaption>
+</figure>
+<p>There is a separate free dissolve repo on <a href="https://github.com/kai777123/godot-4-free-dissolve-vfx">GitHub</a>, and the dissolve folder of the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/dissolve">free pack repo</a> holds just a Death Bolt Lite and nothing about this shader.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

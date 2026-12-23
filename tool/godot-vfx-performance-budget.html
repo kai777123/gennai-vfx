@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot VFX Performance Budget Calculator (particles, emitters, overdraw)</title>
+<meta name="description" content="Estimate the frame time of particles, emitters and full-screen see-through layers in Godot 4, from measured numbers, and see what to cut first. Includes a test script for your own device. Measured on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/godot-vfx-performance-budget.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Godot VFX Performance Budget Calculator (particles, emitters, overdraw)">
+<meta property="og:description" content="Estimate the frame time of particles, emitters and full-screen see-through layers in Godot 4, from measured numbers, and see what to cut first.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/godot-vfx-performance-budget.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/gpu_vs_cpu_particles_godot_4_8_chart.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Godot VFX Performance Budget Calculator",
+ "description": "Estimate the frame time of particles, emitters and full-screen see-through layers in Godot 4 from measured numbers.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/godot-vfx-performance-budget.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
+<h1>Godot VFX Performance Budget Calculator</h1>
+<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+
+<p>Type in what's on screen and I'll estimate the frame time and tell you what to cut first. My numbers come from an RTX 4060 Ti, so test on your target too.</p>
+
+<div class="t"><table>
+<tbody>
+<tr><td><label for="n">Particles on screen</label></td><td><input id="n" type="number" min="0" max="500000" step="1000" value="50000"></td><td>0 to 500,000</td></tr>
+<tr><td><label for="e">Emitters (particle nodes)</label></td><td><input id="e" type="number" min="1" max="200" step="1" value="20"></td><td>1 to 200</td></tr>
+<tr><td><label for="l">Full-screen see-through layers</label></td><td><input id="l" type="number" min="0" max="80" step="1" value="10"></td><td>0 to 80</td></tr>
+<tr><td><label for="ren">Renderer</label></td><td><select id="ren"><option value="forward_plus">Forward+</option><option value="mobile">Mobile</option><option value="gl_compatibility">Compatibility</option></select></td><td></td></tr>
+<tr><td><label for="ver">Godot version</label></td><td><select id="ver"><option value="4.8">4.8</option><option value="4.4.1">4.4.1</option></select></td><td></td></tr>
+<tr><td><label for="size">Window size</label></td><td><select id="size"><option value="1920x1080">1920 x 1080</option><option value="960x540">960 x 540</option></select></td><td></td></tr>
+<tr><td><label for="dev">Target device</label></td><td><select id="dev"><option value="pc">PC</option><option value="mobile">Phone or tablet</option><option value="web">Web export</option></select></td><td></td></tr>
+<tr><td><label for="fps">Frame rate you want</label></td><td><select id="fps"><option value="30">30 fps</option><option value="60" selected>60 fps</option><option value="120">120 fps</option><option value="144">144 fps</option></select></td><td></td></tr>
+<tr><td><label for="share">Share of the frame for effects</label></td><td><input id="share" type="number" min="5" max="100" step="5" value="25"></td><td>percent</td></tr>
+</tbody>
+</table></div>
+
+<div class="note" aria-live="polite">
+<p id="verdict"></p>
+<p id="note"></p>
+</div>
+
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Estimated ms</th><th>If you halve it</th></tr></thead>
+<tbody id="parts"></tbody>
+</table></div>
+<p id="cut"></p>
+
+<h2>A test script with your numbers</h2>
+<p>I built it from my test scene. Attach it to a <code>Node3D</code> and run that scene to see what your counts cost.</p>
+<p><button type="button" id="copy1">Copy script</button> <button type="button" id="dl1">Download budget_test.gd</button> <span id="copied1" role="status"></span></p>
+<pre><code id="out1"></code></pre>
+
+<h2>How to use it</h2>
+<ol>
+<li>For particles, I add up <code>amount</code> over every emitter alive at the busiest moment.</li>
+<li>Layers are see-through things covering the whole screen (fog quads or flashes).</li>
+</ol>
+
+<h2>Using it in Godot</h2>
+<p>I set <code>emitting</code> to false, or free the node, once an effect is over. For the CPU and GPU node choice, see <a href="../gpu-vs-cpu-particles-godot-4.html">my GPU and CPU particle test</a>.</p>
+<p>Phones and browsers usually lock to the screen's refresh rate, so there 16.7 ms only tells you it fits in 60 fps.</p>
+
+<h2>What I measured</h2>
+<div class="t"><table>
+<tbody>
+<tr><td>PC</td><td>Windows 11, NVIDIA GeForce RTX 4060 Ti, Intel(R) Core(TM) i5-14400F</td></tr>
+<tr><td>Graphics API</td><td>Vulkan 1.4.341 (Forward+, Mobile), OpenGL (Compatibility)</td></tr>
+<tr><td>Run setup</td><td>Vsync off, borderless window, standard editor binaries, command line</td></tr>
+<tr><td>Timing</td><td>2.5 s settle, then 3 s or 1,200 frames. Two passes, mean frame time in ms</td></tr>
+<tr><td>Particles</td><td><code>GPUParticles3D</code>, 4 cm unshaded see-through quads, 2 s lifetime</td></tr>
+<tr><td>Layer</td><td>One screen-filling unshaded alpha quad with a small gradient texture</td></tr>
+</tbody>
+</table></div>
+<p>I use this PC for other work too, so it isn't a clean bench. My two passes agreed within 0.15 ms or 15 percent, except one case (4.4.1 Compatibility, 960 x 540, 10 emitters: 0.46 and 0.20 ms).</p>
+<p>What surprised me most was emitter count on Compatibility. Going from 1 emitter to 200 (10,000 particles both times) added about 2.7 ms there, against 0.22 to 0.40 ms on Forward+ and Mobile.</p>
+<p>Full-screen layers cost me about 0.034 to 0.038 ms each at 1920 x 1080, and roughly a quarter of that at 960 x 540. By comparison, 500,000 small particles added only 0.74 to 1.24 ms.</p>
+
+<h3>1920 x 1080 window</h3>
+<div class="t"><table>
+<thead><tr><th>Particles (1 emitter)</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>empty scene</td><td>0.32</td><td>0.31</td><td>0.17</td><td>0.32</td><td>0.30</td><td>0.20</td></tr>
+<tr><td>1,000</td><td>0.34</td><td>0.31</td><td>0.19</td><td>0.33</td><td>0.32</td><td>0.21</td></tr>
+<tr><td>10,000</td><td>0.35</td><td>0.33</td><td>0.19</td><td>0.36</td><td>0.33</td><td>0.23</td></tr>
+<tr><td>50,000</td><td>0.45</td><td>0.40</td><td>0.19</td><td>0.46</td><td>0.41</td><td>0.21</td></tr>
+<tr><td>100,000</td><td>0.56</td><td>0.50</td><td>0.26</td><td>0.57</td><td>0.52</td><td>0.25</td></tr>
+<tr><td>200,000</td><td>0.79</td><td>0.69</td><td>0.43</td><td>0.80</td><td>0.71</td><td>0.42</td></tr>
+<tr><td>500,000</td><td>1.56</td><td>1.32</td><td>0.93</td><td>1.56</td><td>1.36</td><td>0.94</td></tr>
+</tbody></table></div>
+<div class="t"><table>
+<thead><tr><th>Emitters (10,000 particles in total)</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.35</td><td>0.33</td><td>0.19</td><td>0.36</td><td>0.33</td><td>0.23</td></tr>
+<tr><td>10</td><td>0.36</td><td>0.33</td><td>0.23</td><td>0.36</td><td>0.33</td><td>0.25</td></tr>
+<tr><td>50</td><td>0.39</td><td>0.39</td><td>0.73</td><td>0.37</td><td>0.33</td><td>0.71</td></tr>
+<tr><td>100</td><td>0.41</td><td>0.37</td><td>1.43</td><td>0.38</td><td>0.39</td><td>1.41</td></tr>
+<tr><td>200</td><td>0.57</td><td>0.58</td><td>2.91</td><td>0.61</td><td>0.61</td><td>2.90</td></tr>
+</tbody></table></div>
+<div class="t"><table>
+<thead><tr><th>Full-screen see-through layers</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0.32</td><td>0.31</td><td>0.17</td><td>0.32</td><td>0.30</td><td>0.20</td></tr>
+<tr><td>5</td><td>0.49</td><td>0.49</td><td>0.24</td><td>0.50</td><td>0.49</td><td>0.24</td></tr>
+<tr><td>10</td><td>0.67</td><td>0.68</td><td>0.43</td><td>0.66</td><td>0.67</td><td>0.42</td></tr>
+<tr><td>20</td><td>1.04</td><td>1.05</td><td>0.80</td><td>1.00</td><td>1.06</td><td>0.79</td></tr>
+<tr><td>40</td><td>1.77</td><td>1.82</td><td>1.55</td><td>1.69</td><td>1.81</td><td>1.54</td></tr>
+<tr><td>80</td><td>3.08</td><td>3.37</td><td>2.98</td><td>3.01</td><td>3.31</td><td>2.97</td></tr>
+</tbody></table></div>
+<h3>960 x 540 window</h3>
+<div class="t"><table>
+<thead><tr><th>Particles (1 emitter)</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>empty scene</td><td>0.28</td><td>0.27</td><td>0.18</td><td>0.26</td><td>0.25</td><td>0.21</td></tr>
+<tr><td>1,000</td><td>0.29</td><td>0.29</td><td>0.26</td><td>0.27</td><td>0.27</td><td>0.21</td></tr>
+<tr><td>10,000</td><td>0.30</td><td>0.29</td><td>0.25</td><td>0.28</td><td>0.27</td><td>0.21</td></tr>
+<tr><td>50,000</td><td>0.36</td><td>0.35</td><td>0.21</td><td>0.35</td><td>0.32</td><td>0.21</td></tr>
+<tr><td>100,000</td><td>0.45</td><td>0.42</td><td>0.23</td><td>0.42</td><td>0.41</td><td>0.22</td></tr>
+<tr><td>200,000</td><td>0.71</td><td>0.64</td><td>0.36</td><td>0.66</td><td>0.59</td><td>0.36</td></tr>
+<tr><td>500,000</td><td>1.38</td><td>1.21</td><td>0.80</td><td>1.27</td><td>1.21</td><td>0.83</td></tr>
+</tbody></table></div>
+<div class="t"><table>
+<thead><tr><th>Emitters (10,000 particles in total)</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.30</td><td>0.29</td><td>0.25</td><td>0.28</td><td>0.27</td><td>0.21</td></tr>
+<tr><td>10</td><td>0.30</td><td>0.29</td><td>0.33</td><td>0.28</td><td>0.27</td><td>0.26</td></tr>
+<tr><td>50</td><td>0.31</td><td>0.29</td><td>0.76</td><td>0.30</td><td>0.32</td><td>0.70</td></tr>
+<tr><td>100</td><td>0.36</td><td>0.39</td><td>1.45</td><td>0.38</td><td>0.42</td><td>1.40</td></tr>
+<tr><td>200</td><td>0.60</td><td>0.64</td><td>2.98</td><td>0.61</td><td>0.67</td><td>2.89</td></tr>
+</tbody></table></div>
+<div class="t"><table>
+<thead><tr><th>Full-screen see-through layers</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compatibility</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compatibility</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0.28</td><td>0.27</td><td>0.18</td><td>0.26</td><td>0.25</td><td>0.21</td></tr>
+<tr><td>5</td><td>0.32</td><td>0.31</td><td>0.22</td><td>0.31</td><td>0.30</td><td>0.20</td></tr>
+<tr><td>10</td><td>0.36</td><td>0.36</td><td>0.22</td><td>0.35</td><td>0.34</td><td>0.19</td></tr>
+<tr><td>20</td><td>0.45</td><td>0.45</td><td>0.25</td><td>0.43</td><td>0.44</td><td>0.22</td></tr>
+<tr><td>40</td><td>0.62</td><td>0.64</td><td>0.42</td><td>0.61</td><td>0.63</td><td>0.40</td></tr>
+<tr><td>80</td><td>0.95</td><td>1.00</td><td>0.78</td><td>0.94</td><td>0.98</td><td>0.76</td></tr>
+</tbody></table></div>
+<h3>How far off the sum is</h3>
+<p>I also measured three mixed scenes. Over 36 runs my estimate missed by 0.03 ms in the middle case and 0.24 ms at worst (30 percent), coming out low 14 times.</p>
+<div class="t"><table>
+<thead><tr><th>Particles / emitters / layers</th><th>Window</th><th>Estimated ms</th><th>Measured ms</th><th>Biggest miss</th></tr></thead>
+<tbody>
+<tr><td>10,000 / 20 / 10</td><td>960 x 540</td><td>0.37 to 0.47</td><td>0.36 to 0.42</td><td>0.05</td></tr>
+<tr><td>10,000 / 20 / 10</td><td>1920 x 1080</td><td>0.59 to 0.71</td><td>0.69 to 0.73</td><td>0.11</td></tr>
+<tr><td>50,000 / 50 / 20</td><td>960 x 540</td><td>0.53 to 0.78</td><td>0.49 to 0.97</td><td>0.21</td></tr>
+<tr><td>50,000 / 50 / 20</td><td>1920 x 1080</td><td>1.15 to 1.36</td><td>1.13 to 1.56</td><td>0.24</td></tr>
+<tr><td>100,000 / 10 / 40</td><td>960 x 540</td><td>0.46 to 0.80</td><td>0.66 to 0.78</td><td>0.20</td></tr>
+<tr><td>100,000 / 10 / 40</td><td>1920 x 1080</td><td>1.60 to 2.03</td><td>1.83 to 2.08</td><td>0.22</td></tr>
+</tbody>
+</table></div>
+
+<h2>What this doesn't do</h2>
+<p>I haven't measured a phone, a tablet, a browser export or an integrated GPU. Pick one and you still see my desktop's numbers.</p>
+<p>I left out lit or large particles, trails, collision, turbulence, custom shaders, glow, shadows, screen-reading effects and partial-screen layers. They can cost more than everything counted here.</p>
+
+<h2>If you want it built for you</h2>
+<p>If you'd rather not build effects yourself, my <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-vfx-performance-budget">Godot 4 VFX complete collection</a> runs on all three renderers.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<script>
+(function(){
+"use strict";
+var DATA={"4.4.1|forward_plus|960x540":{"base":0.276,"p":[[0,0],[1000,0.011],[10000,0.021],[50000,0.087],[100000,0.177],[200000,0.433],[500000,1.103]],"e":[[1,0],[10,0.003],[50,0.014],[100,0.067],[200,0.304]],"l":[[0,0],[5,0.046],[10,0.087],[20,0.17],[40,0.342],[80,0.674]]},"4.4.1|forward_plus|1920x1080":{"base":0.324,"p":[[0,0],[1000,0.016],[10000,0.029],[50000,0.122],[100000,0.232],[200000,0.468],[500000,1.238]],"e":[[1,0],[10,0.004],[50,0.038],[100,0.053],[200,0.22]],"l":[[0,0],[5,0.167],[10,0.342],[20,0.715],[40,1.448],[80,2.757]]},"4.4.1|mobile|960x540":{"base":0.267,"p":[[0,0],[1000,0.018],[10000,0.025],[50000,0.079],[100000,0.153],[200000,0.374],[500000,0.947]],"e":[[1,0],[10,0],[50,0.001],[100,0.1],[200,0.344]],"l":[[0,0],[5,0.047],[10,0.092],[20,0.183],[40,0.378],[80,0.734]]},"4.4.1|mobile|1920x1080":{"base":0.31,"p":[[0,0],[1000,0.003],[10000,0.017],[50000,0.089],[100000,0.191],[200000,0.381],[500000,1.006]],"e":[[1,0],[10,0],[50,0.058],[100,0.043],[200,0.25]],"l":[[0,0],[5,0.18],[10,0.371],[20,0.742],[40,1.506],[80,3.062]]},"4.4.1|gl_compatibility|960x540":{"base":0.182,"p":[[0,0],[1000,0.077],[10000,0.068],[50000,0.024],[100000,0.049],[200000,0.178],[500000,0.619]],"e":[[1,0],[10,0.076],[50,0.506],[100,1.196],[200,2.73]],"l":[[0,0],[5,0.037],[10,0.039],[20,0.064],[40,0.236],[80,0.601]]},"4.4.1|gl_compatibility|1920x1080":{"base":0.167,"p":[[0,0],[1000,0.018],[10000,0.027],[50000,0.025],[100000,0.097],[200000,0.261],[500000,0.761]],"e":[[1,0],[10,0.04],[50,0.536],[100,1.236],[200,2.712]],"l":[[0,0],[5,0.078],[10,0.264],[20,0.635],[40,1.379],[80,2.817]]},"4.8|forward_plus|960x540":{"base":0.262,"p":[[0,0],[1000,0.007],[10000,0.022],[50000,0.085],[100000,0.162],[200000,0.401],[500000,1.013]],"e":[[1,0],[10,0],[50,0.016],[100,0.092],[200,0.331]],"l":[[0,0],[5,0.044],[10,0.085],[20,0.172],[40,0.343],[80,0.674]]},"4.8|forward_plus|1920x1080":{"base":0.318,"p":[[0,0],[1000,0.01],[10000,0.039],[50000,0.14],[100000,0.255],[200000,0.486],[500000,1.24]],"e":[[1,0],[10,0.009],[50,0.011],[100,0.027],[200,0.254]],"l":[[0,0],[5,0.18],[10,0.343],[20,0.681],[40,1.374],[80,2.694]]},"4.8|mobile|960x540":{"base":0.249,"p":[[0,0],[1000,0.016],[10000,0.024],[50000,0.072],[100000,0.16],[200000,0.339],[500000,0.963]],"e":[[1,0],[10,0.002],[50,0.042],[100,0.147],[200,0.4]],"l":[[0,0],[5,0.048],[10,0.095],[20,0.19],[40,0.385],[80,0.734]]},"4.8|mobile|1920x1080":{"base":0.298,"p":[[0,0],[1000,0.018],[10000,0.032],[50000,0.112],[100000,0.218],[200000,0.41],[500000,1.062]],"e":[[1,0],[10,0],[50,0.004],[100,0.06],[200,0.28]],"l":[[0,0],[5,0.193],[10,0.376],[20,0.764],[40,1.51],[80,3.016]]},"4.8|gl_compatibility|960x540":{"base":0.206,"p":[[0,0],[1000,0.004],[10000,0.005],[50000,0.006],[100000,0.013],[200000,0.158],[500000,0.621]],"e":[[1,0],[10,0.045],[50,0.486],[100,1.184],[200,2.678]],"l":[[0,0],[5,0],[10,0],[20,0.018],[40,0.196],[80,0.554]]},"4.8|gl_compatibility|1920x1080":{"base":0.196,"p":[[0,0],[1000,0.018],[10000,0.032],[50000,0.019],[100000,0.049],[200000,0.228],[500000,0.742]],"e":[[1,0],[10,0.019],[50,0.487],[100,1.18],[200,2.673]],"l":[[0,0],[5,0.049],[10,0.225],[20,0.598],[40,1.341],[80,2.777]]}};
+var MAXERR="0.24";
+var $=function(id){return document.getElementById(id);};
+var NAME={forward_plus:"Forward+",mobile:"Mobile",gl_compatibility:"Compatibility"};
+function num(id,lo,hi){var v=Math.round(+$(id).value);if(!isFinite(v))v=lo;return Math.min(hi,Math.max(lo,v));}
+function interp(t,x){
+  var i=1;while(i<t.length-1&&x>t[i][0])i++;
+  var a=t[i-1],b=t[i];
+  return Math.max(0,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));
+}
+function read(){
+  var web=$("dev").value==="web";
+  if(web)$("ren").value="gl_compatibility";
+  $("ren").disabled=web;
+  return {n:num("n",0,500000),e:num("e",1,200),l:num("l",0,80),ren:$("ren").value,ver:$("ver").value,size:$("size").value,dev:$("dev").value,fps:+$("fps").value,share:num("share",5,100)};
+}
+function calc(s){
+  var d=DATA[s.ver+"|"+s.ren+"|"+s.size];
+  var p=interp(d.p,s.n),e=s.n>0?interp(d.e,s.e):0,l=interp(d.l,s.l);
+  return {base:d.base,p:p,e:e,l:l,total:d.base+p+e+l,
+    halves:{p:p-interp(d.p,s.n/2),e:e-(s.n>0?interp(d.e,Math.max(1,Math.round(s.e/2))):0),l:l-interp(d.l,Math.round(s.l/2))}};
+}
+function f(x){return x.toFixed(2);}
+function show(s,r){
+  var budget=1000/s.fps*s.share/100,added=r.p+r.e+r.l,desk=s.dev==="pc";
+  $("verdict").textContent=desk
+    ?"Effects add about "+f(added)+" ms. Your budget for them is "+f(budget)+" ms, so this "+(added<=budget?"fits":"is over")+" on a desktop like mine. Whole test frame: "+f(r.total)+" ms."
+    :"No estimate for a "+(s.dev==="web"?"web export":"phone")+", because I haven't measured one. My desktop reference for these counts is "+f(added)+" ms, against your budget of "+f(budget)+" ms.";
+  $("note").textContent=desk?"In my mixed test scenes this kind of sum missed by up to "+MAXERR+" ms, so treat small differences as noise."
+    :"Don't read the desktop figure as your target's speed. Run the test script below on the device."+(s.dev==="web"?" Web export uses the Compatibility renderer, so it is selected for you.":"");
+  var rows=[["p","Particles",r.p],["e","Extra emitters",r.e],["l","See-through layers",r.l]];
+  $("parts").innerHTML=rows.map(function(x){return "<tr><td>"+x[1]+"</td><td>"+f(x[2])+"</td><td>saves "+f(Math.max(0,r.halves[x[0]]))+" ms</td></tr>";}).join("")+"<tr><td>Empty test scene</td><td>"+f(r.base)+"</td><td></td></tr>";
+  var best=rows.slice().sort(function(a,b){return r.halves[b[0]]-r.halves[a[0]];})[0];
+  var tip={p:"Lower amount on the biggest emitters, or shorten their lifetime and amount together.",e:"Merge emitters that share a material, and stop the ones that have finished.",l:"Remove a full-screen layer, or fold two into one shader."}[best[0]];
+  $("cut").textContent=r.halves[best[0]]<0.1?"Nothing here is worth cutting on this card. Halving any part saves less than 0.1 ms.":"Cut first: "+best[1].toLowerCase()+". "+tip;
+}
+function gen(s){
+  var wh=s.size.split("x"),L=[];
+  L.push("extends Node3D");
+  L.push("# Attach to a Node3D and run the scene. Prints the mean frame time of an empty scene, then yours.");
+  L.push("");
+  L.push("const PARTICLES := "+s.n);
+  L.push("const EMITTERS := "+s.e);
+  L.push("const LAYERS := "+s.l+"  # full-screen see-through quads");
+  L.push("const BUDGET_MS := "+(1000/s.fps*s.share/100).toFixed(2)+"  # "+s.share+" percent of a "+s.fps+" fps frame");
+  L.push("");
+  L.push("var holder: Node3D");
+  L.push("var label: Label");
+  L.push("");
+  L.push("func _ready() -> void:");
+  L.push("\tDisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)");
+  L.push("\tif OS.has_feature(\"pc\"):");
+  L.push("\t\tget_window().size = Vector2i("+wh[0]+", "+wh[1]+")");
+  L.push("\tvar cam := Camera3D.new()");
+  L.push("\tcam.position = Vector3(0, 0, 6)");
+  L.push("\tadd_child(cam)");
+  L.push("\tvar ui := CanvasLayer.new()");
+  L.push("\tadd_child(ui)");
+  L.push("\tlabel = Label.new()");
+  L.push("\tlabel.position = Vector2(16, 16)");
+  L.push("\tlabel.text = \"measuring...\"");
+  L.push("\tui.add_child(label)");
+  L.push("\tvar empty: float = await run_case(0, 1, 0)");
+  L.push("\tvar full: float = await run_case(PARTICLES, EMITTERS, LAYERS)");
+  L.push("\tvar text := \"%s, %s\\nempty scene %.2f ms\\nyour scene %.2f ms\\neffects add %.2f ms (budget %.2f ms)\" % [");
+  L.push("\t\tEngine.get_version_info().string, RenderingServer.get_current_rendering_method(),");
+  L.push("\t\tempty, full, full - empty, BUDGET_MS]");
+  L.push("\tlabel.text = text");
+  L.push("\tprint(text)");
+  L.push("\tif DisplayServer.get_name() == \"headless\":");
+  L.push("\t\tget_tree().quit()  # nothing is drawn headless, so the times mean nothing there");
+  L.push("");
+  L.push("func run_case(n: int, emitters: int, layers: int) -> float:");
+  L.push("\tif holder != null:");
+  L.push("\t\tholder.queue_free()");
+  L.push("\tholder = Node3D.new()");
+  L.push("\tadd_child(holder)");
+  L.push("\tif n > 0:");
+  L.push("\t\tadd_particles(n, emitters)");
+  L.push("\tadd_layers(layers)");
+  L.push("\tawait get_tree().create_timer(2.5).timeout");
+  L.push("\tvar frames := 0");
+  L.push("\tvar start := Time.get_ticks_usec()");
+  L.push("\twhile frames < 1200 and Time.get_ticks_usec() - start < 3000000:");
+  L.push("\t\tawait get_tree().process_frame");
+  L.push("\t\tframes += 1");
+  L.push("\treturn float(Time.get_ticks_usec() - start) / 1000.0 / frames");
+  L.push("");
+  L.push("func add_particles(n: int, emitters: int) -> void:");
+  L.push("\tvar pm := ParticleProcessMaterial.new()");
+  L.push("\tpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE");
+  L.push("\tpm.emission_sphere_radius = 0.5");
+  L.push("\tpm.direction = Vector3(0, 1, 0)");
+  L.push("\tpm.spread = 180.0");
+  L.push("\tpm.initial_velocity_min = 1.0");
+  L.push("\tpm.initial_velocity_max = 3.0");
+  L.push("\tpm.gravity = Vector3(0, -1, 0)");
+  L.push("\tvar quad := QuadMesh.new()");
+  L.push("\tquad.size = Vector2(0.04, 0.04)");
+  L.push("\tvar m := StandardMaterial3D.new()");
+  L.push("\tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED");
+  L.push("\tm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES");
+  L.push("\tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA");
+  L.push("\tm.albedo_color = Color(1.0, 0.6, 0.2, 0.8)");
+  L.push("\tquad.material = m");
+  L.push("\tfor i in emitters:");
+  L.push("\t\tvar p := GPUParticles3D.new()");
+  L.push("\t\tp.amount = maxi(1, floori(float(n) / emitters))");
+  L.push("\t\tp.lifetime = 2.0");
+  L.push("\t\tp.preprocess = 2.0");
+  L.push("\t\tp.process_material = pm");
+  L.push("\t\tp.draw_pass_1 = quad");
+  L.push("\t\tp.visibility_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))");
+  L.push("\t\tif emitters > 1:");
+  L.push("\t\t\tp.position = Vector3((i % 10) * 0.4 - 1.8, floorf(i / 10.0) * 0.2 - 1.9, 0.0)");
+  L.push("\t\tholder.add_child(p)");
+  L.push("");
+  L.push("func add_layers(layers: int) -> void:");
+  L.push("\tif layers == 0:");
+  L.push("\t\treturn");
+  L.push("\tvar quad := QuadMesh.new()");
+  L.push("\tquad.size = Vector2(20, 12)");
+  L.push("\tvar m := StandardMaterial3D.new()");
+  L.push("\tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED");
+  L.push("\tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA");
+  L.push("\tvar g := GradientTexture2D.new()");
+  L.push("\tg.width = 256");
+  L.push("\tg.height = 256");
+  L.push("\tm.albedo_texture = g");
+  L.push("\tm.albedo_color = Color(0.5, 0.7, 1.0, 0.03)");
+  L.push("\tfor i in layers:");
+  L.push("\t\tvar mi := MeshInstance3D.new()");
+  L.push("\t\tmi.mesh = quad");
+  L.push("\t\tmi.material_override = m");
+  L.push("\t\tmi.position = Vector3(0, 0, -1.0 - i * 0.01)");
+  L.push("\t\tholder.add_child(mi)");
+  return L.join("\n")+"\n";
+}
+function refresh(){var s=read();show(s,calc(s));$("out1").textContent=gen(s);}
+["n","e","l","ren","ver","size","dev","fps","share"].forEach(function(id){$(id).addEventListener("input",refresh);$(id).addEventListener("change",refresh);});
+function fallback(t,done){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}
+$("copy1").addEventListener("click",function(){
+  var t=$("out1").textContent;
+  function done(){$("copied1").textContent="Copied.";setTimeout(function(){$("copied1").textContent="";},1500);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});}
+  else fallback(t,done);
+});
+$("dl1").addEventListener("click",function(){
+  var b=new Blob([$("out1").textContent],{type:"text/plain"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="budget_test.gd";document.body.appendChild(a);a.click();document.body.removeChild(a);
+});
+refresh();
+})();
+</script>
+</body>
+</html>

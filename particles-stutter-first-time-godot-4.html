@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 particles stutter the first time they play: measured, and how to warm them up</title>
+<meta name="description" content="First-play frame spikes from GPUParticles3D in Godot 4.4.1 and 4.8 on Forward+, Mobile and Compatibility, measured against the second play, plus a cover screen that removed them.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/particles-stutter-first-time-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Godot 4 particles stutter the first time they play: measured, and how to warm them up">
+<meta property="og:description" content="First-play frame spikes from GPUParticles3D in Godot 4.4.1 and 4.8 on Forward+, Mobile and Compatibility, measured against the second play, plus a cover screen that removed them.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/particles-stutter-first-time-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/particles_first_play_stutter_godot_4_8_chart.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Godot 4 particles stutter the first time they play: measured, and how to warm them up",
+ "description": "First-play frame spikes from GPUParticles3D in Godot 4.4.1 and 4.8 on Forward+, Mobile and Compatibility, measured against the second play, plus a cover screen that removed them.",
+ "url": "https://kai777123.github.io/gennai-vfx/particles-stutter-first-time-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/particles_first_play_stutter_godot_4_8_chart.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "CreativeWork", "name": "Explosion VFX for Godot 4", "url": "https://gennai.itch.io/explosion-vfx-godot-4", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Fixes</p>
+<h1>Godot 4 particles stutter the first time they play: measured, and how to warm them up</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The first time a new particle effect plays, Godot has to build its shaders and pipelines, and the frame that triggers it can take 15 to 60 ms. On the very first run after a cold driver cache I saw far worse, from 100 ms up to 3.6 seconds. Playing the effect once under a black cover while the level loads removed the spike. Every case I measured. The second play was fine on its own.</p>
+
+<figure>
+<img src="img/particles_first_play_stutter_godot_4_8_chart.png" alt="Bar chart of the worst frame time in milliseconds on the first play of a particle effect in Godot 4.8, cold versus warmed under a cover, on three renderers">
+<figcaption>Godot 4.8, worst frame in the 30 frames after the first play. Cold is the mean of runs 2 and 3, warmed is the mean of runs 2 and 3 too.</figcaption>
+</figure>
+
+<h2>Symptom</h2>
+<p>Your game runs at a steady frame rate. You fire a spell, a hit spark or an explosion for the first time and the screen hitches for a moment. Fire the same thing again and it is smooth. Nothing in your script is slow, and the profiler shows the spike on the frame where the effect appears.</p>
+
+<h2>Cause</h2>
+<p>The effect needs shaders, pipelines or particle buffers that the engine hasn't built yet, so Godot builds them on the frame that first draws it. Features like turbulence, color ramps, scale curves and a custom draw shader all add variants.</p>
+
+<h2>Fix</h2>
+<p>Play every effect once while the player can't see it, for example during a loading screen or behind a black cover for a few frames. The script below builds the effect in code, so you can paste both files into an empty project. <code>effect.gd</code> makes a single burst of 200 particles, and the second script plays it under the cover.</p>
+<pre><code>extends RefCounted
+# effect.gd - a single burst that uses turbulence, a color ramp, a scale curve
+static func make(kind: String) -&gt; GPUParticles3D:
+	var p := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP
+	pm.spread = 40.0
+	pm.initial_velocity_min = 2.0
+	pm.initial_velocity_max = 4.0
+	pm.gravity = Vector3(0, -1, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.5
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 0.8, 0.3, 1))
+	g.set_color(1, Color(0.8, 0.1, 0.0, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.2))
+	c.add_point(Vector2(0.3, 1.0))
+	c.add_point(Vector2(1, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = c
+	pm.scale_curve = ct
+	p.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.5, 0.5)
+	if kind == "standard":
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		qm.material = m
+	else:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\nuniform float soft = 1.5;\nvoid vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); }\nvoid fragment(){ float d = length(UV - vec2(0.5)) * 2.0; float a = pow(clamp(1.0 - d, 0.0, 1.0), soft); ALBEDO = COLOR.rgb * 3.0; ALPHA = a * COLOR.a; }\n"
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		qm.material = sm
+	p.draw_pass_1 = qm
+	p.amount = 200
+	p.lifetime = 1.0
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.emitting = false
+	p.visibility_aabb = AABB(Vector3(-6, -6, -6), Vector3(12, 12, 12))
+	return p
+</code></pre>
+
+<pre><code>extends Node3D
+# main.gd - play the effect once under a black cover, then reveal the scene
+var cover: ColorRect
+var frame := 0
+
+func _ready() -&gt; void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(0, 1, 6)
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	cover = ColorRect.new()
+	cover.color = Color.BLACK
+	cover.size = Vector2(1152, 648)   # use your window size
+	layer.add_child(cover)
+	add_child(layer)
+
+func _process(_d: float) -&gt; void:
+	frame += 1
+	if frame == 20:
+		_burst("standard")   # the warm up play, hidden
+	if frame == 80:
+		cover.visible = false
+	if frame == 120:
+		_burst("standard")   # the play the player sees
+
+func _burst(kind: String) -&gt; void:
+	var p := preload("res://effect.gd").make(kind)
+	add_child(p)
+	p.restart()
+	p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+</code></pre>
+
+<p>In my test project the cover is a 640x360 <code>ColorRect</code> on a <code>CanvasLayer</code> at layer 10, the hidden burst runs at frame 20, the cover goes away at frame 80 and the visible burst plays at frame 120. Then I played it a second time at frame 240.</p>
+
+<h2>What I measured</h2>
+<p>The numbers are the worst single frame time in milliseconds over the 30 frames after the play starts. Normal frames took 0.15 to 0.42 ms, so anything above 5 ms shows. I added the 2nd play column because I kept wondering whether the spike came back, and it didn't. "Run 1" is the first run of a fresh project, after the NVIDIA driver cache had gone cold. Then "Runs 2-3" is the mean of the next two. "Warmed" is the median of three runs with the cover, and "2nd play" is the median of the second play in the cold runs.</p>
+<div class="t"><table>
+<thead><tr><th>Renderer</th><th>Effect</th><th>4.4.1 run 1</th><th>4.4.1 runs 2-3</th><th>4.4.1 warmed</th><th>4.4.1 2nd play</th><th>4.8 run 1</th><th>4.8 runs 2-3</th><th>4.8 warmed</th><th>4.8 2nd play</th></tr></thead>
+<tbody>
+<tr><td>Forward+</td><td>Standard material</td><td>1,792</td><td>52.4</td><td>0.7</td><td>0.7</td><td>57.1</td><td>56.9</td><td>0.7</td><td>0.7</td></tr>
+<tr><td>Forward+</td><td>Custom shader</td><td>149</td><td>49.0</td><td>3.8</td><td>3.8</td><td>145</td><td>53.7</td><td>4.2</td><td>4.1</td></tr>
+<tr><td>Mobile</td><td>Standard material</td><td>106</td><td>45.6</td><td>0.7</td><td>0.8</td><td>121</td><td>50.5</td><td>0.7</td><td>0.7</td></tr>
+<tr><td>Mobile</td><td>Custom shader</td><td>114</td><td>40.1</td><td>3.7</td><td>3.7</td><td>148</td><td>53.6</td><td>3.5</td><td>4.1</td></tr>
+<tr><td>Compatibility</td><td>Standard material</td><td>3,389</td><td>17.0</td><td>0.7</td><td>0.6</td><td>3,656</td><td>21.0</td><td>0.6</td><td>0.6</td></tr>
+<tr><td>Compatibility</td><td>Custom shader</td><td>206</td><td>16.8</td><td>3.2</td><td>3.4</td><td>220</td><td>18.5</td><td>3.0</td><td>3.0</td></tr>
+</tbody>
+</table></div>
+
+<p>All of this ran on an NVIDIA GeForce RTX 4060 Ti under Windows 11 with Vulkan 1.4.341, a 640x360 window and vsync off. Three runs per cell, each in a freshly copied project, so Godot's own shader cache started empty. Fair test. I couldn't clear the driver's cache, which is why run 1 is so much worse than runs 2 and 3. The scene is one 200 particle burst and nothing else, so a real game with a busier first frame will spike more.</p>
+
+<h2>What the numbers say</h2>
+<p>Runs 2 and 3 are the number most players would see on a machine that has run your game before. They landed at 40 to 60 ms on Forward+ and Mobile and at 13 to 21 ms on Compatibility. Run 1 was ugly, and honestly it surprised me. The standard material on Compatibility took 3.4 s on 4.4.1 and 3.7 s on 4.8, though that was a single sample per version. Forward+ with the standard material took 1.8 s on 4.4.1 and only 57 ms on 4.8, again a single sample, so I wouldn't read that as a version improvement.</p>
+<p>Playing it under the cover brought the first visible play down to the same level as everything else. For the standard material that is about 0.6 to 1 ms, and for my custom shader it is 3 to 4 ms because the shader is slower every frame. One 4.8 Forward+ custom run showed 42.8 ms in the warmed case. I can't explain it and I didn't see it again, so the table uses the median and the chart shows the mean of two runs, which is why that chart bar looks tall.</p>
+
+<h2>Differences in 4.8</h2>
+<p>I found almost none. Both versions hitched on the first play and both were fine on the second. If you hoped 4.8 would fix this by itself, my numbers say it doesn't.</p>
+
+<h2>Variations</h2>
+<p>Do this for each distinct effect, because a different material or shader needs its own build. I'd avoid a hidden node for this, since nothing gets drawn and I'd guess nothing gets built. I didn't test that, so I used a cover that sits on top of the scene instead. You can also spread the hidden plays over several frames so the loading screen keeps animating. For shaders you write yourself, keep the number of variants small, because every combination of render modes and material features is a separate build.</p>
+
+<h2>Where this stops being enough</h2>
+<p>I only measured GPU particles on one desktop card. That's a small test. Mesh, decal and screen space effects have their own first use costs and I didn't test them. I didn't test Web exports either, where the browser adds its own compile step. A cover only helps if you know which effects are coming. If your game picks effects at random, you'd need to warm the whole list at load time.</p>
+
+<h2>Or start from finished effects</h2>
+<p>My <a href="https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=stutter">Explosion VFX pack for Godot 4</a> is a set of explosions that run in all three renderers. They are plain GPU particles, so the same warm up trick applies.</p>
+<figure>
+<img src="img/diy_explosion_godot4.gif" alt="Explosion effects from the Explosion VFX pack for Godot 4" loading="lazy">
+<figcaption>Explosions from the pack.</figcaption>
+</figure>
+
+<p>The free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/explosion">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

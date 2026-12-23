@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a laser beam in Godot 4</title>
+<meta name="description" content="A 3D laser beam in Godot 4 with RayCast3D: a beam that stops where it hits, sparks and a light at the tip, flicker and glow. Full script and shader. Tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/laser-beam-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a laser beam in Godot 4">
+<meta property="og:description" content="A 3D laser beam in Godot 4 with RayCast3D: a beam that stops where it hits, sparks and a light at the tip, flicker and glow. Full script and shader. Tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/laser-beam-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_laser_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a laser beam in Godot 4",
+ "description": "A 3D laser beam in Godot 4 with RayCast3D: a beam that stops where it hits, sparks and a light at the tip, flicker and glow. Full script and shader. Tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/laser-beam-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_laser_godot4.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "ARCFLUX Lightning & Beam VFX for Godot 4",
+  "url": "https://gennai.itch.io/arcflux-lightning-beam-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a laser beam in Godot 4</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a laser in 3D is a thin tube as long as the distance to whatever the ray hits. <code>RayCast3D</code> gives you that distance every physics frame, an unshaded additive shader makes the tube glow, and sparks plus a small light at the hit point make it look like it's burning the surface. Below are the script and the shader to paste into an empty project, the numbers I settled on, and where it falls short.</p>
+
+<figure>
+<img src="img/diy_laser_godot4.gif" alt="A red laser beam in Godot 4 sweeping across a wall and stopping on a sliding box, with sparks and a red glow at the tip" width="640" height="360">
+<figcaption>The beam sweeps over a wall and shortens when it crosses the box. Godot 4.8, Forward+, glow on.</figcaption>
+</figure>
+
+<h2>The script and the shader</h2>
+<p>Put <code>laser.gd</code> on a <code>Node3D</code> where the beam should start, and keep <code>laser_beam.gdshader</code> in the same folder. The beam fires along the node's own -Z axis, so you aim it with <code>look_at()</code> or by rotating the node. I build everything in <code>_ready()</code> so there's no scene to set up. The wall and the box in my test scene are a <code>StaticBody3D</code> with a collision shape, because a ray only stops on physics bodies, which I forgot the first time and wondered why the beam went straight through.</p>
+<p><code>laser_beam.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+
+uniform vec3 beam_color : source_color = vec3(1.0, 0.12, 0.08);
+uniform float intensity = 2.5;
+uniform float beam_length = 10.0;   // set by laser.gd every frame
+uniform float flicker = 0.2;        // 0 = steady, 1 = deep flicker
+
+float hash(float n) {
+	return fract(sin(n * 127.1) * 43758.5453);
+}
+
+void fragment() {
+	// 1 in the middle of the tube, 0 at its silhouette edge
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	vec3 col = beam_color * pow(facing, 1.5) * 0.7 + vec3(1.0) * pow(facing, 7.0);
+	float f = 1.0 - flicker * hash(floor(TIME * 40.0));            // new random level 40 times a second
+	float pulse = 0.88 + 0.12 * sin(UV.y * beam_length * 2.0 - TIME * 30.0);   // bands running down the beam
+	ALBEDO = col * intensity * f * pulse;
+	ALPHA = 1.0;
+}</code></pre>
+<p><code>laser.gd</code></p>
+<pre><code>extends Node3D
+# Put this node where the beam starts. It fires along its own -Z and stops at the first physics body it hits.
+const MAX_LENGTH := 30.0
+const WIDTH := 0.1
+const SPARK_COUNT := 24
+
+var _ray := RayCast3D.new()
+var _beam := MeshInstance3D.new()
+var _mat := ShaderMaterial.new()
+var _hit := Node3D.new()            # sits on the impact point
+var _sparks := CPUParticles3D.new()
+var _light := OmniLight3D.new()
+
+func _ready() -&gt; void:
+	_ray.target_position = Vector3(0, 0, -MAX_LENGTH)
+	add_child(_ray)
+
+	var tube := CylinderMesh.new()   # radius 0.5, height 1: scaled to the beam's width and length each frame
+	tube.top_radius = 0.5
+	tube.bottom_radius = 0.5
+	tube.height = 1.0
+	tube.radial_segments = 16
+	tube.rings = 1
+	tube.cap_top = false
+	tube.cap_bottom = false
+	_mat.shader = load(&quot;res://laser_beam.gdshader&quot;)
+	_beam.mesh = tube
+	_beam.material_override = _mat
+	_beam.rotation_degrees.x = 90.0     # lay the cylinder along Z
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_beam)
+
+	_hit.top_level = true               # world space, so it ignores this node's rotation
+	add_child(_hit)
+
+	var spark := SphereMesh.new()
+	spark.radius = 0.025
+	spark.height = 0.05
+	spark.radial_segments = 6
+	spark.rings = 3
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color(1.0, 0.75, 0.3)
+	spark.material = sm
+	_sparks.mesh = spark
+	_sparks.amount = SPARK_COUNT
+	_sparks.lifetime = 0.45
+	_sparks.lifetime_randomness = 0.5
+	_sparks.spread = 55.0
+	_sparks.initial_velocity_min = 1.5
+	_sparks.initial_velocity_max = 4.5
+	_sparks.gravity = Vector3(0, -9.8, 0)
+	_sparks.scale_amount_min = 0.6
+	_sparks.scale_amount_max = 1.4
+	_sparks.local_coords = false        # sparks stay in the world when the hit point slides
+	_hit.add_child(_sparks)
+
+	var glow := GradientTexture2D.new()  # soft round flare on the surface
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(1.0, 0.5)
+	glow.gradient = Gradient.new()
+	glow.gradient.colors = PackedColorArray([Color(1, 0.9, 0.8, 1), Color(1, 0.1, 0.05, 0)])
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fm.albedo_texture = glow
+	var flare := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.7, 0.7)
+	flare.mesh = quad
+	flare.material_override = fm
+	_hit.add_child(flare)
+
+	_light.light_color = Color(1.0, 0.25, 0.15)
+	_light.omni_range = 4.0
+	_hit.add_child(_light)
+
+func _physics_process(_delta: float) -&gt; void:
+	_ray.force_raycast_update()          # use this frame's transform, not last frame's
+	var colliding := _ray.is_colliding()
+	var length := MAX_LENGTH
+	if colliding:
+		var p := _ray.get_collision_point()
+		length = global_position.distance_to(p)
+		_hit.global_position = p + _ray.get_collision_normal() * 0.12
+		_sparks.direction = _ray.get_collision_normal()
+	_beam.scale = Vector3(WIDTH, length, WIDTH)
+	_beam.position = Vector3(0, 0, -length * 0.5)
+	_mat.set_shader_parameter(&quot;beam_length&quot;, length)
+	_hit.visible = colliding
+	_sparks.emitting = colliding
+	_light.light_energy = 1.2 * randf_range(0.7, 1.0)    # flicker the light that the beam throws on the wall</code></pre>
+<p>For the glow, add a <code>WorldEnvironment</code> with glow turned on. I used <code>glow_intensity</code> 0.8 and <code>glow_hdr_threshold</code> 0.9. The shader writes colour values above 1.0, so only the beam passes the threshold and the rest of the scene stays clean. Without glow you still get a bright red tube with a white core, only harder edged.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Length</td><td><code>force_raycast_update()</code>, then the distance to <code>get_collision_point()</code></td><td>A ray node only updates in the physics step, so it can lag behind an emitter you just moved. Forcing the update keeps the beam on the aim.</td></tr>
+<tr><td>Tube</td><td>Cylinder, radius 0.5 and height 1, scaled to 0.1 wide and the hit distance long</td><td>I scale one unit mesh instead of rebuilding a mesh every frame. It has no end caps, so there's nothing to fade at the ends.</td></tr>
+<tr><td>Glow edge</td><td><code>abs(dot(NORMAL, VIEW))</code>, a power of 1.5 for the red and 7 for the white core</td><td>The tube faces you in the middle and turns edge-on at the sides, so this single dot product draws a hot centre that fades to red.</td></tr>
+<tr><td>Flicker</td><td>A new random level 40 times a second, 0.2 deep</td><td>Smooth flicker looks like a bulb. Stepped flicker looks like an unstable beam, which is what I wanted.</td></tr>
+<tr><td>Tip</td><td>A billboard flare, 24 sparks, an <code>OmniLight3D</code> with random energy</td><td>The node sits 0.12 above the surface so the flare does not clip into the wall. The sparks fly along the surface normal and stay in world space when the beam slides.</td></tr>
+</tbody>
+</table></div>
+<p>I used <code>CPUParticles3D</code> for the sparks so they behave the same on Compatibility, and I made the flare with a plain <code>StandardMaterial3D</code> so the project needs only one shader. I didn't time any of this, so I won't quote a frame cost. It's one mesh, one ray, 24 CPU particles and one light, and it runs without errors or warnings on every renderer listed at the top.</p>
+
+<h2>Variations</h2>
+<p>Blue or green is the <code>beam_color</code> uniform plus the light colour. I'd set <code>WIDTH</code> to 0.4 for a boss and keep the shader. To charge it up, tween <code>WIDTH</code> from 0 to full over half a second before the ray fires, and raise <code>flicker</code> while it charges. If you want a hitscan that exists for a moment, free the node after 0.1 seconds. To damage things, <code>_ray.get_collider()</code> gives you the body under the beam, and you can call <code>take_damage()</code> on it if it has one.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The beam ends at the first body and goes no further. If you want it to bounce off a mirror or pass through glass, you have to cast the ray again from the hit point in a new direction and draw a second beam segment for each bounce.</p>
+<p>The tube is a real mesh, so when it points almost straight at the camera it turns into a dim disc. For a beam like that I'd use a billboard quad instead.</p>
+<p>The ray ignores an <code>Area3D</code> unless you turn on <code>collide_with_areas</code>, and then it stops on trigger zones too, which is rarely what you want.</p>
+<p>There's no burn mark either. The wall is clean once the beam moves on, so a laser that cuts a glowing line needs a decal at each hit point that fades over a couple of seconds.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log, and in Compatibility I saw the same beam, flare, sparks and glow as in Forward+.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell a pack for this, <a href="https://gennai.itch.io/arcflux-lightning-beam-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=laser">ARCFLUX Lightning &amp; Beam VFX for Godot 4</a>. It has 33 presets of lightning, beams and chain arcs between two points, and each one hits its target and keeps following it as it moves. It runs on Compatibility too, and there's a free Lite on itch.</p>
+<figure>
+<img src="img/arcflux_chain.gif" alt="ARCFLUX for Godot 4: a chain of lightning arcs jumping between targets" loading="lazy">
+<figcaption>A chain arc jumping from target to target.</figcaption>
+</figure>
+<p>A free ARCFLUX Lite is on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/lightning">GitHub</a> under MIT, along with the other free versions of my packs.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make fireflies in Godot 4 (blinking particles and floating dust)</title>
+<meta name="description" content="Fireflies for Godot 4 with GPUParticles3D and a small blink shader, plus a floating dust emitter. Full code, tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/fireflies-effect-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make fireflies in Godot 4 (blinking particles and floating dust)">
+<meta property="og:description" content="Fireflies for Godot 4 with GPUParticles3D and a small blink shader, plus a floating dust emitter. Full code, tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/fireflies-effect-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_fireflies_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make fireflies in Godot 4 (blinking particles and floating dust)",
+ "description": "Fireflies for Godot 4 with GPUParticles3D and a small blink shader, plus a floating dust emitter. Full code, tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/fireflies-effect-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_fireflies_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "Light Shafts & Ambient VFX for Godot 4",
+  "url": "https://gennai.itch.io/light-shafts-ambient-vfx-godot-4",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make fireflies in Godot 4 (blinking particles and floating dust)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that I used about ninety particles, a shader that draws one soft dot, and a random phase per particle so they don't blink together. I added a second, very faint emitter for floating dust, which makes the air feel less empty. All the code is below.</p>
+
+<figure>
+<img src="img/diy_fireflies_godot4.gif" alt="Small green lights blinking among dark tree trunks in a Godot 4 night scene" width="640" height="360" loading="lazy">
+<figcaption>Fireflies and dust in a dark test forest. Captured on Godot 4.8, Forward+, without glow.</figcaption>
+</figure>
+
+<h2>The firefly script</h2>
+<p>Attach it to a <code>GPUParticles3D</code> where the fireflies should live. The box is centred on the node.</p>
+<p><code>fireflies.gd</code></p>
+<pre><code>extends GPUParticles3D
+# Fireflies drifting in a box. Put it where they should live; the box is centred on the node.
+@export var box := Vector3(14.0, 2.5, 14.0)
+@export var count := 90
+@export var size := 0.18
+
+func _ready() -&gt; void:
+	amount = count
+	lifetime = 12.0
+	preprocess = 12.0
+	visibility_aabb = AABB(-box * 0.5 - Vector3.ONE * 2.0, box + Vector3.ONE * 4.0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = box * 0.5
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.35
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true              # slow wandering, no two paths alike
+	pm.turbulence_noise_strength = 0.8
+	pm.turbulence_noise_scale = 1.6
+	pm.angle_min = 0.0                        # random phase for the blink (see the shader)
+	pm.angle_max = 360.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
+	var c := Curve.new()                      # fade in and out so nothing pops at the ends of its life
+	c.add_point(Vector2(0.0, 0.0))
+	c.add_point(Vector2(0.12, 1.0))
+	c.add_point(Vector2(0.88, 1.0))
+	c.add_point(Vector2(1.0, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = c
+	pm.scale_curve = ct
+	process_material = pm
+	var mat := ShaderMaterial.new()
+	mat.shader = load(&quot;res://firefly.gdshader&quot;)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	quad.material = mat
+	draw_pass_1 = quad</code></pre>
+
+<h2>The blink shader</h2>
+<p>Each particle gets a random angle, which arrives in the shader as <code>INSTANCE_CUSTOM.x</code>. Since a quad never rotates, I could reuse that number as a phase offset for the blink.</p>
+<p><code>firefly.gdshader</code></p>
+<pre><code>shader_type spatial;
+// One soft glowing dot that blinks. Used as the material of the particle quad.
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform vec4 glow_color : source_color = vec4(0.7, 1.0, 0.25, 1.0);
+uniform float blink_speed = 1.1;     // blinks per second, roughly
+uniform float resting_glow = 0.08;   // how bright it stays between blinks
+varying float v_blink;
+
+void vertex() {
+	// The particle system writes a random angle into INSTANCE_CUSTOM.x. It is unused here, so it becomes the blink phase.
+	float phase = INSTANCE_CUSTOM.x * 4.0;
+	v_blink = pow(max(sin(TIME * blink_speed * 6.2832 + phase), 0.0), 4.0);
+	// face the camera, keep the particle's own scale
+	float s = length(MODEL_MATRIX[0].xyz);
+	mat4 m = mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = VIEW_MATRIX * m;
+}
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float a = pow(clamp(1.0 - d, 0.0, 1.0), 2.2);
+	ALBEDO = glow_color.rgb * (resting_glow + v_blink);
+	ALPHA = a;
+}</code></pre>
+
+<h2>The dust</h2>
+<p>Another <code>GPUParticles3D</code> with 400 tiny specks that barely move.</p>
+<p><code>dust.gd</code></p>
+<pre><code>extends GPUParticles3D
+# Floating dust: many tiny pale specks that barely move.
+@export var box := Vector3(10.0, 4.0, 10.0)
+@export var count := 400
+
+func _ready() -&gt; void:
+	amount = count
+	lifetime = 16.0
+	preprocess = 16.0
+	visibility_aabb = AABB(-box * 0.5 - Vector3.ONE, box + Vector3.ONE * 2.0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = box * 0.5
+	pm.direction = Vector3(0.3, -0.15, 0.1)
+	pm.spread = 40.0
+	pm.initial_velocity_min = 0.03
+	pm.initial_velocity_max = 0.12
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.25
+	pm.turbulence_noise_scale = 2.0
+	pm.scale_min = 0.3
+	pm.scale_max = 1.0
+	var c := Curve.new()
+	c.add_point(Vector2(0.0, 0.0))
+	c.add_point(Vector2(0.2, 1.0))
+	c.add_point(Vector2(0.8, 1.0))
+	c.add_point(Vector2(1.0, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = c
+	pm.scale_curve = ct
+	process_material = pm
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 32
+	tex.height = 32
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(0.9, 0.85, 0.7, 0.55)
+	mat.vertex_color_use_as_albedo = false
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05)
+	quad.material = mat
+	draw_pass_1 = quad</code></pre>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Wandering</td><td>Turbulence, strength 0.8, scale 1.6</td><td>Slow paths that differ per particle. Speed is only 0.1 to 0.35.</td></tr>
+<tr><td>Blink</td><td><code>pow(max(sin(...), 0.0), 4.0)</code></td><td>The fourth power keeps them dark most of the time, with short flashes.</td></tr>
+<tr><td>Resting glow</td><td><code>resting_glow = 0.08</code></td><td>A faint dot stays between flashes, so they don't vanish.</td></tr>
+<tr><td>No pop</td><td>Scale curve 0, 1, 1, 0</td><td>Each one grows in and shrinks out over its life.</td></tr>
+<tr><td>Additive</td><td><code>blend_add</code>, <code>depth_draw_never</code></td><td>Dots brighten what is behind them and never cut holes in each other.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Variations</h2>
+<p>Change <code>glow_color</code> for warm embers or cold spirit lights. Raise <code>count</code> for a swarm. If you want a halo, turn on glow in the <code>Environment</code>. I left it off for the GIF and didn't test those variations.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The dots don't light anything around them. For that you'd add a few <code>OmniLight3D</code> nodes, which costs more than the particles. They also drift through trunks and walls because there's no collision. I didn't measure the frame cost.</p>
+
+<h2>Verification</h2>
+<p>Six runs, 4.4.1 and 4.8 on the three renderers, with no errors or warnings. The fireflies showed up in all six still frames.</p>
+<h2>Or drop in a preset</h2>
+<p>For atmosphere beyond this, I sell <a href="https://gennai.itch.io/light-shafts-ambient-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=fireflies">Light Shafts & Ambient VFX for Godot 4</a> with 64 presets. All my packs run on Forward+, Mobile and Compatibility.</p>
+<figure>
+<img src="img/atmolux_attic_window.gif" alt="Light shafts and floating dust in an attic window in Godot 4" loading="lazy">
+<figcaption>From the Light Shafts & Ambient VFX pack.</figcaption>
+</figure>
+<p>The free versions of my packs, including some of these effects, are in the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/ambient">ambient folder on GitHub</a> under MIT.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

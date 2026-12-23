@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions</title>
+<meta name="description" content="Why WorldEnvironment glow shows nothing in Godot 4: emission energy, the HDR threshold, 2D needing use_hdr_2d, and how Forward+, Mobile and Compatibility differ in 4.4.1 and 4.8, with measured halo values.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/glow-bloom-not-working-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions">
+<meta property="og:description" content="Why WorldEnvironment glow shows nothing in Godot 4: emission energy, the HDR threshold, 2D needing use_hdr_2d, and how Forward+, Mobile and Compatibility differ in 4.4.1 and 4.8, with measured halo values.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/glow-bloom-not-working-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/glow_emission4_versions_renderers.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions",
+ "description": "Why WorldEnvironment glow shows nothing in Godot 4: emission energy, the HDR threshold, 2D needing use_hdr_2d, and how Forward+, Mobile and Compatibility differ in 4.4.1 and 4.8, with measured halo values.",
+ "url": "https://kai777123.github.io/gennai-vfx/glow-bloom-not-working-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/glow_emission4_versions_renderers.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "CreativeWork", "name": "ARCFLUX: Lightning & Beam VFX for Godot 4", "url": "https://gennai.itch.io/arcflux-lightning-beam-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Fixes</p>
+<h1>Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility, 3D and 2D.</p>
+
+<p>Glow only picks up pixels that are brighter than the HDR threshold, and the default threshold is 1.0. A plain white material is exactly 1.0 and never glows, so you need an emission energy or a modulate above 1. In 2D you also have to turn on <code>use_hdr_2d</code> on the viewport. And if you move between versions, expect the halo to look different, because on Forward+ and Mobile the same settings gave me a much weaker glow in 4.8 than in 4.4.1.</p>
+
+<figure>
+<img src="img/glow_emission4_versions_renderers.png" alt="Six renders of the same glowing white sphere: Godot 4.4.1 and 4.8 on Forward+, Mobile and Compatibility, with the halo size differing between them" width="960" height="360">
+<figcaption>Same scene, emission energy 4, glow intensity 0.8. Top row is 4.4.1, bottom row is 4.8, columns are Forward+, Mobile and Compatibility.</figcaption>
+</figure>
+
+<h2>Symptom</h2>
+<p>You added a WorldEnvironment, ticked Glow, and nothing blooms. Or it works in the editor and not in the exported game, or it works in 3D and not on your sprites.</p>
+
+<h2>Cause</h2>
+<p>Nothing in the frame is brighter than the glow threshold. Albedo can't get there, so the bright value has to come from emission energy in 3D or from a modulate above 1 in 2D, and 2D needs HDR switched on for the values to survive.</p>
+
+<h2>Fix</h2>
+<p>This one script builds the 3D case and the 2D case, so you can paste it into an empty project and change the config word. Run it with <code>-- 3d</code> or <code>-- 2d</code> after the project path. I added the black background on purpose, because halos are easy to misjudge on a bright scene.</p>
+<pre><code>extends Node
+# usage: godot --path . -- 3d    (or: -- 2d)
+
+func _ready() -&gt; void:
+	var e := Environment.new()
+	e.glow_enabled = true
+	e.glow_intensity = 0.8
+	e.glow_strength = 1.0
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	# e.glow_hdr_threshold = 1.0   # the default, lower it to catch dimmer things
+	var we := WorldEnvironment.new()
+	we.environment = e
+	add_child(we)
+	if OS.get_cmdline_user_args()[0] == "3d":
+		_build3d(e)
+	else:
+		_build2d(e)
+
+func _build3d(e: Environment) -&gt; void:
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 6.0
+	add_child(cam)
+	cam.position = Vector3(0, 0, 5)
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	m.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.BLACK
+	mat.emission_enabled = true
+	mat.emission = Color.WHITE
+	mat.emission_energy_multiplier = 4.0   # above the threshold, this is what makes it glow
+	m.material_override = mat
+	add_child(m)
+
+func _build2d(e: Environment) -&gt; void:
+	e.background_mode = Environment.BG_CANVAS
+	get_viewport().use_hdr_2d = true       # without this the 2D glow never shows up
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.size = Vector2(480, 270)
+	add_child(bg)
+	var p := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 48:
+		pts.append(Vector2(45, 0).rotated(TAU * i / 48.0))
+	p.polygon = pts
+	p.position = Vector2(240, 135)
+	p.modulate = Color(4, 4, 4)            # above 1, otherwise nothing to bloom
+	add_child(p)
+</code></pre>
+
+<h2>What I measured</h2>
+<p>For each setup I rendered the scene on a black background, took a screenshot after 12 frames and averaged the luminance (0 to 255) in a ring from 52 to 110 px around the disc. I wanted a number I could compare, and that ring sits outside the disc, so a value above 0 means a halo, and a bigger number means a bigger, brighter halo. I didn't expect the disc itself to stay at 255 in every cell, but it did. The scene was 480x270 in 2D and an orthographic camera in 3D.</p>
+<div class="t"><table>
+<thead><tr><th>Setup</th><th>4.4.1 Forward+</th><th>4.4.1 Mobile</th><th>4.4.1 Compat.</th><th>4.8 Forward+</th><th>4.8 Mobile</th><th>4.8 Compat.</th></tr></thead>
+<tbody>
+<tr><td>3D, glow off, emission 4</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>3D, emission 1 (at the threshold)</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>3D, emission 2</td><td>78.5</td><td>81.3</td><td>3.1</td><td>25.4</td><td>20.1</td><td>3.1</td></tr>
+<tr><td>3D, emission 4</td><td>161.0</td><td>81.3</td><td>16.1</td><td>63.3</td><td>20.1</td><td>16.1</td></tr>
+<tr><td>3D, emission 4, threshold 8</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>3D, emission 4, Soft Light blend</td><td>0.0</td><td>0.0</td><td>16.1</td><td>0.0</td><td>0.0</td><td>16.1</td></tr>
+<tr><td>3D, white albedo, no emission</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>2D, modulate 1</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>2D, modulate 4, no HDR 2D</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+<tr><td>2D, modulate 4, HDR 2D on</td><td>230.1</td><td>23.9</td><td>15.9</td><td>67.3</td><td>44.2</td><td>15.9</td></tr>
+</tbody>
+</table></div>
+
+<p>I ran this on an NVIDIA GeForce RTX 4060 Ti under Windows 11, once per cell, in a real window with Vulkan for Forward+ and Mobile. The glow intensity was 0.8, the strength 1.0, the blend mode Screen unless the row says otherwise, and the threshold stayed at the default 1.0 unless it says 8. Compare rows with each other, since the number isn't a brightness you can reuse.</p>
+
+<h2>What the numbers say</h2>
+<p>Three things stand out. With emission energy 1, which is exactly the threshold, nothing glows anywhere. Energy 2 and 4 both do. Forward+ and Compatibility give 4 the bigger halo, while Mobile returned the same value for both. Raising the threshold to 8 kills the glow again, which is the quickest way to prove to yourself that the threshold is the cause.</p>
+<p>Next, 2D is all or nothing. A modulate of 4 without HDR 2D gave 0.0 on all six combinations. With <code>use_hdr_2d</code> on it glows, strongly on Forward+ and weaker on Mobile and Compatibility.</p>
+<p>The third one bit me. The same emission 4 scene gave a Forward+ halo of 161.0 in 4.4.1 and 63.3 in 4.8, and a Mobile halo of 81.3 against 20.1. Compatibility gave 16.1 in both versions. So if your glow got weaker after updating, it isn't your project. I checked the same settings on both versions and only Forward+ and Mobile changed. I haven't traced which engine change causes it, so I'd raise intensity or lower the threshold and compare by eye.</p>
+<p>One more oddity, which I noticed because I was looking for it. Soft Light blending showed no halo on a black scene in Forward+ and Mobile and a small one in Compatibility, and I'd guess that is because soft light needs something to lighten. Use Screen or Additive on dark backgrounds.</p>
+
+<h2>Variations</h2>
+<p>If you want glow on a bright scene, lower <code>glow_hdr_threshold</code> instead of pushing emission higher, and keep an eye on <code>glow_bloom</code> so the whole screen doesn't wash out. In 2D you can put <code>Color(4, 4, 4)</code> on a <code>modulate</code> or <code>self_modulate</code> of any node, and the same trick works for sprites and particles.</p>
+
+<h2>Where this stops being enough</h2>
+<p>My test used one white disc, a black background and a single glow setup, so it says little about how glow looks over a lit level with tone mapping. I didn't test Web exports, mobile devices or the glow levels and bicubic upscaling options. It also can't tell you what is right for your art. If a glow doesn't show in your own scene after these checks, look at tone mapping and exposure next, and I haven't measured those.</p>
+
+<h2>Or use effects that already glow</h2>
+<p>The pack I sell for lightning and beams is <a href="https://gennai.itch.io/arcflux-lightning-beam-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=glow">ARCFLUX: Lightning &amp; Beam VFX for Godot 4</a>. The effects are built to look right in all three renderers, so you don't have to tune bloom per renderer.</p>
+<figure>
+<img src="img/arcflux_bolt.gif" alt="A lightning bolt effect from ARCFLUX in Godot 4" loading="lazy">
+<figcaption>A bolt from the pack.</figcaption>
+</figure>
+
+<p>The free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/lightning">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

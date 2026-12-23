@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 dissolve shader generator (free, live preview)</title>
+<meta name="description" content="Generate a Godot 4 dissolve shader for 3D or 2D with a live preview: edge glow, noise size, direction from top, bottom or a point. Output tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/godot-dissolve-shader-generator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Godot 4 dissolve shader generator (free, live preview)">
+<meta property="og:description" content="Generate a Godot 4 dissolve shader for 3D or 2D with a live preview: edge glow, noise size, direction from top, bottom or a point. Output tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/godot-dissolve-shader-generator.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Godot 4 dissolve shader generator",
+ "description": "Generate a Godot 4 dissolve shader for 3D or 2D with a live preview: edge glow, noise size, direction from top, bottom or a point. Output tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/godot-dissolve-shader-generator.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22"
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
+<h1>Godot 4 dissolve shader generator</h1>
+<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+<p>Set the look and drag the slider, then copy a finished dissolve shader for 3D or 2D. I was tired of rebuilding the same noise and edge shader for every character. It runs in your browser and uploads nothing.</p>
+
+<div class="demo" id="tool">
+<canvas id="cv" width="640" height="360" style="width:100%;height:340px;display:block;background:#171a21;border-radius:4px"></canvas>
+<p style="margin:.5em 0"><label>Progress <input id="prog" type="range" min="0" max="1" step="0.005" value="0.45" style="width:55%;vertical-align:middle"></label> <span id="pv" class="meta">0.45</span> <button id="play">Play</button></p>
+<label style="display:block;margin:.35em 0">Shader type <select id="mode"><option value="spatial">3D (spatial)</option><option value="canvas">2D (canvas_item)</option></select></label>
+<label style="display:block;margin:.35em 0">Direction <select id="dir"><option value="top">From the top</option><option value="bottom">From the bottom</option><option value="point">From a point</option><option value="noise">Noise only</option></select></label>
+<label style="display:block;margin:.35em 0">Glow color <input id="col" type="color" value="#ff7319"></label>
+<label style="display:block;margin:.35em 0">Edge width <input id="ew" type="range" min="0.02" max="0.4" step="0.01" value="0.12"></label>
+<label style="display:block;margin:.35em 0">Glow brightness <input id="en" type="range" min="0" max="8" step="0.1" value="3"></label>
+<label style="display:block;margin:.35em 0">Noise size <input id="ns" type="range" min="1" max="20" step="0.5" value="6"></label>
+<label id="nstrow" style="display:block;margin:.35em 0">Noise strength <input id="nst" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+<label id="cullrow" style="display:block;margin:.35em 0"><input id="cull" type="checkbox" checked> Hide back faces (cull)</label>
+<label id="texrow" style="display:block;margin:.35em 0"><input id="tex" type="checkbox"> Use an albedo texture</label>
+<p><b>Godot 4 shader</b></p>
+<textarea id="out" spellcheck="false" readonly style="width:100%;box-sizing:border-box;min-height:16em;font:13px/1.45 ui-monospace,Consolas,monospace;padding:.6em;background:#111;color:#ddd;border:1px solid #444;border-radius:4px"></textarea>
+<p><button id="copy">Copy</button> <button id="dl">Download .gdshader</button> <span id="status" class="meta"></span></p>
+</div>
+
+<h2>How to use it</h2>
+<ol>
+<li>Choose 3D or 2D and a direction, then adjust the glow while you watch the preview. Not sure where to start? I'd pick the top.</li>
+<li>Press Play for the whole dissolve, or drag the slider to stop on one frame.</li>
+<li>Copy the code or download the file.</li>
+</ol>
+
+<h2>Using the shader in Godot 4</h2>
+<p>Save it as a <code>.gdshader</code> file and load it into a <code>ShaderMaterial</code>. Put that material on your mesh or sprite, then tween <code>progress</code> from 0 to 1. I start with noise size 6 and edge width 0.12, because that looked right to me on both a sphere and a sprite.</p>
+<p>In 3D, set <code>height_min</code> and <code>height_max</code> to your mesh's local bottom and top. In 2D the sprite's own texture is used.</p>
+
+<h2>Where it stops</h2>
+<p>I compiled eight outputs on Godot 4.4.1 and 4.8, every direction in both 3D and 2D, with no errors or warnings. That only proves they compile. I haven't judged each look inside Godot, and the preview is a WebGL copy, so colors can differ a little.</p>
+<p>It discards pixels, so only the edge glow is soft. Back faces show only with culling off. The preview texture is a made-up checker, and yours replaces it in Godot. The noise is computed per pixel, so I'd expect a small cost on weak phones.</p>
+<p>For a hit flash on the same sprite, see <a href="../hit-flash-godot-4.html">hit flash in Godot 4</a>.</p>
+
+<h2>What comes next, in the pack</h2>
+<p>This is the bare dissolve. The packs add the finished versions: <a href="https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-dissolve-shader-generator">Death, Dissolve and Petrify VFX</a> covers whole-character deaths, and <a href="https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-dissolve-shader-generator">Blood and Hit VFX</a> goes with it for impacts.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<script>
+(function(root){
+var NOISE =
+"float hash13(vec3 p) {\n\tp = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));\n\tp *= 17.0;\n\treturn fract(p.x * p.y * p.z * (p.x + p.y + p.z));\n}\n\n" +
+"float vnoise(vec3 p) {\n\tvec3 i = floor(p);\n\tvec3 f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n" +
+"\treturn mix(mix(mix(hash13(i), hash13(i + vec3(1.0, 0.0, 0.0)), f.x),\n\t\t\tmix(hash13(i + vec3(0.0, 1.0, 0.0)), hash13(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),\n" +
+"\t\t\tmix(mix(hash13(i + vec3(0.0, 0.0, 1.0)), hash13(i + vec3(1.0, 0.0, 1.0)), f.x),\n\t\t\tmix(hash13(i + vec3(0.0, 1.0, 1.0)), hash13(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);\n}\n\n" +
+"float fbm(vec3 p) {\n\tfloat a = 0.5;\n\tfloat s = 0.0;\n\tfor (int i = 0; i < 4; i++) {\n\t\ts += a * vnoise(p);\n\t\tp = p * 2.02 + vec3(7.1, 3.7, 5.3);\n\t\ta *= 0.5;\n\t}\n\treturn s / 0.9375;\n}\n";
+function f(x){var s=(+x).toFixed(3).replace(/0+$/,'');if(s.slice(-1)==='.')s+='0';return s}
+function tExpr(o,is3){
+ if(o.dir==='noise') return '0.0';
+ if(o.dir==='point') return is3?'clamp(distance(local_pos, origin) / radius, 0.0, 1.0)':'clamp(distance(UV, origin) / radius, 0.0, 1.0)';
+ if(!is3) return o.dir==='top'?'UV.y':'1.0 - UV.y';
+ var h='clamp((local_pos.y - height_min) / (height_max - height_min), 0.0, 1.0)';
+ return o.dir==='top'?'1.0 - '+h:h;
+}
+function core(o,is3){
+ return "\tfloat t = "+tExpr(o,is3)+";\n"+
+ "\tfloat n = smoothstep(0.2, 0.8, fbm("+(is3?'local_pos':'vec3(UV, 0.0)')+" * noise_scale));\n"+
+ "\tfloat v = mix(t, n, noise_strength);\n"+
+ "\tfloat s = progress * (1.0 + edge_width);\n"+
+ "\tif (v < s - edge_width) {\n\t\tdiscard;\n\t}\n"+
+ "\tfloat e = 1.0 - smoothstep(s - edge_width, s, v);\n";
+}
+function norm(o){
+ var d={mode:'spatial',dir:'top',color:[1,0.45,0.1],edgeWidth:0.12,noiseScale:6,noiseStrength:0.5,energy:3,cull:true,texture:false};
+ for(var k in o)d[k]=o[k];
+ if(d.mode==='canvas')d.texture=false;
+ if(d.dir==='noise')d.noiseStrength=1;
+ return d}
+function godot(o0){
+ var o=norm(o0),is3=o.mode==='spatial',L=[];
+ L.push('shader_type '+(is3?'spatial':'canvas_item')+';');
+ if(is3&&!o.cull)L.push('render_mode cull_disabled;');
+ L.push('');
+ L.push('uniform float progress : hint_range(0.0, 1.0) = 0.0;');
+ L.push('uniform float edge_width : hint_range(0.01, 0.5) = '+f(o.edgeWidth)+';');
+ L.push('uniform vec4 edge_color : source_color = vec4('+o.color.map(f).join(', ')+', 1.0);');
+ L.push('uniform float edge_energy : hint_range(0.0, 8.0) = '+f(o.energy)+';');
+ L.push('uniform float noise_scale : hint_range(0.5, 30.0) = '+f(o.noiseScale)+';');
+ if(o.dir!=='noise')L.push('uniform float noise_strength : hint_range(0.0, 1.0) = '+f(o.noiseStrength)+';');
+ else L.push('const float noise_strength = 1.0;');
+ if(o.dir==='top'||o.dir==='bottom'){ if(is3){L.push('uniform float height_min = -1.0;');L.push('uniform float height_max = 1.0;');} }
+ if(o.dir==='point'){ if(is3){L.push('uniform vec3 origin = vec3(0.0, 1.0, 0.0);');L.push('uniform float radius = 2.0;');} else {L.push('uniform vec2 origin = vec2(0.5, 0.5);');L.push('uniform float radius = 0.8;');} }
+ if(is3){ if(o.texture)L.push('uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;'); else L.push('uniform vec4 albedo : source_color = vec4(0.8, 0.8, 0.85, 1.0);'); L.push(''); L.push('varying vec3 local_pos;'); }
+ L.push('');
+ L.push(NOISE.replace(/\n$/,''));
+ L.push('');
+ if(is3){L.push('void vertex() {\n\tlocal_pos = VERTEX;\n}\n');}
+ L.push('void fragment() {');
+ var c=core(o,is3).replace(/\n$/,'');
+ if(is3&&o.dir==='noise'){}
+ L.push(c);
+ if(is3){
+  L.push('\tvec3 base = '+(o.texture?'texture(albedo_tex, UV).rgb':'albedo.rgb')+';');
+  L.push('\tALBEDO = mix(base, edge_color.rgb, e);');
+  L.push('\tEMISSION = edge_color.rgb * edge_energy * e;');
+ } else {
+  L.push('\tCOLOR.rgb = mix(COLOR.rgb, edge_color.rgb * edge_energy, e);');
+ }
+ L.push('}');
+ return L.join('\n')+'\n';
+}
+// GLSL ES 3.0 for preview. uniforms are set from JS each frame.
+function glsl(o0){
+ var o=norm(o0),is3=o.mode==='spatial';
+ var u='uniform float progress, edge_width, edge_energy, noise_scale, noise_strength, height_min, height_max, radius;\nuniform vec3 edge_color, albedo, origin3;\nuniform vec2 origin2;\nuniform sampler2D albedo_tex;\nuniform int use_tex;\n';
+ var c=core(o,is3).replace('distance(local_pos, origin)','distance(local_pos, origin3)').replace('distance(UV, origin)','distance(UV, origin2)');
+ var src='#version 300 es\nprecision highp float;\nin vec3 local_pos;\nin vec2 UV;\nin vec3 nrm;\nout vec4 outc;\n'+u+'\n'+NOISE+'\nvoid main() {\n'+c;
+ if(is3){
+  src+='\tvec3 base = use_tex == 1 ? texture(albedo_tex, UV).rgb : albedo;\n\tvec3 N = normalize(nrm);\n\tif (!gl_FrontFacing) { N = -N; }\n\tfloat lit = 0.3 + 0.7 * max(dot(N, normalize(vec3(0.5, 0.8, 0.6))), 0.0);\n\toutc = vec4(mix(base, edge_color, e) * lit + edge_color * edge_energy * e, 1.0);\n}\n';
+ } else {
+  src+='\tvec4 col = texture(albedo_tex, UV);\n\toutc = vec4(mix(col.rgb, edge_color * edge_energy, e), col.a);\n}\n';
+ }
+ return src;
+}
+var api={godot:godot,glsl:glsl,norm:norm};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.dissolveGen=api;
+})(typeof window!=='undefined'?window:this);
+
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cv=$("cv"),gl=cv.getContext("webgl2");
+function hex2rgb(h){return [parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255]}
+function opts(){return {mode:$("mode").value,dir:$("dir").value,color:hex2rgb($("col").value),edgeWidth:+$("ew").value,noiseScale:+$("ns").value,noiseStrength:+$("nst").value,energy:+$("en").value,cull:$("cull").checked,texture:$("tex").checked}}
+function sync(){
+ var o=opts(),is3=o.mode==="spatial";
+ $("cullrow").style.display=is3?"":"none";$("texrow").style.display=is3?"":"none";
+ $("nstrow").style.display=o.dir==="noise"?"none":"";
+ $("out").value=dissolveGen.godot(o);
+ build();
+}
+var prog=null,cur="",vao=null,sphere=null,quad=null,tex=null;
+function mk(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+var VS="#version 300 es\nin vec3 pos;in vec3 normal;in vec2 uv0;uniform mat4 mvp;uniform mat3 nmat;out vec3 local_pos;out vec2 UV;out vec3 nrm;\nvoid main(){local_pos=pos;UV=uv0;nrm=nmat*normal;gl_Position=mvp*vec4(pos,1.0);}\n";
+function build(){
+ if(!gl){$("status").textContent="WebGL2 isn't available here, so the preview is off. The code still works.";return}
+ var o=opts();var key=o.mode+o.dir+(o.texture?"t":"");
+ if(key===cur)return;cur=key;
+ try{
+  var p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,dissolveGen.glsl(o)));
+  gl.bindAttribLocation(p,0,"pos");gl.bindAttribLocation(p,1,"normal");gl.bindAttribLocation(p,2,"uv0");
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  prog=p;
+ }catch(e){$("status").textContent="Preview shader failed: "+e.message}
+}
+function mesh(pos,nor,uv,idx){
+ var v=gl.createVertexArray();gl.bindVertexArray(v);
+ [[pos,0,3],[nor,1,3],[uv,2,2]].forEach(function(a){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a[0]),gl.STATIC_DRAW);gl.enableVertexAttribArray(a[1]);gl.vertexAttribPointer(a[1],a[2],gl.FLOAT,false,0,0)});
+ var ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+ return {v:v,n:idx.length}}
+function makeSphere(){
+ var P=[],N=[],T=[],I=[],A=40,B=28;
+ for(var j=0;j<=B;j++){var th=Math.PI*j/B;for(var i=0;i<=A;i++){var ph=2*Math.PI*i/A;var x=Math.sin(th)*Math.cos(ph),y=Math.cos(th),z=Math.sin(th)*Math.sin(ph);P.push(x,y,z);N.push(x,y,z);T.push(i/A,j/B)}}
+ for(var j=0;j<B;j++)for(var i=0;i<A;i++){var a=j*(A+1)+i,b=a+A+1;I.push(a,b,a+1,b,b+1,a+1)}
+ return mesh(P,N,T,I)}
+function makeQuad(){return mesh([-1,-1,0,1,-1,0,1,1,0,-1,1,0],[0,0,1,0,0,1,0,0,1,0,0,1],[0,1,1,1,1,0,0,0],[0,1,2,0,2,3])}
+function makeTex(){
+ var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d");
+ for(var i=0;i<8;i++)for(var j=0;j<8;j++){x.fillStyle=(i+j)%2?"#6a7d9c":"#c7d1e4";x.fillRect(i*16,j*16,16,16)}
+ x.fillStyle="#2a3550";x.font="bold 34px sans-serif";x.fillText("TEX",36,74);
+ var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);return t}
+function mul(a,b){var r=new Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];r[i*4+j]=s}return r}
+function persp(f,a,n,fa){var t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]}
+function rotY(a){var c=Math.cos(a),s=Math.sin(a);return [c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]}
+function rotX(a){var c=Math.cos(a),s=Math.sin(a);return [1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]}
+function trans(x,y,z){return [1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]}
+var t0=performance.now(),playing=false;
+function frame(now){
+ requestAnimationFrame(frame);
+ if(!gl||!prog)return;
+ if(playing){var ph=((now-t0)/3500)%1.4;var p=ph<1.1?Math.min(ph/1.0,1):1;$("prog").value=p;}
+ var o=opts(),is3=o.mode==="spatial";
+ var w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0.09,0.1,0.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);
+ if(is3&&o.cull){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK)}else gl.disable(gl.CULL_FACE);
+ gl.useProgram(prog);
+ var ang=(now-t0)/2400,asp=cv.width/Math.max(cv.height,1);
+ var m=is3?mul(mul(persp(0.9,asp,0.1,20),trans(0,0,-3.4)),mul(rotX(0.25),rotY(ang))):mul(persp(0.9,asp,0.1,20),trans(0,0,-2.6));
+ var U=function(n){return gl.getUniformLocation(prog,n)};
+ gl.uniformMatrix4fv(U("mvp"),false,new Float32Array(m));
+ var rm=is3?mul(rotX(0.25),rotY(ang)):[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+ gl.uniformMatrix3fv(U("nmat"),false,new Float32Array([rm[0],rm[1],rm[2],rm[4],rm[5],rm[6],rm[8],rm[9],rm[10]]));
+ gl.uniform1f(U("progress"),+$("prog").value);gl.uniform1f(U("edge_width"),o.edgeWidth);gl.uniform1f(U("edge_energy"),o.energy);
+ gl.uniform1f(U("noise_scale"),o.noiseScale);gl.uniform1f(U("noise_strength"),o.dir==="noise"?1:o.noiseStrength);
+ gl.uniform1f(U("height_min"),-1);gl.uniform1f(U("height_max"),1);gl.uniform1f(U("radius"),is3?2:0.8);
+ gl.uniform3fv(U("edge_color"),o.color);gl.uniform3f(U("albedo"),0.8,0.8,0.85);gl.uniform3f(U("origin3"),0,1,0);gl.uniform2f(U("origin2"),0.5,0.5);
+ gl.uniform1i(U("use_tex"),o.texture?1:0);gl.uniform1i(U("albedo_tex"),0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+ var g=is3?sphere:quad;gl.bindVertexArray(g.v);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0);
+ $("pv").textContent=(+$("prog").value).toFixed(2);
+}
+if(gl){sphere=makeSphere();quad=makeQuad();tex=makeTex()}
+["mode","dir","col","ew","ns","nst","en","cull","tex"].forEach(function(i){$(i).addEventListener("input",sync);$(i).addEventListener("change",sync)});
+$("play").onclick=function(){playing=!playing;t0=performance.now();$("play").textContent=playing?"Stop":"Play"};
+$("copy").onclick=function(){var o=$("out");o.select();try{navigator.clipboard.writeText(o.value)}catch(e){document.execCommand("copy")}$("status").textContent="Copied"};
+$("dl").onclick=function(){var b=new Blob([$("out").value],{type:"text/plain"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="dissolve.gdshader";document.body.appendChild(a);a.click();a.remove()};
+sync();requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

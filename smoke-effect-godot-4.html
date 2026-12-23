@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)</title>
+<meta name="description" content="A smoke effect for Godot 4 with the full shader and script: a rising column, smoke after an explosion, soft particles that fade against geometry, and lighting. Tested on 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/smoke-effect-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)">
+<meta property="og:description" content="A smoke effect for Godot 4 with the full shader and script: a rising column, smoke after an explosion, soft particles that fade against geometry, and lighting. Tested on 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/smoke-effect-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_smoke_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)",
+ "description": "A smoke effect for Godot 4 with the full shader and script: a rising column, smoke after an explosion, soft particles that fade against geometry, and lighting. Tested on 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/smoke-effect-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_smoke_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "PYROLUX Fire & Explosion VFX for Godot 4",
+  "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that smoke in Godot 4 works well as a few dozen big, soft, camera-facing quads. Each quad gets a noise-eaten edge, a fake round normal so lights shade it, and a fade where it touches solid geometry. A <code>GPUParticles3D</code> spawns them, and they grow and thin out as they rise. The shader and the script are below in full, so you can paste them into a project and see the same thing I did.</p>
+
+<figure>
+<img src="img/diy_smoke_godot4.gif" alt="A column of grey smoke rising from a floor in a Godot 4 scene, lit from the side by an orange light" width="560" height="315" loading="lazy">
+<figcaption>A column of smoke in my test scene, captured on Godot 4.8 with the Forward+ renderer. The GIF is 560 px wide to stay under 1 MB.</figcaption>
+</figure>
+
+<h2>The shader</h2>
+<p>Each puff is a quad. The vertex function turns it to face the camera and makes it grow with its age, which comes from <code>INSTANCE_CUSTOM.y</code>. The fragment function builds the shape from the distance to the centre plus some value noise, so the edge looks eaten instead of round. It also sets <code>NORMAL</code> as if the quad were a sphere, which is what lets an <code>OmniLight3D</code> shade the side of the cloud that faces it. Last, it reads the depth texture and fades the alpha near anything solid.</p>
+<p>I used a hash without <code>sin()</code>. The common <code>sin(dot(...)) * 43758</code> version gave me blocky square edges on my GPU in Forward+, and this one didn't.</p>
+<p><code>smoke.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_disabled;
+// One puff of smoke. A camera-facing quad with a noise-eaten edge, a fake round normal so real lights shade it,
+// and a fade where it touches solid geometry (soft particles).
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform vec3 tint : source_color = vec3(0.42, 0.40, 0.38);
+uniform float soft_distance = 0.7;   // metres over which a puff fades out against geometry. 0 = hard edge
+uniform float density = 0.8;
+varying float v_life;
+varying float v_seed;
+
+float hash(vec2 p) {   // no sin(): sin of a big number is blocky on some GPUs
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+void vertex() {
+	v_life = INSTANCE_CUSTOM.y;
+	v_seed = fract(float(INSTANCE_ID) * 0.618034);
+	VERTEX.xy *= length(MODEL_MATRIX[0].xyz) * (0.5 + v_life * 1.3);   // keeps growing as it rises
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+
+void fragment() {
+	vec2 uv = UV - 0.5;
+	float d = length(uv) * 2.0;
+	vec2 q = uv * 2.6 + v_seed * 31.0 + vec2(0.0, -v_life * 0.6);
+	float n = noise(q) * 0.6 + noise(q * 2.3) * 0.4;
+	float body = (1.0 - d) + (n - 0.5) * 0.9 - v_life * 0.6;
+	float a = smoothstep(0.0, 0.4, body) * density * smoothstep(0.0, 0.1, v_life);
+	// fake sphere normal, in view space, so an OmniLight lights the side that faces it
+	vec2 s = uv * 2.0;
+	NORMAL = normalize(vec3(s.x, -s.y, sqrt(max(0.05, 1.0 - dot(s, s)))));
+	ALBEDO = tint * (0.75 + 0.5 * n);
+	// soft particle
+	float depth = texture(depth_tex, SCREEN_UV).r;
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ndc.z = depth * 2.0 - 1.0;
+#endif
+	vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	view.xyz /= view.w;
+	float gap = (-view.z) - (-VERTEX.z);
+	if (soft_distance &gt; 0.0) a *= clamp(gap / soft_distance, 0.0, 1.0);
+	ALPHA = a;
+}</code></pre>
+
+<h2>The particle script</h2>
+<p>Attach this to a <code>GPUParticles3D</code> in any 3D scene that has a floor or some walls. Set <code>mode</code> to <code>column</code> for steady smoke or <code>burst</code> for the cloud that follows an explosion. I haven't used any other settings, so what you see in the GIF is exactly this.</p>
+<p><code>smoke.gd</code></p>
+<pre><code>extends GPUParticles3D
+# A column of smoke. mode &quot;column&quot; rises steadily; mode &quot;burst&quot; is the smoke that follows an explosion.
+@export_enum(&quot;column&quot;, &quot;burst&quot;) var mode := &quot;column&quot;
+@export var soft_distance := 0.7
+
+func _ready() -&gt; void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load(&quot;res://smoke.gdshader&quot;)
+	mat.set_shader_parameter(&quot;soft_distance&quot;, soft_distance)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	quad.material = mat
+	draw_pass_1 = quad
+	draw_order = DRAW_ORDER_VIEW_DEPTH            # far puffs first, so the alpha stacks the right way
+	visibility_aabb = AABB(Vector3(-6, -1, -6), Vector3(12, 14, 12))
+	var pm := ParticleProcessMaterial.new()
+	pm.gravity = Vector3(0.35, 0.25, 0.0)         # a light wind, and the smoke still wants to go up
+	pm.scale_min = 2.2
+	pm.scale_max = 3.2
+	pm.angle_min = 0.0
+	pm.angle_max = 360.0
+	if mode == &quot;column&quot;:
+		amount = 48
+		lifetime = 6.0
+		pm.direction = Vector3.UP
+		pm.spread = 10.0
+		pm.initial_velocity_min = 1.2
+		pm.initial_velocity_max = 1.8
+	else:
+		amount = 36
+		lifetime = 5.0
+		one_shot = true
+		explosiveness = 0.85
+		pm.direction = Vector3.UP
+		pm.spread = 70.0
+		pm.initial_velocity_min = 3.0
+		pm.initial_velocity_max = 7.0
+		pm.damping_min = 2.0                      # it throws out fast and then hangs
+		pm.damping_max = 3.0
+	process_material = pm
+	emitting = true</code></pre>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Draw order</td><td><code>DRAW_ORDER_VIEW_DEPTH</code></td><td>Far puffs are drawn first so the alpha stacks the right way. With the default order, I could see new puffs pop in front of old ones.</td></tr>
+<tr><td>Blend</td><td><code>blend_mix</code> with <code>depth_draw_never</code></td><td>The puffs blend over what is behind them and never write depth, so they do not cut holes in each other.</td></tr>
+<tr><td>Shape</td><td><code>(1.0 - d) + (n - 0.5) * 0.9 - life * 0.6</code></td><td>A soft disc, eaten by noise, that shrinks as the puff ages. The 0.9 is how ragged the edge gets.</td></tr>
+<tr><td>Fake normal</td><td>A hemisphere from <code>uv * 2.0</code></td><td>A flat quad lit with its real normal looks flat. This one gets a bright side and a dark side.</td></tr>
+<tr><td>Soft distance</td><td><code>soft_distance</code> 0.7</td><td>The puff fades out over the last 0.7 metres before it touches geometry. Set it to 0 and you get a hard line.</td></tr>
+<tr><td>Column</td><td>48 particles, 6 s lifetime, speed 1.2 to 1.8</td><td>Slow and steady. The wind is <code>gravity = (0.35, 0.25, 0)</code>, which also pulls the smoke up.</td></tr>
+<tr><td>Burst</td><td>36 particles, 5 s, one shot, speed 3 to 7, damping 2 to 3</td><td>Thrown out fast and then hanging in the air, which is how I remember smoke behaving after a blast.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Soft particles, with and without</h2>
+<p>Soft particles read the depth texture, which Godot 4 supports with <code>hint_depth_texture</code>. In Compatibility the depth is in a different range, so the shader has a small <code>#if CURRENT_RENDERER == RENDERER_COMPATIBILITY</code> block that remaps it. Without it, the fade is wrong there.</p>
+<figure>
+<img src="img/diy_smoke_soft_compare.png" alt="Two views of smoke passing a box, the left with hard contact edges and the right with soft fading edges" width="1930" height="540" loading="lazy">
+<figcaption>The same frame of a smoke column passing a box. On the left <code>soft_distance</code> is 0 and on the right it is 0.7. Godot 4.8, Forward+.</figcaption>
+</figure>
+<p>The difference is subtle. The right side is a little smoother where the cloud meets the box, and the left shows a faint line there. I'd turn it on for smoke that drifts against walls and leave it at 0 for smoke high in the open air, where I couldn't see a difference.</p>
+
+<h2>Variations</h2>
+<p>A campfire should work with column mode, a smaller <code>scale_min</code> and <code>scale_max</code>, and a warmer light underneath. Lowering <code>tint</code> gives a darker plume, and thicker smoke needs a higher <code>density</code> and more particles. I have not rendered those exact variations, so they are starting points and not tested values.</p>
+
+<h2>Where this stops being enough</h2>
+<p>This is a stack of flat quads, so it isn't volumetric smoke. Walking the camera into the cloud shows the cards, and a big puff clipping a wall can still look flat even with the soft fade. Overlapping alpha is the usual cost: dozens of large quads on top of each other fill a lot of pixels, and I didn't measure the frame cost on this page. There is also no wind field and no collision, so the smoke ignores anything it passes through other than the depth fade.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log, and the soft particle depth code compiled on both versions.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell a pack with ready-made fire, blasts and smoke, <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=smoke">PYROLUX Fire &amp; Explosion VFX for Godot 4</a>. It has 49 presets, and each one is a scene you drop into your project.</p>
+<figure>
+<img src="img/pyrolux_burning_objects.gif" alt="Burning objects with fire and smoke in a Godot 4 scene" loading="lazy">
+<figcaption>Burning objects from the PYROLUX pack.</figcaption>
+</figure>
+<p>The free versions of the packs, including fire effects, are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/fire">GitHub</a> under MIT.</p>
+<!-- gs-links -->
+<p>If you only want a single shader to start from, I posted these on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/blood-splatter-decal-shader/">Blood Splatter Decal Shader</a> and <a href="https://godotshaders.com/shader/energy-shield-with-hit-ripple/">Energy Shield Shader with Hit Ripple</a>. The full list is on the <a href="./#shaders">main page</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

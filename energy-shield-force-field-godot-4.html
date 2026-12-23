@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make an energy shield (force field) in Godot 4</title>
+<meta name="description" content="An energy shield in Godot 4: fresnel rim glow, a ripple that spreads from each hit point, and a bright line where it cuts the ground. Full shader and script. Tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/energy-shield-force-field-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make an energy shield (force field) in Godot 4">
+<meta property="og:description" content="An energy shield in Godot 4: fresnel rim glow, a ripple that spreads from each hit point, and a bright line where it cuts the ground. Full shader and script. Tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/energy-shield-force-field-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_energy_shield_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make an energy shield (force field) in Godot 4",
+ "description": "An energy shield in Godot 4: fresnel rim glow, a ripple that spreads from each hit point, and a bright line where it cuts the ground. Full shader and script. Tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/energy-shield-force-field-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_energy_shield_godot4.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "EDGEFLUX Melee & Combat VFX for Godot 4",
+  "url": "https://gennai.itch.io/edgeflux-melee-combat-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make an energy shield (force field) in Godot 4</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that an energy shield is a sphere with an unshaded additive shader that does three jobs. It glows brighter toward the edge (fresnel), it lights a thin line where it cuts through the ground or a wall (a depth comparison), and it draws a ring that spreads from each hit point (an angle measured on the sphere). Below are the shader and the script to paste into an empty project, the numbers I settled on, and where it stops working well.</p>
+
+<figure>
+<img src="img/diy_energy_shield_godot4.gif" alt="A blue energy shield sphere in Godot 4 around a capsule, with bright ripples spreading from where orange bolts hit and a glowing line where it meets the floor and a pillar" width="640" height="360">
+<figcaption>Each bolt starts a ripple where it hits, and this capture is Godot 4.8 on Forward+ with glow on.</figcaption>
+</figure>
+
+<h2>The shader and the script</h2>
+<p>Put <code>shield.gd</code> on an empty <code>MeshInstance3D</code> at the centre of whatever you want to protect, and keep <code>shield.gdshader</code> next to it. The script builds the sphere and the material itself. When something strikes, call <code>hit(global_position_of_the_strike)</code> on the node. In my test scene a small glowing ball flies in and calls it the moment it gets within the shield's radius. I haven't used a physics body for the hit test because the distance check was enough and it kept the project short.</p>
+<p><code>shield.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform vec3 shield_color : source_color = vec3(0.15, 0.55, 1.0);
+uniform float rim_power = 3.0;
+uniform float base_alpha = 0.04;       // faint fill so the shield never fully disappears
+uniform float line_width = 0.12;       // metres, where the shield cuts another surface
+uniform float ripple_speed = 1.6;      // radians per second
+uniform float ripple_life = 1.2;       // seconds
+uniform vec4 hits[4];                  // xyz = hit direction in the shield's local space, w = age in seconds (99 = unused)
+
+varying vec3 local_pos;
+
+void vertex() {
+	local_pos = VERTEX;
+}
+
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float facing = abs(dot(n, normalize(VIEW)));
+	float rim = pow(1.0 - facing, rim_power);
+
+	// where the shield cuts the ground or a wall: compare scene depth with the depth of this fragment
+	float d = texture(depth_tex, SCREEN_UV).x;
+	if (OUTPUT_IS_SRGB) {
+		d = d * 2.0 - 1.0;                   // Compatibility (OpenGL) stores depth as 0..1 and needs remapping; Forward+ and Mobile do not
+	}
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, d);
+	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	scene_view.xyz /= scene_view.w;
+	float gap = VERTEX.z - scene_view.z;     // how far in front of the scene surface this fragment is, in metres
+	float line = 1.0 - smoothstep(0.0, line_width, gap);
+
+	// ripples: a ring that spreads out from each hit, measured as an angle across the sphere
+	vec3 dir = normalize(local_pos);
+	float ripple = 0.0;
+	for (int i = 0; i &lt; 4; i++) {
+		float age = hits[i].w;
+		if (age &lt; ripple_life) {
+			float ang = acos(clamp(dot(dir, hits[i].xyz), -1.0, 1.0));
+			float t = age / ripple_life;
+			float ring = exp(-pow((ang - age * ripple_speed) / 0.12, 2.0));
+			float spot = exp(-ang * ang / 0.05) * (1.0 - smoothstep(0.0, 0.25, age));
+			ripple += (ring * 1.6 + spot * 3.0) * (1.0 - t);
+		}
+	}
+
+	float glow = base_alpha + rim * 0.9 + line * 1.4 + ripple;
+	ALBEDO = mix(shield_color, vec3(1.0), clamp(ripple * 0.35 + line * 0.5, 0.0, 1.0)) * glow * 1.6;
+	ALPHA = 1.0;
+}</code></pre>
+<p><code>shield.gd</code></p>
+<pre><code>extends MeshInstance3D
+# Put this on an empty MeshInstance3D at the centre of what you protect. Call hit(world_position) when something strikes.
+const RADIUS := 1.5
+const MAX_HITS := 4
+
+var _mat := ShaderMaterial.new()
+var _dirs: Array[Vector3] = []
+var _ages: Array[float] = []
+var _next := 0
+
+func _ready() -&gt; void:
+	var s := SphereMesh.new()
+	s.radius = RADIUS
+	s.height = RADIUS * 2.0
+	s.radial_segments = 64
+	s.rings = 32
+	mesh = s
+	_mat.shader = load(&quot;res://shield.gdshader&quot;)
+	material_override = _mat
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in MAX_HITS:
+		_dirs.append(Vector3.UP)
+		_ages.append(99.0)               # 99 = this slot is free
+	_push()
+
+func hit(world_pos: Vector3) -&gt; void:
+	_dirs[_next] = to_local(world_pos).normalized()
+	_ages[_next] = 0.0
+	_next = (_next + 1) % MAX_HITS       # the oldest ripple gets replaced when all four are busy
+	_push()
+
+func _process(delta: float) -&gt; void:
+	for i in MAX_HITS:
+		_ages[i] += delta
+	_push()
+
+func _push() -&gt; void:
+	var a := PackedVector4Array()
+	for i in MAX_HITS:
+		a.append(Vector4(_dirs[i].x, _dirs[i].y, _dirs[i].z, _ages[i]))
+	_mat.set_shader_parameter(&quot;hits&quot;, a)</code></pre>
+<p>For the glow, add a <code>WorldEnvironment</code> with glow on. I used <code>glow_intensity</code> 0.8 and <code>glow_hdr_threshold</code> 0.9. The shader writes values above 1.0 at the rim, the ripples and the intersection line, so only those bits bloom. Without glow the shield still reads as a blue bubble with bright edges, just flatter.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Rim</td><td><code>pow(1.0 - abs(dot(NORMAL, VIEW)), 3.0)</code></td><td>The sphere faces you in the middle and turns edge-on at the outline, so this one dot product gives a clear centre and a bright edge, and a lower power makes the glow thicker.</td></tr>
+<tr><td>Intersection line</td><td>Scene depth from <code>hint_depth_texture</code>, turned into a view-space position, then <code>VERTEX.z</code> minus that Z</td><td>Where the sphere passes through the floor or the pillar, the gap between the two surfaces goes to zero. <code>smoothstep</code> over 0.12 m turns that into a thin bright line.</td></tr>
+<tr><td>Depth on Compatibility</td><td><code>if (OUTPUT_IS_SRGB)</code> remap depth with <code>d * 2.0 - 1.0</code></td><td>Forward+ and Mobile hand you the depth value ready to use. The Compatibility renderer stores it from 0 to 1, so without the remap the line lands in the wrong place or fills the whole sphere.</td></tr>
+<tr><td>Ripple</td><td><code>acos(dot(dir, hit))</code> against <code>age * 1.6</code></td><td>The angle from the hit point grows as a ring across the surface. A gaussian around that angle makes the ring, and a second fading spot makes the flash at the point of impact.</td></tr>
+<tr><td>Four hits</td><td>A <code>vec4 hits[4]</code> uniform, xyz is the direction and w is the age</td><td>The script sets the whole array each frame as a <code>PackedVector4Array</code>. A free slot has an age of 99. A fifth hit replaces the oldest ripple.</td></tr>
+<tr><td>Hit direction</td><td><code>to_local(world_pos).normalized()</code></td><td>The ripple lives in the shield's local space, so it stays on the same spot of the surface if you move or rotate the shield afterwards.</td></tr>
+</tbody>
+</table></div>
+<p>I first used the shader's <code>TIME</code> and every ripple started in the wrong place, so I switched. Ages are passed in from the script instead of using the shader's <code>TIME</code>, because every ripple needs its own clock that starts at zero when the hit happens. I didn't time any of this, so I won't quote a frame cost. It's one sphere mesh with a loop of four in the fragment shader, and it runs without errors or warnings on every renderer listed at the top.</p>
+
+<h2>Variations</h2>
+<p>Red or green is the <code>shield_color</code> uniform. A flat hexagon pattern is a texture sampled with the same <code>dir</code> and multiplied into the glow; I'd keep it faint so the ripple still reads on top. For a shield that flashes only when hit, set <code>base_alpha</code> and the rim strength to zero and let the ripples and the intersection line do all the work. For a dome on the ground, use a <code>SphereMesh</code> with <code>is_hemisphere</code> on. The script's <code>RADIUS</code> and the angle width <code>0.12</code> are the two numbers I'd change first for a bigger or smaller shield.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The ripple code only works on a sphere, because on a box or an irregular mesh the angle from a hit point doesn't follow the surface. For those you'd measure distance in world space between the surface point and the hit point instead of an angle.</p>
+<p>The intersection line needs the depth texture, so it only sees things the engine has already drawn opaquely. Another transparent object behind the shield won't light it.</p>
+<p>There's no break effect either. When a shield runs out you need a shatter, a dissolve or a flash of its own, and none of that is in this shader.</p>
+<p>The loop uses a fixed four slots. If you expect dozens of hits per second, such as a minigun, the oldest ripples disappear early, and I'd raise the array size or batch the hits.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log. I also took screenshots on 4.4.1 in Mobile and Compatibility and saw the same rim, ripple and floor line as in Forward+, which is where the depth remap earns its place.</p>
+
+<h2>Or drop in a preset</h2>
+<p>I sell a pack that includes this kind of effect, <a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=shield">EDGEFLUX Melee &amp; Combat VFX for Godot 4</a>. It has 33 presets for melee and combat effects, and the energy shields come in four shapes.</p>
+<figure>
+<img src="img/edgeflux_slash_combo.gif" alt="EDGEFLUX for Godot 4: a slash combo with weapon trails and hit effects" loading="lazy">
+<figcaption>A slash combo from the pack.</figcaption>
+</figure>
+<p>A free sword trail and slash Lite from this pack is on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/sword">GitHub</a> under MIT. It does not include the shield.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

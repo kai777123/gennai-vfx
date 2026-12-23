@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a snow effect in Godot 4 (falling snow and snow on surfaces)</title>
+<meta name="description" content="Falling snow with GPUParticles3D that follows the camera, plus a shader that settles snow on upward faces. Full code, tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/snow-effect-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a snow effect in Godot 4 (falling snow and snow on surfaces)">
+<meta property="og:description" content="Falling snow with GPUParticles3D that follows the camera, plus a shader that settles snow on upward faces. Full code, tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/snow-effect-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_snow_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a snow effect in Godot 4 (falling snow and snow on surfaces)",
+ "description": "Falling snow with GPUParticles3D that follows the camera, plus a shader that settles snow on upward faces. Full code, tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/snow-effect-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_snow_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "Weather VFX for Godot 4",
+  "url": "https://gennai.itch.io/weather-vfx-godot-4",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a snow effect in Godot 4 (falling snow and snow on surfaces)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that I made snow in Godot 4 from two pieces. A <code>GPUParticles3D</code> drops flakes from a box that follows the camera, and a small shader paints snow on every surface that faces up. One global uniform controls how much has settled. Both files are below in full.</p>
+
+<figure>
+<img src="img/diy_snow_godot4.gif" alt="Snow falling in a dark Godot 4 scene while white patches spread over the ground and the tops of boxes" width="480" height="270" loading="lazy">
+<figcaption>Flakes falling and snow settling over five seconds. Captured on Godot 4.8 with the Forward+ renderer at 480 px.</figcaption>
+</figure>
+
+<h2>The falling snow</h2>
+<p>Add a <code>GPUParticles3D</code> to your scene, attach this script and set <code>target</code> to your camera. Keep the node outside the camera, so the flakes don't turn when you look around. They live in world space and the emitter just moves above you.</p>
+<p><code>snow.gd</code></p>
+<pre><code>extends GPUParticles3D
+# Snow that follows a camera. Add it anywhere in the scene (not under the camera) and set `target`.
+@export var target: Node3D
+@export var wind := Vector3(0.6, 0.0, 0.0)      # sideways push in m/s^2, applied to every flake
+@export var gust := 0.5                         # how much the wind swells and drops
+@export var fall_speed := 1.6
+@export var box := Vector3(26.0, 12.0, 26.0)    # the slab of air that holds flakes
+var _pm := ParticleProcessMaterial.new()
+
+func _ready() -&gt; void:
+	amount = 4000
+	lifetime = 9.0
+	preprocess = 9.0                            # the box is already full on the first frame
+	local_coords = false                        # flakes stay in the world when the node moves
+	visibility_aabb = AABB(Vector3(-box.x * 0.5, -box.y, -box.z * 0.5), box)
+	_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	_pm.emission_box_extents = Vector3(box.x * 0.5, 0.2, box.z * 0.5)
+	_pm.direction = Vector3.DOWN
+	_pm.spread = 6.0
+	_pm.initial_velocity_min = fall_speed * 0.6
+	_pm.initial_velocity_max = fall_speed * 1.4
+	_pm.gravity = Vector3.ZERO
+	_pm.turbulence_enabled = true               # the slow side-to-side wobble
+	_pm.turbulence_noise_strength = 0.6
+	_pm.turbulence_noise_scale = 3.0
+	_pm.scale_min = 0.4
+	_pm.scale_max = 1.4
+	process_material = _pm
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 32
+	tex.height = 32
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = tex
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.1, 0.1)
+	quad.material = mat
+	draw_pass_1 = quad
+
+func _process(_d: float) -&gt; void:
+	if target:
+		global_position = target.global_position + Vector3(0.0, box.y * 0.5, 0.0)
+	var t := Time.get_ticks_msec() * 0.001
+	_pm.gravity = wind * (1.0 + gust * sin(t * 0.7))   # gusts: a sideways acceleration that swells and fades</code></pre>
+
+<h2>The snow that settles</h2>
+<p>Give this shader to the ground, rocks and roofs. It compares each pixel's world normal with a threshold, and a bit of noise breaks up the line.</p>
+<p><code>snow_cover.gdshader</code></p>
+<pre><code>shader_type spatial;
+// Snow settles on whatever faces up. Put this on rocks, roofs, the ground. 'snow_coverage' is a global uniform (0..1).
+global uniform float snow_coverage;
+uniform vec4 base_color : source_color = vec4(0.30, 0.27, 0.24, 1.0);
+uniform vec4 snow_color : source_color = vec4(0.72, 0.77, 0.86, 1.0);
+uniform float edge_softness = 0.12;   // how soft the edge of the snow is
+uniform float noise_scale = 2.5;      // bigger = smaller patches
+varying vec3 w_normal;
+varying vec3 w_pos;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float vnoise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x),
+	               mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+	           mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+	               mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+void vertex() {
+	w_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float up = w_normal.y + (vnoise(w_pos * noise_scale) - 0.5) * 0.5;   // noisy edge so it is not a straight line
+	float threshold = mix(1.05, -0.3, snow_coverage);                  // 0 = nothing, 1 = even walls
+	float snow = smoothstep(threshold, threshold + edge_softness, up);
+	ALBEDO = mix(base_color.rgb, snow_color.rgb, snow);
+	ROUGHNESS = mix(0.9, 0.7, snow);
+}</code></pre>
+<p><code>snow_coverage</code> is a global uniform, so declare it once in <strong>Project Settings &gt; Shader Globals</strong> as a float with value 0. Then drive it from any script:</p>
+<pre><code>RenderingServer.global_shader_parameter_set("snow_coverage", clampf(time / 5.0, 0.0, 1.0))</code></pre>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Flake count</td><td><code>amount = 4000</code>, <code>lifetime = 9</code></td><td>Enough to fill a 26 by 12 by 26 metre slab of air. Lower it if the scene already has heavy effects.</td></tr>
+<tr><td>World space</td><td><code>local_coords = false</code></td><td>Flakes already in the air stay where they are when the camera moves.</td></tr>
+<tr><td>Full from frame one</td><td><code>preprocess = 9.0</code></td><td>Without it the sky starts empty and fills from the top.</td></tr>
+<tr><td>Gusts</td><td><code>gravity = wind * (1 + gust * sin(t * 0.7))</code></td><td>A sideways acceleration that swells and fades. It moves every flake together.</td></tr>
+<tr><td>Wobble</td><td>Turbulence, strength 0.6</td><td>Each flake drifts a little on its own path.</td></tr>
+<tr><td>Settle threshold</td><td><code>mix(1.05, -0.3, coverage)</code></td><td>At 0 nothing sticks. At 1 even walls go white.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Variations</h2>
+<p>For a blizzard, raise <code>wind.x</code> and <code>gust</code> and add more particles. For slow, fat flakes, lower <code>fall_speed</code> and raise <code>scale_max</code>. Those are starting points and I didn't render them.</p>
+
+<h2>Where this stops being enough</h2>
+<p>Flakes pass through roofs and overhangs, so snow falls indoors unless you turn the node off or cull it by area. The cover shader only looks at the normal, so a surface under a bridge gets snow too. It also repaints the whole material, so for textured rocks you'd mix it into your own shader. I didn't measure the frame cost.</p>
+
+<h2>Verification</h2>
+<p>I ran the project on 4.4.1 and 4.8 with all three renderers, six runs, and got no errors or warnings. The still frames looked about the same on each.</p>
+<h2>Or drop in a preset</h2>
+<p>For rain, snow and wind that are already built, I sell <a href="https://gennai.itch.io/weather-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=snow">Weather VFX for Godot 4</a> with 32 presets. All my packs run on Forward+, Mobile and Compatibility.</p>
+<figure>
+<img src="img/nimblux_weather_controller.gif" alt="A weather controller switching weather in a Godot 4 scene" loading="lazy">
+<figcaption>From the Weather VFX pack.</figcaption>
+</figure>
+<p>The free versions of my packs, including some of these effects, are in the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/weather">weather folder on GitHub</a> under MIT.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

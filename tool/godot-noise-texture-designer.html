@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 noise texture designer: FastNoiseLite and NoiseTexture2D .tres</title>
+<meta name="description" content="Free browser tool. Choose a FastNoiseLite type, frequency, fractal and seamless tiling, preview it in the browser, and download a NoiseTexture2D .tres for Godot 4. The preview is close to Godot's, not identical.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/godot-noise-texture-designer.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Godot 4 noise texture designer: FastNoiseLite and NoiseTexture2D .tres">
+<meta property="og:description" content="Free browser tool. Choose a FastNoiseLite type, frequency, fractal and seamless tiling, preview it in the browser, and download a NoiseTexture2D .tres for Godot 4. The preview is close to Godot's, not identical.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/godot-noise-texture-designer.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Godot 4 noise texture designer",
+ "description": "Free browser tool. Choose a FastNoiseLite type, frequency, fractal and seamless tiling, preview it in the browser, and download a NoiseTexture2D .tres for Godot 4. The preview is close to Godot's, not identical.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/godot-noise-texture-designer.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "mentions": {"@type": "CreativeWork", "name": "Ground & Rock VFX for Godot 4", "url": "https://gennai.itch.io/ground-rock-vfx-godot-4", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> &rsaquo; Tools</p>
+<h1>Godot 4 noise texture designer</h1>
+<p class="meta">Last updated 2026-12-22. The saved files were loaded in Godot 4.4.1 and 4.8.</p>
+<p>Choose a FastNoiseLite type, frequency and fractal settings, check the result in a live preview, and download a <code>NoiseTexture2D</code> .tres you can drop into a shader or a material. I built it to stop guessing which frequency gives me rock and which gives me clouds. It all runs in this page.</p>
+
+<div class="t" style="padding:14px" id="tool">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<div style="flex:0 1 420px;min-width:260px">
+<canvas id="view" width="512" height="512" style="width:100%;height:auto;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Noise preview"></canvas>
+<p style="font:12px var(--mono);margin:6px 0 0" id="stat"></p>
+</div>
+<div style="flex:1;min-width:250px">
+<label>Preset <select id="preset"></select></label><br>
+<label>Noise type <select id="noise_type">
+<option value="1">Simplex smooth</option><option value="0">Simplex</option><option value="3">Perlin</option><option value="2">Cellular</option><option value="5">Value</option><option value="4">Value cubic</option></select></label><br>
+<label>Fractal <select id="fractal_type"><option value="0">None</option><option value="1">FBM</option><option value="2">Ridged</option><option value="3">Ping pong</option></select></label>
+<div id="controls"></div>
+<div id="cellbox">
+<label>Cell distance <select id="cell_dist"><option value="0">Euclidean</option><option value="1">Euclidean squared</option><option value="2">Manhattan</option><option value="3">Hybrid</option></select></label><br>
+<label>Cell return <select id="cell_ret"><option value="0">Cell value</option><option value="1">Distance</option><option value="2">Distance 2</option><option value="3">Distance 2 add</option><option value="4">Distance 2 sub</option><option value="5">Distance 2 mul</option><option value="6">Distance 2 div</option></select></label>
+</div>
+<p style="margin:8px 0 2px"><label>Texture size <select id="size"><option>128</option><option>256</option><option selected>512</option><option>1024</option></select></label></p>
+<p style="margin:2px 0"><label><input type="checkbox" id="seamless"> Seamless</label> <label><input type="checkbox" id="invert"> Invert</label> <label><input type="checkbox" id="normalize" checked> Normalize</label></p>
+<p style="margin:2px 0"><label><input type="checkbox" id="normalmap"> As normal map</label> <label><input type="checkbox" id="tile"> Show 2x2 tiles</label></p>
+</div>
+</div>
+</div>
+
+<h2>Output</h2>
+<p><code>my_noise.tres</code>:</p>
+<pre><code id="out-tres"></code></pre>
+<p><button id="copy-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy .tres</button> <button id="dl-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Download my_noise.tres</button></p>
+<p>Here's the same texture as GDScript, for building it in code:</p>
+<pre><code id="out-gd"></code></pre>
+<p><button id="copy-gd" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy GDScript</button></p>
+
+<h2>How to use it</h2>
+<ol>
+<li>First I pick a preset (clouds, rock, marble, cells, ridges or grain) and adjust the sliders until the preview looks right.</li>
+<li>Where the texture has to repeat, tick the repeat box and the 2x2 view, then look for lines where the tiles meet.</li>
+<li>Last, I download the .tres, or copy the GDScript when I want the texture made at runtime.</li>
+</ol>
+
+<h2>Using it in Godot 4</h2>
+<p>Save the file as <code>res://my_noise.tres</code>. A <code>ShaderMaterial</code> takes it in a <code>sampler2D</code> uniform in the inspector. For a <code>StandardMaterial3D</code>, drag it into Albedo, Roughness or Height, or into the Normal Map slot after turning on <strong>As normal map</strong> here. A <code>Sprite2D</code> or <code>TextureRect</code> accepts it in the Texture field.</p>
+<p>A NoiseTexture2D builds itself the first time it's used, so the first frame can show it empty. Await its <code>changed</code> signal before you read pixels from it in a script.</p>
+
+<h2>What it can't do</h2>
+<ul>
+<li>This preview is my own JavaScript version of the noise, so the pattern is close to Godot's but never pixel-identical. Frequency, type and fractal behave the same way, and the exact blobs differ, so judge the character and the scale only. Check the real texture in the editor before you ship.</li>
+<li>My repeat blend and normal map only approximate what Godot does, so small differences can show up along the seams.</li>
+<li>Domain warp, color ramp, 3D space and mipmap options are left out. You can still set them in the inspector after loading the .tres.</li>
+</ul>
+
+<h2>Want ready-made ground, rock or weather textures</h2>
+<p>Finished surfaces save the tuning, and I sell <a href="https://gennai.itch.io/ground-rock-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-noise-texture-designer">Ground &amp; Rock VFX for Godot 4</a> for impacts and terrain effects, and <a href="https://gennai.itch.io/weather-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-noise-texture-designer">Weather VFX for Godot 4</a> for rain, snow and fog.</p>
+
+<footer>
+<p>By gennai. Output tested on Godot 4.4.1 and 4.8.</p>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SPEC = [
+    ["seed", "Seed", 0, 999, 1], ["frequency", "Frequency", 0.002, 0.2, 0.002],
+    ["octaves", "Octaves", 1, 9, 1], ["lacunarity", "Lacunarity", 1, 4, 0.05], ["gain", "Gain", 0, 1, 0.01],
+    ["pingpong", "Ping pong strength", 0, 4, 0.05], ["jitter", "Cell jitter", 0, 1, 0.01],
+    ["skirt", "Seamless blend skirt", 0, 1, 0.01], ["bump", "Bump strength (normal map)", 0, 32, 0.5]
+  ];
+  var PRESETS = {
+    "Clouds": { noise_type: 1, seed: 7, frequency: 0.008, fractal_type: 1, octaves: 5, lacunarity: 2, gain: 0.5, pingpong: 2, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: false },
+    "Rock": { noise_type: 3, seed: 21, frequency: 0.02, fractal_type: 2, octaves: 5, lacunarity: 2.2, gain: 0.5, pingpong: 2, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: false },
+    "Marble": { noise_type: 3, seed: 3, frequency: 0.012, fractal_type: 3, octaves: 4, lacunarity: 2, gain: 0.5, pingpong: 2.4, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: false },
+    "Cells": { noise_type: 2, seed: 5, frequency: 0.03, fractal_type: 0, octaves: 1, lacunarity: 2, gain: 0.5, pingpong: 2, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: true },
+    "Ridges": { noise_type: 0, seed: 11, frequency: 0.01, fractal_type: 2, octaves: 6, lacunarity: 2, gain: 0.55, pingpong: 2, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: false },
+    "Grain": { noise_type: 5, seed: 1, frequency: 0.2, fractal_type: 0, octaves: 1, lacunarity: 2, gain: 0.5, pingpong: 2, cell_dist: 0, cell_ret: 1, jitter: 1, seamless: true }
+  };
+  var S = {};
+
+  // ---- noise implementations (JS approximations of FastNoiseLite) ----
+  var PW = 1103515245;
+  function hash2(x, y, seed) {
+    var h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 2147483647 | 0)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  var GR = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+  function grad(ix, iy, seed) { return GR[Math.floor(hash2(ix, iy, seed) * 8) & 7]; }
+  function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function perlin(x, y, s) {
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, r = 0;
+    var d = function (ix, iy) { var g = grad(x0 + ix, y0 + iy, s); return g[0] * (fx - ix) + g[1] * (fy - iy); };
+    var u = fade(fx), v = fade(fy);
+    r = lerp(lerp(d(0, 0), d(1, 0), u), lerp(d(0, 1), d(1, 1), u), v);
+    return Math.max(-1, Math.min(1, r * 1.1));
+  }
+  function valueN(x, y, s) {
+    var x0 = Math.floor(x), y0 = Math.floor(y), u = fade(x - x0), v = fade(y - y0);
+    var h = function (a, b) { return hash2(x0 + a, y0 + b, s) * 2 - 1; };
+    return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v);
+  }
+  function cub(a, b, c, d, t) { var p = (d - c) - (a - b); return t * t * t * p + t * t * ((a - b) - p) + t * (c - a) + b; }
+  function valueCubic(x, y, s) {
+    var x1 = Math.floor(x), y1 = Math.floor(y), fx = x - x1, fy = y - y1;
+    var h = function (a, b) { return hash2(x1 + a, y1 + b, s) * 2 - 1; };
+    var row = function (j) { return cub(h(-1, j), h(0, j), h(1, j), h(2, j), fx); };
+    return Math.max(-1, Math.min(1, cub(row(-1), row(0), row(1), row(2), fy) * 0.9));
+  }
+  var F2 = 0.5 * (Math.sqrt(3) - 1), G2 = (3 - Math.sqrt(3)) / 6;
+  function simplex(x, y, s, k) {
+    var sk = (x + y) * F2, i = Math.floor(x + sk), j = Math.floor(y + sk), t = (i + j) * G2;
+    var x0 = x - (i - t), y0 = y - (j - t), i1 = x0 > y0 ? 1 : 0, j1 = 1 - i1;
+    var xs = [x0, x0 - i1 + G2, x0 - 1 + 2 * G2], ys = [y0, y0 - j1 + G2, y0 - 1 + 2 * G2];
+    var is = [i, i + i1, i + 1], js = [j, j + j1, j + 1], n = 0;
+    for (var c = 0; c < 3; c++) {
+      var tt = k - xs[c] * xs[c] - ys[c] * ys[c];
+      if (tt > 0) { var g = grad(is[c], js[c], s); tt *= tt; n += tt * tt * (g[0] * xs[c] + g[1] * ys[c]); }
+    }
+    return Math.max(-1, Math.min(1, 70 * n * (k > 0.55 ? 0.9 : 1)));
+  }
+  function cellular(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), d1 = 1e9, d2 = 1e9, cv = 0;
+    for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+      var cx = xi + a, cy = yi + b, jx = hash2(cx, cy, s), jy = hash2(cx, cy, s + 77);
+      var px = cx + 0.5 + (jx - 0.5) * S.jitter, py = cy + 0.5 + (jy - 0.5) * S.jitter;
+      var dx = Math.abs(px - x), dy = Math.abs(py - y), d;
+      switch (S.cell_dist) {
+        case 1: d = dx * dx + dy * dy; break;
+        case 2: d = dx + dy; break;
+        case 3: d = dx + dy + dx * dx + dy * dy; break;
+        default: d = Math.sqrt(dx * dx + dy * dy);
+      }
+      if (d < d1) { d2 = d1; d1 = d; cv = hash2(cx, cy, s + 5); } else if (d < d2) d2 = d;
+    }
+    var r;
+    switch (S.cell_ret) {
+      case 0: r = cv * 2 - 1; break;
+      case 1: r = d1 - 1; break;
+      case 2: r = d2 - 1; break;
+      case 3: r = (d2 + d1) * 0.5 - 1; break;
+      case 4: r = d2 - d1 - 1; break;
+      case 5: r = d2 * d1 - 1; break;
+      default: r = d1 / (d2 || 1) - 1;
+    }
+    return Math.max(-1, Math.min(1, r));
+  }
+  function base(x, y, s) {
+    switch (S.noise_type) {
+      case 0: return simplex(x, y, s, 0.5);
+      case 1: return simplex(x, y, s, 0.6);
+      case 2: return cellular(x, y, s);
+      case 3: return perlin(x, y, s);
+      case 4: return valueCubic(x, y, s);
+      default: return valueN(x, y, s);
+    }
+  }
+  function fractal(x, y) {
+    var f = S.frequency; x *= f; y *= f;
+    var ft = S.fractal_type, oct = ft === 0 ? 1 : S.octaves;
+    var amp = 1, bound = 0, sum = 0, a = 1;
+    for (var i = 0; i < oct; i++) { bound += a; a *= S.gain; }
+    bound = 1 / bound;
+    var seed = S.seed;
+    for (var o = 0; o < oct; o++) {
+      var n = base(x, y, seed + o);
+      if (ft === 2) sum += (Math.abs(n) * -2 + 1) * amp;
+      else if (ft === 3) {
+        var t = (n + 1) * S.pingpong; t -= Math.floor(t * 0.5) * 2; t = t < 1 ? t : 2 - t; sum += (t - 0.5) * 2 * amp;
+      } else sum += n * amp;
+      x *= S.lacunarity; y *= S.lacunarity; amp *= S.gain;
+    }
+    return sum * (ft === 0 ? 1 : bound);
+  }
+
+  // ---- image generation ----
+  function heights(w, h) {
+    var d = new Float32Array(w * h);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) d[y * w + x] = fractal(x, y);
+    return d;
+  }
+  function makeImage(N) {
+    var sk = S.seamless ? Math.max(1, Math.floor(N * S.skirt)) : 0, W = N + sk, d = heights(W, N + sk), out = new Float32Array(N * N);
+    if (S.seamless) {
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+        var tx = x < sk ? 1 - x / sk : 0, ty = y < sk ? 1 - y / sk : 0;
+        var a = d[y * W + x], bx = tx > 0 ? d[y * W + x + N] : a, by = ty > 0 ? d[(y + N) * W + x] : a, bxy = (tx > 0 && ty > 0) ? d[(y + N) * W + x + N] : (tx > 0 ? bx : by);
+        var top = lerp(a, bx, tx), bot = lerp(by, bxy, tx);
+        out[y * N + x] = lerp(top, bot, ty);
+      }
+    } else for (var i = 0; i < N * N; i++) out[i] = d[i];
+    var mn = 1e9, mx = -1e9, k;
+    for (k = 0; k < out.length; k++) { if (out[k] < mn) mn = out[k]; if (out[k] > mx) mx = out[k]; }
+    var lo = -1, hi = 1;
+    if (S.normalize) { lo = mn; hi = mx; }
+    var span = (hi - lo) || 1;
+    for (k = 0; k < out.length; k++) { var v = (out[k] - lo) / span; out[k] = Math.max(0, Math.min(1, v)); if (S.invert) out[k] = 1 - out[k]; }
+    return { v: out, min: mn, max: mx };
+  }
+  function toPixels(img, N) {
+    var px = new Uint8ClampedArray(N * N * 4), i;
+    if (S.normalmap) {
+      var k = S.bump / 8;
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+        var l = img.v[y * N + (x + N - 1) % N], r = img.v[y * N + (x + 1) % N], u = img.v[((y + N - 1) % N) * N + x], d = img.v[((y + 1) % N) * N + x];
+        var nx = (l - r) * k * 4, ny = (u - d) * k * 4, nz = 1, len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        i = (y * N + x) * 4;
+        px[i] = (nx / len * 0.5 + 0.5) * 255; px[i + 1] = (ny / len * 0.5 + 0.5) * 255; px[i + 2] = (nz / len * 0.5 + 0.5) * 255; px[i + 3] = 255;
+      }
+    } else for (i = 0; i < N * N; i++) { var g = img.v[i] * 255; px[i * 4] = g; px[i * 4 + 1] = g; px[i * 4 + 2] = g; px[i * 4 + 3] = 255; }
+    return px;
+  }
+
+  var PN = 160, work = document.createElement("canvas"); work.width = PN; work.height = PN;
+  function draw() {
+    var t0 = performance.now(), img = makeImage(PN), cv = $("view"), g = cv.getContext("2d");
+    var id = new ImageData(toPixels(img, PN), PN, PN); work.getContext("2d").putImageData(id, 0, 0);
+    g.imageSmoothingEnabled = true; g.clearRect(0, 0, 512, 512);
+    if ($("tile").checked) { for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) g.drawImage(work, a * 256, b * 256, 256, 256); }
+    else g.drawImage(work, 0, 0, 512, 512);
+    $("stat").textContent = "preview " + PN + "px (the .tres uses " + $("size").value + "px), " + Math.round(performance.now() - t0) + " ms";
+  }
+
+  // ---- controls ----
+  var box = $("controls");
+  SPEC.forEach(function (s) {
+    var d = document.createElement("div");
+    d.id = "row_" + s[0];
+    d.style.cssText = "display:flex;align-items:center;gap:8px;margin:4px 0";
+    d.innerHTML = '<label style="flex:1;font-size:.9rem">' + s[1] + '<br><input type="range" id="c_' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" style="width:100%"></label><output id="o_' + s[0] + '" style="font:12px var(--mono);width:5ch;text-align:right"></output>';
+    box.appendChild(d);
+  });
+  function num(v) { return (Math.round(v * 10000) / 10000).toString(); }
+  function readUI() {
+    SPEC.forEach(function (s) { S[s[0]] = parseFloat($("c_" + s[0]).value); $("o_" + s[0]).textContent = num(S[s[0]]); });
+    S.noise_type = parseInt($("noise_type").value, 10); S.fractal_type = parseInt($("fractal_type").value, 10);
+    S.cell_dist = parseInt($("cell_dist").value, 10); S.cell_ret = parseInt($("cell_ret").value, 10);
+    S.seamless = $("seamless").checked; S.invert = $("invert").checked; S.normalize = $("normalize").checked; S.normalmap = $("normalmap").checked;
+    S.size = parseInt($("size").value, 10);
+    var cell = S.noise_type === 2, fr = S.fractal_type !== 0;
+    $("cellbox").style.display = cell ? "" : "none"; $("row_jitter").style.display = cell ? "" : "none";
+    ["octaves", "lacunarity", "gain"].forEach(function (k) { $("row_" + k).style.display = fr ? "" : "none"; });
+    $("row_pingpong").style.display = S.fractal_type === 3 ? "" : "none";
+    $("row_skirt").style.display = S.seamless ? "" : "none"; $("row_bump").style.display = S.normalmap ? "" : "none";
+  }
+  function writeUI(p) {
+    SPEC.forEach(function (s) { if (p[s[0]] !== undefined) $("c_" + s[0]).value = p[s[0]]; });
+    $("c_skirt").value = 0.1; $("c_bump").value = 8;
+    $("noise_type").value = p.noise_type; $("fractal_type").value = p.fractal_type; $("cell_dist").value = p.cell_dist; $("cell_ret").value = p.cell_ret;
+    $("seamless").checked = p.seamless; $("invert").checked = false; $("normalize").checked = true; $("normalmap").checked = false;
+  }
+
+  // ---- output ----
+  function buildTres() {
+    var t = '[gd_resource type="NoiseTexture2D" load_steps=2 format=3]\n\n[sub_resource type="FastNoiseLite" id="FastNoiseLite_1"]\n' +
+      "noise_type = " + S.noise_type + "\nseed = " + S.seed + "\nfrequency = " + num(S.frequency) + "\nfractal_type = " + S.fractal_type + "\n";
+    if (S.fractal_type !== 0) t += "fractal_octaves = " + S.octaves + "\nfractal_lacunarity = " + num(S.lacunarity) + "\nfractal_gain = " + num(S.gain) + "\n";
+    if (S.fractal_type === 3) t += "fractal_ping_pong_strength = " + num(S.pingpong) + "\n";
+    if (S.noise_type === 2) t += "cellular_distance_function = " + S.cell_dist + "\ncellular_jitter = " + num(S.jitter) + "\ncellular_return_type = " + S.cell_ret + "\n";
+    t += "\n[resource]\nwidth = " + S.size + "\nheight = " + S.size + "\n";
+    if (S.invert) t += "invert = true\n";
+    if (S.seamless) t += "seamless = true\nseamless_blend_skirt = " + num(S.skirt) + "\n";
+    if (S.normalmap) t += "as_normal_map = true\nbump_strength = " + num(S.bump) + "\n";
+    if (!S.normalize) t += "normalize = false\n";
+    t += 'noise = SubResource("FastNoiseLite_1")\n';
+    return t;
+  }
+  function buildGd() {
+    var g = "var noise := FastNoiseLite.new()\n" +
+      "noise.noise_type = " + S.noise_type + "   # 0 simplex, 1 simplex smooth, 2 cellular, 3 perlin, 4 value cubic, 5 value\n" +
+      "noise.seed = " + S.seed + "\nnoise.frequency = " + num(S.frequency) + "\nnoise.fractal_type = " + S.fractal_type + "   # 0 none, 1 fbm, 2 ridged, 3 ping pong\n";
+    if (S.fractal_type !== 0) g += "noise.fractal_octaves = " + S.octaves + "\nnoise.fractal_lacunarity = " + num(S.lacunarity) + "\nnoise.fractal_gain = " + num(S.gain) + "\n";
+    if (S.fractal_type === 3) g += "noise.fractal_ping_pong_strength = " + num(S.pingpong) + "\n";
+    if (S.noise_type === 2) g += "noise.cellular_distance_function = " + S.cell_dist + "\nnoise.cellular_jitter = " + num(S.jitter) + "\nnoise.cellular_return_type = " + S.cell_ret + "\n";
+    g += "var tex := NoiseTexture2D.new()\ntex.noise = noise\ntex.width = " + S.size + "\ntex.height = " + S.size + "\n";
+    if (S.invert) g += "tex.invert = true\n";
+    if (S.seamless) g += "tex.seamless = true\ntex.seamless_blend_skirt = " + num(S.skirt) + "\n";
+    if (S.normalmap) g += "tex.as_normal_map = true\ntex.bump_strength = " + num(S.bump) + "\n";
+    if (!S.normalize) g += "tex.normalize = false\n";
+    g += "await tex.changed   # the image is built on a thread\n";
+    return g;
+  }
+  var timer = null;
+  function update() {
+    readUI();
+    $("out-tres").textContent = buildTres(); $("out-gd").textContent = buildGd();
+    clearTimeout(timer); timer = setTimeout(draw, 40);
+  }
+  function copy(id, btn) {
+    var text = $(id).textContent;
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1200); };
+    var fb = function () { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
+  }
+  var sel = $("preset");
+  Object.keys(PRESETS).forEach(function (k) { var o = document.createElement("option"); o.textContent = k; sel.appendChild(o); });
+  sel.addEventListener("change", function () { writeUI(PRESETS[sel.value]); update(); });
+  $("tool").addEventListener("input", function (e) { if (e.target.id !== "preset") update(); });
+  $("tool").addEventListener("change", function (e) { if (e.target.id !== "preset") update(); });
+  $("copy-tres").addEventListener("click", function () { copy("out-tres", this); });
+  $("copy-gd").addEventListener("click", function () { copy("out-gd", this); });
+  $("dl-tres").addEventListener("click", function () {
+    var b = new Blob([buildTres()], { type: "text/plain" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "my_noise.tres"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+  writeUI(PRESETS["Clouds"]); update();
+})();
+
+</script>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 particle preset builder: ParticleProcessMaterial .tres generator</title>
+<meta name="description" content="Free browser tool. Set amount, lifetime, spread, gravity, speed and a size curve, watch a 2D preview, and download a ParticleProcessMaterial .tres for GPUParticles3D or GPUParticles2D.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/godot-particle-preset-builder.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Godot 4 particle preset builder: ParticleProcessMaterial .tres generator">
+<meta property="og:description" content="Free browser tool. Set amount, lifetime, spread, gravity, speed and a size curve, watch a 2D preview, and download a ParticleProcessMaterial .tres for GPUParticles3D or GPUParticles2D.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/godot-particle-preset-builder.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Godot 4 particle preset builder",
+ "description": "Free browser tool. Set amount, lifetime, spread, gravity, speed and a size curve, watch a 2D preview, and download a ParticleProcessMaterial .tres for GPUParticles3D or GPUParticles2D.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/godot-particle-preset-builder.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "mentions": {"@type": "CreativeWork", "name": "PYROLUX Fire & Explosion VFX", "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> &rsaquo; Tools</p>
+<h1>Godot 4 particle preset builder</h1>
+<p class="meta">Updated 2026-12-22, and I tested the output on Godot 4.4.1 and 4.8.</p>
+<p>Set how many particles, how long they live, which way they fly, how gravity pulls and how size changes over life. Watch the side-view preview, then download a <code>ParticleProcessMaterial</code> .tres for a <code>GPUParticles3D</code> or <code>GPUParticles2D</code>. I built it because I wanted a quick way to try numbers before opening the editor. It all runs in this page, so I can't see your data.</p>
+
+<div class="t" style="padding:14px" id="tool">
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<div style="flex:0 1 420px;min-width:260px">
+<canvas id="view" width="420" height="340" style="width:100%;height:auto;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Particle preview, side view"></canvas>
+<p style="font:12px var(--mono);margin:6px 0 0" id="stat"></p>
+</div>
+<div style="flex:1;min-width:250px">
+<label>Preset <select id="preset"></select></label><br>
+<label>Target <select id="target"><option value="3d">GPUParticles3D (meters)</option><option value="2d">GPUParticles2D (pixels)</option></select></label>
+<div id="controls"></div>
+</div>
+</div>
+</div>
+
+<h2>Output</h2>
+<p><code>my_particles.tres</code>:</p>
+<pre><code id="out-tres"></code></pre>
+<p><button id="copy-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy .tres</button> <button id="dl-tres" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Download my_particles.tres</button></p>
+<p>The node settings that are not part of the material (amount, lifetime and so on):</p>
+<pre><code id="out-gd"></code></pre>
+<p><button id="copy-gd" type="button" style="padding:6px 12px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff">Copy GDScript</button></p>
+
+<h2>How to use it</h2>
+<ol>
+<li>You pick the closest preset (spark burst, smoke puff, dust kick, rising embers, fountain or confetti) and move the sliders.</li>
+<li>The target is 3D or 2D, and 2D uses pixels with y pointing down, so the numbers differ.</li>
+<li>The .tres downloads as a file and the node settings are ready to copy. If the motion feels wrong I'd change speed and gravity first.</li>
+</ol>
+
+<h2>Using it in Godot 4</h2>
+<p>For 3D, add a <code>GPUParticles3D</code> and drag <code>my_particles.tres</code> into <strong>Process Material</strong>. Amount, Lifetime, One Shot and Explosiveness sit on the node, so copy them from the second box or paste the GDScript. Set Draw Pass 1 to a <code>QuadMesh</code> with a <code>StandardMaterial3D</code> that has Billboard Mode: Particles and Vertex Color: Use as Albedo, or the color ramp won't show.</p>
+<p>For 2D, add a <code>GPUParticles2D</code>, drag the .tres into Process Material and give it a small round Texture. Pick the 2D target first so speed and gravity come out in pixels.</p>
+
+<h2>What it can't do</h2>
+<ul>
+<li>The preview is a flat side view with round dots. It ignores your mesh, texture and blend mode, so I only trust it for motion. That's all.</li>
+<li>Only the common properties are written: direction, spread, speed, gravity, damping, spin, scale curve, a two-color ramp and a sphere emitter. Turbulence, attractors, sub-emitters, collision and trails are left out.</li>
+<li>A big Amount costs a lot on Web and phones, so test there.</li>
+</ul>
+
+<h2>Want finished effects instead of a blank material</h2>
+<p>Tuning a material takes many small passes, and I got tired of redoing it. <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-particle-preset-builder">PYROLUX Fire &amp; Explosion VFX for Godot 4</a> has fire, sparks, smoke and explosions already tuned in 3D and 2D. Other effect types are in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-particle-preset-builder">complete collection</a>.</p>
+
+<footer>
+<p>By gennai. Output tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CURVES = {
+    "Constant": [1, 1, 1, 1, 1], "Shrink": [1, 0.8, 0.55, 0.25, 0], "Grow": [0.2, 0.5, 0.8, 1, 1],
+    "Pop": [0.2, 1, 0.8, 0.45, 0], "Pulse": [0, 1, 1, 0.6, 0]
+  };
+  // spec: key, label, min, max, step
+  var SPEC = [
+    ["amount", "Amount", 1, 500, 1], ["lifetime", "Lifetime (s)", 0.1, 5, 0.05], ["explosiveness", "Explosiveness", 0, 1, 0.05],
+    ["dir", "Direction (deg, 0 = up)", -180, 180, 1], ["spread", "Spread (deg)", 0, 180, 1],
+    ["vmin", "Speed min (m/s)", 0, 20, 0.1], ["vmax", "Speed max (m/s)", 0, 20, 0.1],
+    ["gravity", "Gravity (m/s2, + pulls down)", -20, 20, 0.1], ["damp", "Damping (m/s2)", 0, 20, 0.1],
+    ["smin", "Scale min", 0.02, 3, 0.02], ["smax", "Scale max", 0.02, 3, 0.02],
+    ["radius", "Emitter radius (m, 0 = point)", 0, 3, 0.05], ["spin", "Spin (deg/s, +/-)", 0, 720, 5],
+    ["a0", "Start alpha", 0, 1, 0.05], ["a1", "End alpha", 0, 1, 0.05]
+  ];
+  var PRESETS = {
+    "Spark burst": { amount: 60, lifetime: 0.8, one_shot: true, explosiveness: 0.95, dir: 0, spread: 70, vmin: 3, vmax: 8, gravity: 9.8, damp: 1, smin: 0.05, smax: 0.15, radius: 0, spin: 0, c0: "#fff2b0", c1: "#ff5a14", a0: 1, a1: 0, curve: "Shrink" },
+    "Smoke puff": { amount: 24, lifetime: 2.4, one_shot: false, explosiveness: 0, dir: 0, spread: 20, vmin: 0.6, vmax: 1.4, gravity: -0.4, damp: 0.3, smin: 0.5, smax: 1, radius: 0.15, spin: 40, c0: "#8a8a8a", c1: "#2a2a2a", a0: 0.7, a1: 0, curve: "Grow" },
+    "Dust kick": { amount: 18, lifetime: 0.9, one_shot: true, explosiveness: 0.9, dir: 0, spread: 80, vmin: 0.8, vmax: 2.2, gravity: 1.5, damp: 3, smin: 0.2, smax: 0.5, radius: 0.1, spin: 30, c0: "#c8b79a", c1: "#a08f74", a0: 0.6, a1: 0, curve: "Pop" },
+    "Rising embers": { amount: 40, lifetime: 2.5, one_shot: false, explosiveness: 0, dir: 0, spread: 25, vmin: 0.8, vmax: 2.2, gravity: -1.2, damp: 0, smin: 0.03, smax: 0.09, radius: 0.5, spin: 0, c0: "#ffc15a", c1: "#d03a0a", a0: 1, a1: 0, curve: "Shrink" },
+    "Fountain": { amount: 120, lifetime: 1.8, one_shot: false, explosiveness: 0, dir: 0, spread: 12, vmin: 6, vmax: 8, gravity: 9.8, damp: 0, smin: 0.06, smax: 0.12, radius: 0.05, spin: 0, c0: "#cfeaff", c1: "#4a8fe0", a0: 1, a1: 0.2, curve: "Constant" },
+    "Confetti": { amount: 80, lifetime: 2.2, one_shot: true, explosiveness: 1, dir: 0, spread: 60, vmin: 4, vmax: 9, gravity: 6, damp: 2, smin: 0.08, smax: 0.16, radius: 0, spin: 360, c0: "#ff6ad5", c1: "#4ad0ff", a0: 1, a1: 0.8, curve: "Constant" }
+  };
+  var S = {}, curvePts = CURVES["Shrink"].slice();
+
+  function num(v) { return (Math.round(v * 10000) / 10000).toString(); }
+  function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255]; }
+  function is2d() { return $("target").value === "2d"; }
+
+  // ---- controls ----
+  var box = $("controls");
+  SPEC.forEach(function (s) {
+    var d = document.createElement("div");
+    d.style.cssText = "display:flex;align-items:center;gap:8px;margin:4px 0";
+    d.innerHTML = '<label style="flex:1;font-size:.9rem">' + s[1] + '<br><input type="range" id="c_' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" style="width:100%"></label><output id="o_' + s[0] + '" style="font:12px var(--mono);width:5ch;text-align:right"></output>';
+    box.appendChild(d);
+  });
+  var extra = document.createElement("div");
+  extra.innerHTML =
+    '<p style="margin:8px 0 2px"><label><input type="checkbox" id="c_one_shot"> One shot (burst, then stop)</label></p>' +
+    '<p style="margin:4px 0"><label>Start color <input type="color" id="c_c0"></label> <label>End color <input type="color" id="c_c1"></label></p>' +
+    '<p style="margin:8px 0 2px;font-size:.9rem">Size over life <select id="c_curve"></select></p>' +
+    '<div id="curvepts" style="display:flex;gap:6px"></div>';
+  box.appendChild(extra);
+  Object.keys(CURVES).forEach(function (k) { var o = document.createElement("option"); o.textContent = k; $("c_curve").appendChild(o); });
+  for (var i = 0; i < 5; i++) {
+    (function (i) {
+      var l = document.createElement("label"); l.style.cssText = "font:11px var(--mono);flex:1;text-align:center";
+      l.innerHTML = (i * 25) + '%<input type="range" min="0" max="1" step="0.05" id="cp' + i + '" style="width:100%">';
+      $("curvepts").appendChild(l);
+      l.querySelector("input").addEventListener("input", function (e) { curvePts[i] = parseFloat(e.target.value); S.curve = "Custom"; update(); });
+    })(i);
+  }
+
+  function readUI() {
+    SPEC.forEach(function (s) { S[s[0]] = parseFloat($("c_" + s[0]).value); $("o_" + s[0]).textContent = num(S[s[0]]); });
+    S.one_shot = $("c_one_shot").checked; S.c0 = $("c_c0").value; S.c1 = $("c_c1").value;
+  }
+  function writeUI(p) {
+    SPEC.forEach(function (s) { $("c_" + s[0]).value = p[s[0]]; });
+    $("c_one_shot").checked = p.one_shot; $("c_c0").value = p.c0; $("c_c1").value = p.c1;
+    curvePts = CURVES[p.curve].slice(); $("c_curve").value = p.curve;
+    for (var i = 0; i < 5; i++) $("cp" + i).value = curvePts[i];
+    S.curve = p.curve;
+  }
+
+  // ---- output ----
+  function buildTres() {
+    var k2 = is2d() ? 100 : 1, a = S.dir * Math.PI / 180;
+    var dx = Math.sin(a), dy = is2d() ? -Math.cos(a) : Math.cos(a);
+    var c0 = hex2rgb(S.c0), c1 = hex2rgb(S.c1);
+    var pts = curvePts.map(function (v, i) { return "Vector2(" + num(i / 4) + ", " + num(v) + "), 0.0, 0.0, 1, 1"; }).join(", ");
+    var t = '[gd_resource type="ParticleProcessMaterial" load_steps=5 format=3]\n\n' +
+      '[sub_resource type="Gradient" id="Gradient_ramp"]\n' +
+      "colors = PackedColorArray(" + [num(c0[0]), num(c0[1]), num(c0[2]), num(S.a0), num(c1[0]), num(c1[1]), num(c1[2]), num(S.a1)].join(", ") + ")\n\n" +
+      '[sub_resource type="GradientTexture1D" id="GradientTexture1D_ramp"]\ngradient = SubResource("Gradient_ramp")\n\n' +
+      '[sub_resource type="Curve" id="Curve_size"]\n_data = [' + pts + ']\npoint_count = 5\n\n' +
+      '[sub_resource type="CurveTexture" id="CurveTexture_size"]\ncurve = SubResource("Curve_size")\n\n' +
+      "[resource]\n";
+    if (is2d()) t += "particle_flag_disable_z = true\n";
+    if (S.radius > 0) t += "emission_shape = 1\nemission_sphere_radius = " + num(S.radius * k2) + "\n";
+    t += "direction = Vector3(" + num(dx) + ", " + num(dy) + ", 0)\n" +
+      "spread = " + num(S.spread) + "\n" +
+      "initial_velocity_min = " + num(Math.min(S.vmin, S.vmax) * k2) + "\n" +
+      "initial_velocity_max = " + num(Math.max(S.vmin, S.vmax) * k2) + "\n";
+    if (S.spin > 0) t += "angular_velocity_min = " + num(-S.spin) + "\nangular_velocity_max = " + num(S.spin) + "\n";
+    t += "gravity = Vector3(0, " + num((is2d() ? S.gravity : -S.gravity) * k2) + ", 0)\n";
+    if (S.damp > 0) t += "damping_min = " + num(S.damp * k2) + "\ndamping_max = " + num(S.damp * k2) + "\n";
+    t += "scale_min = " + num(Math.min(S.smin, S.smax)) + "\nscale_max = " + num(Math.max(S.smin, S.smax)) + "\n" +
+      'scale_curve = SubResource("CurveTexture_size")\ncolor_ramp = SubResource("GradientTexture1D_ramp")\n';
+    return t;
+  }
+  function buildGd() {
+    var n = is2d() ? "GPUParticles2D" : "GPUParticles3D";
+    var g = "var p := " + n + ".new()\n" +
+      "p.amount = " + Math.round(S.amount) + "\n" +
+      "p.lifetime = " + num(S.lifetime) + "\n" +
+      "p.one_shot = " + (S.one_shot ? "true" : "false") + "\n" +
+      "p.explosiveness = " + num(S.explosiveness) + "\n" +
+      'p.process_material = load("res://my_particles.tres")\n';
+    if (is2d()) g += '# p.texture = load("res://dot.png")   # a small round image\n';
+    else g += "p.draw_pass_1 = QuadMesh.new()   # give the mesh a StandardMaterial3D (billboard: particles, vertex color as albedo)\n";
+    g += "add_child(p)\np.emitting = true\n";
+    return g;
+  }
+
+  // ---- preview ----
+  var parts = [], last = 0, acc = 0, clock = 0, PX = 55, ORG = [210, 250];
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function curveAt(t) {
+    var x = t * 4, i = Math.min(3, Math.floor(x)), u = x - i;
+    return curvePts[i] + (curvePts[i + 1] - curvePts[i]) * u;
+  }
+  function spawn(delay) {
+    var a = (S.dir + rnd(-S.spread, S.spread)) * Math.PI / 180, sp = rnd(Math.min(S.vmin, S.vmax), Math.max(S.vmin, S.vmax));
+    var ang = rnd(0, 6.28), rad = S.radius * Math.sqrt(Math.random());
+    parts.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * 0.4, vx: Math.sin(a) * sp, vy: Math.cos(a) * sp, age: -(delay || 0), sc: rnd(Math.min(S.smin, S.smax), Math.max(S.smin, S.smax)) });
+  }
+  function emitCycle() {
+    var n = Math.round(S.amount), spreadT = S.lifetime * (1 - S.explosiveness);
+    for (var i = 0; i < n; i++) spawn(n > 1 ? (i / n) * spreadT : 0);
+  }
+  function frame(ts) {
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    var cv = $("view"), g = cv.getContext("2d");
+    if (S.one_shot) { clock += dt; if (clock > S.lifetime + 1) { clock = 0; emitCycle(); } }
+    else { acc += dt * S.amount / S.lifetime; while (acc >= 1) { acc -= 1; spawn(0); } }
+    g.globalCompositeOperation = "source-over"; g.fillStyle = "#0c0d10"; g.fillRect(0, 0, cv.width, cv.height);
+    g.strokeStyle = "#23252b"; g.beginPath(); g.moveTo(0, ORG[1] + 0.5); g.lineTo(cv.width, ORG[1] + 0.5); g.stroke();
+    g.fillStyle = "#ff7a3d"; g.fillRect(ORG[0] - 2, ORG[1] - 2, 4, 4);
+    var c0 = hex2rgb(S.c0), c1 = hex2rgb(S.c1), live = 0;
+    g.globalCompositeOperation = "lighter";
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var q = parts[i]; q.age += dt;
+      if (q.age < 0) continue;
+      if (q.age >= S.lifetime) { parts.splice(i, 1); continue; }
+      live++;
+      var sp = Math.sqrt(q.vx * q.vx + q.vy * q.vy);
+      if (S.damp > 0 && sp > 0) { var ns = Math.max(0, sp - S.damp * dt); q.vx *= ns / sp; q.vy *= ns / sp; }
+      q.vy -= S.gravity * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      var t = q.age / S.lifetime, r = Math.max(0.6, q.sc * curveAt(t) * PX * 0.5);
+      var cc = [0, 1, 2].map(function (k) { return Math.round((c0[k] + (c1[k] - c0[k]) * t) * 255); });
+      var al = S.a0 + (S.a1 - S.a0) * t;
+      var gr = g.createRadialGradient(ORG[0] + q.x * PX, ORG[1] - q.y * PX, 0, ORG[0] + q.x * PX, ORG[1] - q.y * PX, r);
+      gr.addColorStop(0, "rgba(" + cc.join(",") + "," + al + ")"); gr.addColorStop(1, "rgba(" + cc.join(",") + ",0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(ORG[0] + q.x * PX, ORG[1] - q.y * PX, r, 0, 6.2832); g.fill();
+    }
+    $("stat").textContent = "live particles: " + live;
+    requestAnimationFrame(frame);
+  }
+
+  function update() {
+    readUI();
+    $("out-tres").textContent = buildTres(); $("out-gd").textContent = buildGd();
+  }
+  function restart() { parts = []; acc = 0; clock = 99; }
+
+  function copy(id, btn) {
+    var text = $(id).textContent;
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1200); };
+    var fb = function () { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
+  }
+
+  var sel = $("preset");
+  Object.keys(PRESETS).forEach(function (k) { var o = document.createElement("option"); o.textContent = k; sel.appendChild(o); });
+  sel.addEventListener("change", function () { writeUI(PRESETS[sel.value]); update(); restart(); });
+  $("c_curve").addEventListener("change", function () {
+    var k = $("c_curve").value; if (!CURVES[k]) return;
+    curvePts = CURVES[k].slice(); for (var i = 0; i < 5; i++) $("cp" + i).value = curvePts[i]; update();
+  });
+  $("controls").addEventListener("input", function (e) { if (e.target.id.indexOf("cp") !== 0) update(); });
+  $("controls").addEventListener("change", function (e) { if (e.target.id === "c_one_shot") restart(); });
+  $("target").addEventListener("change", update);
+  $("copy-tres").addEventListener("click", function () { copy("out-tres", this); });
+  $("copy-gd").addEventListener("click", function () { copy("out-gd", this); });
+  $("dl-tres").addEventListener("click", function () {
+    var b = new Blob([buildTres()], { type: "text/plain" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = "my_particles.tres"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  });
+  writeUI(PRESETS["Spark burst"]); update(); restart();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

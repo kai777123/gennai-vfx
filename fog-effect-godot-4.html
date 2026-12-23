@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog in Godot 4 and a fake ground fog for Mobile and Web</title>
+<meta name="description" content="Which Godot 4 fog works on which renderer, tested on 4.4.1 and 4.8, plus shader code for a drifting fake ground fog that runs on all three.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/fog-effect-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Fog in Godot 4 and a fake ground fog for Mobile and Web">
+<meta property="og:description" content="Which Godot 4 fog works on which renderer, tested on 4.4.1 and 4.8, plus shader code for a drifting fake ground fog that runs on all three.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/fog-effect-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_fog_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Fog in Godot 4 and a fake ground fog for Mobile and Web",
+ "description": "Which Godot 4 fog works on which renderer, tested on 4.4.1 and 4.8, plus shader code for a drifting fake ground fog that runs on all three.",
+ "url": "https://kai777123.github.io/gennai-vfx/fog-effect-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_fog_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "Weather VFX for Godot 4",
+  "url": "https://gennai.itch.io/weather-vfx-godot-4",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Fog in Godot 4 and a fake ground fog for Mobile and Web</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that Godot 4 has built-in fog for some renderers and not for others. Depth fog and height fog run everywhere. Volumetric fog and <code>FogVolume</code> only showed up for me on Forward+. When you need a low fog layer that looks the same on Mobile and Compatibility, you can fake it with a few drifting transparent planes, which is the code on this page.</p>
+
+<figure>
+<img src="img/diy_fog_godot4.gif" alt="A low drifting fog layer around two rows of pillars in a Godot 4 scene" width="480" height="270" loading="lazy">
+<figcaption>The fake fog planes. Captured on Godot 4.8, Forward+, at 480 px.</figcaption>
+</figure>
+
+<h2>Built-in options first</h2>
+<p>These are properties on the <code>Environment</code> resource of a <code>WorldEnvironment</code>. The values are the ones I rendered.</p>
+<pre><code># depth fog: everything gets hazier with distance
+env.fog_enabled = true
+env.fog_light_color = Color(0.62, 0.68, 0.78)
+env.fog_density = 0.06
+
+# height fog: a flat layer near the ground
+env.fog_enabled = true
+env.fog_density = 0.0
+env.fog_height = 1.2
+env.fog_height_density = 0.9
+
+# volumetric fog: Forward+ only in my tests
+env.volumetric_fog_enabled = true
+env.volumetric_fog_density = 0.06
+env.volumetric_fog_albedo = Color(0.75, 0.8, 0.9)</code></pre>
+<p>A <code>FogVolume</code> puts volumetric fog in one box. I set the global density to 0, made the volume 40 by 2.5 by 40 metres, and gave its <code>FogMaterial</code> a density of 0.9.</p>
+
+<h2>What I saw on each renderer</h2>
+<div class="t"><table>
+<thead><tr><th>Method</th><th>Forward+</th><th>Mobile</th><th>Compatibility</th></tr></thead>
+<tbody>
+<tr><td>Depth fog</td><td>works</td><td>works</td><td>works</td></tr>
+<tr><td>Height fog</td><td>works</td><td>works</td><td>works</td></tr>
+<tr><td>Volumetric fog</td><td>works</td><td>nothing drawn</td><td>nothing drawn</td></tr>
+<tr><td>FogVolume</td><td>works</td><td>nothing drawn</td><td>nothing drawn, plus a shader error</td></tr>
+<tr><td>Fake planes (below)</td><td>works</td><td>works</td><td>works</td></tr>
+</tbody>
+</table></div>
+<p>On Compatibility the <code>FogVolume</code> run printed <code>shader type fog not supported in OpenGL renderer</code>. Results were the same on 4.4.1 and 4.8.</p>
+
+<h2>Fake ground fog code</h2>
+<p>Add a <code>Node3D</code>, attach the script and save the shader next to it. It stacks six planes between 0.1 and 1.4 metres. Each one reads the depth texture and fades out before it cuts into the floor or a wall.</p>
+<p><code>fake_fog.gd</code></p>
+<pre><code>extends Node3D
+# Fake ground fog: a few flat planes stacked between `bottom` and `top`. Works on every renderer.
+@export var bottom := 0.1
+@export var top := 1.4
+@export var layers := 6
+@export var size := 60.0
+
+func _ready() -&gt; void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load(&quot;res://fake_fog.gdshader&quot;)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(size, size)
+	for i in layers:
+		var mi := MeshInstance3D.new()
+		mi.mesh = plane
+		mi.material_override = mat
+		mi.position.y = lerpf(bottom, top, float(i) / (layers - 1))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)</code></pre>
+<p><code>fake_fog.gdshader</code></p>
+<pre><code>shader_type spatial;
+// A drifting sheet of fog. Stack a few of these as flat planes at different heights.
+render_mode unshaded, depth_draw_never, cull_disabled;
+uniform vec4 fog_color : source_color = vec4(0.75, 0.8, 0.9, 1.0);
+uniform float density = 0.16;         // alpha of one sheet where the noise is thickest
+uniform float soft_distance = 1.2;    // fades the sheet out this far before it meets the ground or a wall
+uniform float noise_scale = 0.18;
+uniform float drift = 0.03;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+varying vec3 w_pos;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float depth = texture(depth_tex, SCREEN_UV).x;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth * 2.0 - 1.0);   // OpenGL depth runs -1..1
+#else
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);               // Vulkan depth runs 0..1
+#endif
+	vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+	float scene_dist = -scene.z / scene.w;                        // how far the solid thing behind this pixel is
+	float soft = clamp((scene_dist - (-VERTEX.z)) / soft_distance, 0.0, 1.0);
+	vec2 uv = w_pos.xz * noise_scale + vec2(TIME * drift, TIME * drift * 0.6) + w_pos.y * 3.7;
+	float n = vnoise(uv) * 0.6 + vnoise(uv * 2.3 + 11.0) * 0.4;
+	float edge = 1.0 - smoothstep(14.0, 20.0, length(w_pos.xz - CAMERA_POSITION_WORLD.xz));   // sheet ends in a soft ring
+	ALBEDO = fog_color.rgb;
+	ALPHA = clamp(density * smoothstep(0.25, 0.85, n) * soft * edge, 0.0, 1.0);
+}</code></pre>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Layers</td><td>6 planes, 60 m wide</td><td>More layers look thicker and cost more overdraw.</td></tr>
+<tr><td>Per-sheet alpha</td><td><code>density = 0.16</code></td><td>Each sheet is faint. The stack adds up.</td></tr>
+<tr><td>Soft edge</td><td><code>soft_distance = 1.2</code></td><td>Hides the hard line where a plane meets geometry.</td></tr>
+<tr><td>Depth remap</td><td><code>#if CURRENT_RENDERER == RENDERER_COMPATIBILITY</code></td><td>OpenGL depth runs from -1 to 1, so it needs a different conversion.</td></tr>
+<tr><td>Outer ring</td><td><code>smoothstep(14.0, 20.0, ...)</code></td><td>The sheets fade out around the camera, so you never see their border.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Cost on my machine</h2>
+<p>GPU render time for the test scene on 4.8 with Forward+, one run each at 640x360 on an RTX 4060 Ti: no fog 0.05 ms, depth 0.05 ms, height 0.05 ms, fake planes 0.08 ms, volumetric 0.12 ms, FogVolume 0.13 ms. The scene is tiny, so read these as a ranking and not as a budget for your game.</p>
+
+<h2>Where this stops being enough</h2>
+<p>The planes are flat. A camera inside the layer can see them as slices, and lights don't scatter through them, so there are no god rays or glow around lamps. For that you want volumetric fog on Forward+. I didn't test the planes on a phone.</p>
+<h2>Or drop in a preset</h2>
+<p>If you want weather that is ready to drop in, I sell <a href="https://gennai.itch.io/weather-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=fog">Weather VFX for Godot 4</a> with 32 presets. All my packs run on Forward+, Mobile and Compatibility.</p>
+<figure>
+<img src="img/nimblux_rain.gif" alt="Rain falling in a Godot 4 scene" loading="lazy">
+<figcaption>Rain from the Weather VFX pack.</figcaption>
+</figure>
+<p>The free versions of my packs, including some of these effects, are in the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/weather">weather folder on GitHub</a> under MIT.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

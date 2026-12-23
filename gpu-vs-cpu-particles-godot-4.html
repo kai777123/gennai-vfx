@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers</title>
+<meta name="description" content="Frame times for GPUParticles3D and CPUParticles3D at 1,000, 10,000 and 100,000 particles in Godot 4.4.1 and 4.8, on Forward+, Mobile and Compatibility, plus a table for choosing between them.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/gpu-vs-cpu-particles-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers">
+<meta property="og:description" content="Frame times for GPUParticles3D and CPUParticles3D at 1,000, 10,000 and 100,000 particles in Godot 4.4.1 and 4.8, on Forward+, Mobile and Compatibility, plus a table for choosing between them.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/gpu-vs-cpu-particles-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/gpu_vs_cpu_particles_godot_4_8_chart.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers",
+ "description": "Frame times for GPUParticles3D and CPUParticles3D at 1,000, 10,000 and 100,000 particles in Godot 4.4.1 and 4.8, on Forward+, Mobile and Compatibility, plus a table for choosing between them.",
+ "url": "https://kai777123.github.io/gennai-vfx/gpu-vs-cpu-particles-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/gpu_vs_cpu_particles_godot_4_8_chart.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "proficiencyLevel": "Intermediate",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {"@type": "CreativeWork", "name": "PYROLUX: Fire & Explosion VFX for Godot 4", "url": "https://gennai.itch.io/pyrolux-fire-explosion-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility, in 3D and 2D.</p>
+
+<p>The short version is that with a few hundred particles it hardly matters which node you use. At 10,000 particles <code>CPUParticles3D</code> cost me 1.9 to 3.1 ms per frame and <code>GPUParticles3D</code> cost 0.17 to 0.27 ms. At 100,000 the CPU node took 19 to 28 ms, which is already below 60 fps, and the GPU node still took 0.18 to 0.30 ms. The numbers below are from my own machine, with the scene code on this page, so you can repeat them on yours.</p>
+
+<figure>
+<img src="img/gpu_vs_cpu_particles_godot_4_8_chart.png" alt="Bar chart of frame time in milliseconds on a log scale for GPUParticles3D and CPUParticles3D at 1k, 10k and 100k particles on three renderers in Godot 4.8" width="640" height="350">
+<figcaption>Godot 4.8, 3D, average frame time (log scale). Hatched bars are CPUParticles3D.</figcaption>
+</figure>
+
+<h2>The test scene</h2>
+<p>One node with one script. It makes a camera and either a <code>GPUParticles3D</code> or a <code>CPUParticles3D</code> with identical settings. Both live 2 s, spawn from a sphere of radius 0.5 and fly out at 1 to 3 m/s under a little gravity. Each particle is a 4 cm unshaded quad that faces the camera. Run it with <code>-- gpu 10000</code> or <code>-- cpu 10000</code> after the project arguments. The script waits 3 s, records up to 600 frames or 8 s, and prints the average and the 99th percentile frame time.</p>
+<pre><code>extends Node3D
+# run: godot --path . -- gpu 10000    (or: cpu 10000)
+var times: Array[float] = []
+var last := 0
+var t0 := 0.0
+
+func _ready() -&gt; void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var args := OS.get_cmdline_user_args()
+	var kind: String = args[0]
+	var n := int(args[1])
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(0, 1, 8)
+
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.04, 0.04)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.albedo_color = Color(1, 0.6, 0.2, 0.6)
+	quad.material = mat
+
+	if kind == "gpu":
+		var p := GPUParticles3D.new()
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = 0.5
+		pm.direction = Vector3.UP
+		pm.spread = 180.0
+		pm.initial_velocity_min = 1.0
+		pm.initial_velocity_max = 3.0
+		pm.gravity = Vector3(0, -2, 0)
+		p.process_material = pm
+		p.draw_pass_1 = quad
+		p.amount = n
+		p.lifetime = 2.0
+		p.visibility_aabb = AABB(Vector3(-8, -8, -8), Vector3(16, 16, 16))
+		add_child(p)
+	else:
+		var p := CPUParticles3D.new()
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.5
+		p.direction = Vector3.UP
+		p.spread = 180.0
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 3.0
+		p.gravity = Vector3(0, -2, 0)
+		p.mesh = quad
+		p.amount = n
+		p.lifetime = 2.0
+		add_child(p)
+	t0 = Time.get_ticks_msec() / 1000.0
+	last = Time.get_ticks_usec()
+
+func _process(_d: float) -&gt; void:
+	var now := Time.get_ticks_usec()
+	var dt := (now - last) / 1000.0
+	last = now
+	var el := Time.get_ticks_msec() / 1000.0 - t0
+	if el &lt; 3.0:
+		return   # warm-up
+	times.append(dt)
+	if times.size() &gt;= 600 or el &gt; 11.0:
+		var sorted := times.duplicate()
+		sorted.sort()
+		var sum := 0.0
+		for x in times: sum += x
+		print("avg_ms=%.2f p99_ms=%.2f frames=%d" % [sum / times.size(), sorted[int(sorted.size() * 0.99)], times.size()])
+		get_tree().quit()
+</code></pre>
+
+<p>The <code>visibility_aabb</code> on the GPU node matters. Without a box big enough to hold the particles, the node can be culled as soon as its default box leaves the screen.</p>
+
+<h2>Results, 3D</h2>
+<p>Average frame time in milliseconds, with the 99th percentile in brackets. The 4.8 columns are the ones in the chart above.</p>
+<div class="t"><table>
+<thead><tr><th>Renderer</th><th>Particles</th><th>GPU, 4.4.1</th><th>CPU, 4.4.1</th><th>GPU, 4.8</th><th>CPU, 4.8</th></tr></thead>
+<tbody>
+<tr><td>Forward+</td><td>1,000</td><td>0.26 (0.47)</td><td>0.35 (0.66)</td><td>0.21 (0.42)</td><td>0.45 (0.70)</td></tr>
+<tr><td>Forward+</td><td>10,000</td><td>0.17 (0.34)</td><td>1.86 (2.23)</td><td>0.23 (0.45)</td><td>2.81 (3.56)</td></tr>
+<tr><td>Forward+</td><td>100,000</td><td>0.22 (0.54)</td><td>18.96 (24.00)</td><td>0.29 (0.51)</td><td>25.80 (30.78)</td></tr>
+<tr><td>Mobile</td><td>1,000</td><td>0.20 (0.52)</td><td>0.38 (0.83)</td><td>0.19 (0.32)</td><td>0.50 (1.19)</td></tr>
+<tr><td>Mobile</td><td>10,000</td><td>0.19 (0.38)</td><td>2.30 (3.20)</td><td>0.24 (0.39)</td><td>2.96 (3.92)</td></tr>
+<tr><td>Mobile</td><td>100,000</td><td>0.22 (0.41)</td><td>20.01 (24.18)</td><td>0.18 (0.51)</td><td>27.57 (40.54)</td></tr>
+<tr><td>Compatibility</td><td>1,000</td><td>0.27 (1.39)</td><td>0.52 (0.96)</td><td>0.29 (1.08)</td><td>0.50 (0.91)</td></tr>
+<tr><td>Compatibility</td><td>10,000</td><td>0.21 (0.42)</td><td>2.39 (2.98)</td><td>0.27 (0.72)</td><td>3.05 (5.01)</td></tr>
+<tr><td>Compatibility</td><td>100,000</td><td>0.23 (0.63)</td><td>22.77 (27.67)</td><td>0.30 (0.83)</td><td>26.24 (29.52)</td></tr>
+</tbody>
+</table></div>
+
+<p>I ran this on an NVIDIA GeForce RTX 4060 Ti under Windows 11, with Vulkan for Forward+ and Mobile, a 960x540 window and vsync off. Each cell is one run. Each run waits 3 s and then records 600 frames, or stops after 8 s of recording, whichever comes first. The 100,000 CPU runs hit the 8 s limit and recorded 291 to 423 frames instead of 600. The 4.4.1 and 4.8 numbers come from separate runs of the same scene on the same day, so a gap of 0.1 ms in the GPU columns is noise and I wouldn't read anything into it. Below about 0.3 ms I think you're mostly timing the engine loop itself.</p>
+
+<h2>Results, 2D</h2>
+<p>Same idea with <code>GPUParticles2D</code> and <code>CPUParticles2D</code>, a 960x540 window and 2D particles with the same lifetime and counts. Forward+ shown here, average frame time in milliseconds with the 99th percentile in brackets.</p>
+<div class="t"><table>
+<thead><tr><th>Renderer</th><th>Particles</th><th>GPU, 4.4.1</th><th>CPU, 4.4.1</th><th>GPU, 4.8</th><th>CPU, 4.8</th></tr></thead>
+<tbody>
+<tr><td>Forward+</td><td>1,000</td><td>0.13 (0.23)</td><td>0.30 (0.51)</td><td>0.16 (0.31)</td><td>0.39 (1.04)</td></tr>
+<tr><td>Forward+</td><td>10,000</td><td>0.16 (0.31)</td><td>1.83 (2.58)</td><td>0.17 (0.39)</td><td>1.89 (2.48)</td></tr>
+<tr><td>Forward+</td><td>100,000</td><td>0.18 (0.44)</td><td>15.07 (18.48)</td><td>0.20 (0.51)</td><td>15.95 (19.63)</td></tr>
+<tr><td>Compatibility</td><td>10,000</td><td>0.15 (0.25)</td><td>2.10 (2.77)</td><td>0.21 (0.38)</td><td>1.91 (2.46)</td></tr>
+<tr><td>Compatibility</td><td>100,000</td><td>0.26 (0.58)</td><td>16.58 (19.80)</td><td>0.25 (0.45)</td><td>17.78 (21.98)</td></tr>
+</tbody>
+</table></div>
+
+<p>Mobile 2D landed close to Forward+ at every count. At 100,000 particles on 4.4.1 it measured 0.18 ms for the GPU node and 15.0 ms for the CPU node. One run per cell, same machine and settings as above.</p>
+
+<h2>How far the GPU node goes</h2>
+<p>I got curious and pushed <code>GPUParticles3D</code> to 1,000,000 particles on 4.8, one run each. It held up. Forward+ averaged 2.08 ms, Mobile 1.69 ms and Compatibility 1.56 ms, with 99th percentiles of 4.58, 4.17 and 2.84 ms. Those particles are tiny and unshaded, so this says little about big lit quads. Fill rate would bite long before the node does, and I never measured that case.</p>
+
+<h2>Which one to use</h2>
+<div class="t"><table>
+<thead><tr><th>Situation</th><th>What I would pick</th><th>Why, from the numbers</th></tr></thead>
+<tbody>
+<tr><td>Under about 1,000 particles in total</td><td>Either</td><td>At 1,000 the GPU and CPU nodes differ by 0.1 to 0.3 ms in my runs, which is close to run-to-run noise.</td></tr>
+<tr><td>A few thousand to 100,000</td><td>GPUParticles</td><td>CPUParticles took 1.6 to 3.1 ms at 10,000 and 15 to 28 ms at 100,000, in 2D and 3D, on all three renderers.</td></tr>
+<tr><td>Many small effects that each have 20 to 50 particles</td><td>Either, measure first</td><td>I did not test many separate nodes. Each node has its own cost, so a hundred tiny nodes is a different test from one big one.</td></tr>
+<tr><td>You need to read or move each particle from script</td><td>CPUParticles</td><td>The particle data lives on the GPU in the other node, so script cannot get at individual particles.</td></tr>
+<tr><td>Particle trails or collision with the scene</td><td>GPUParticles</td><td>Those options exist on the GPU node. In Compatibility, Godot logs that particle trails are not supported.</td></tr>
+<tr><td>A very weak GPU or an old integrated chip</td><td>Measure on that device</td><td>Everything on this page was measured on one desktop card. The result can flip on hardware where the GPU is the slow part.</td></tr>
+</tbody>
+</table></div>
+
+<p>The Compatibility limit is real. Running a <code>GPUParticles3D</code> with <code>trail_enabled</code> on that renderer printed "The Compatibility renderer does not support particle trails." in my logs. Everything else in the test ran without errors or warnings on all three renderers.</p>
+
+<h2>Variations</h2>
+<p>To test your own effect, replace the quad and the process material with the real ones and keep the rest. Turning on a color ramp, turbulence or a custom shader moves the GPU cost, and a heavier fragment shader will show up long before the particle count does. If you want a number for a single burst, run for a few seconds with <code>one_shot</code> and <code>explosiveness</code> set the way the effect uses them, because a burst puts every particle on screen in the same frame and the average over steady emission hides that.</p>
+
+<h2>Where this stops being enough</h2>
+<p>This is a throughput test with one simple effect, and I wouldn't stretch it further. It says nothing about the hitch on the first play of a new effect while shaders compile, which I measured on <a href="particles-stutter-first-time-godot-4.html">its own page</a>. I didn't test Web exports or phones, and I didn't test hundreds of separate emitters either. The frame times are small enough that vsync, window size and the GPU clock state would move them, so I only trust them for comparing the two nodes on one machine.</p>
+
+<h2>Or drop in a preset</h2>
+<p>The pack I sell for fire and smoke is <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=particles">PYROLUX: Fire &amp; Explosion VFX for Godot 4</a>. Its effects use the GPU node, run in Forward+, Mobile and Compatibility, and come in 3D and 2D, so you get the particle setup without tuning it yourself.</p>
+<figure>
+<img src="img/pyrolux_campfire.gif" alt="PYROLUX campfire in Godot 4 with flames, sparks and smoke" loading="lazy">
+<figcaption>A campfire from the pack.</figcaption>
+</figure>
+
+<p>The free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/fire">GitHub</a> under MIT.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

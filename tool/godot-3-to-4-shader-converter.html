@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 3 to 4 shader converter (free, in your browser)</title>
+<meta name="description" content="Paste a Godot 3 shader and get Godot 4 syntax: hint_color, SCREEN_TEXTURE, DEPTH_TEXTURE, WORLD_MATRIX, render modes. Lists every changed line. Output tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/godot-3-to-4-shader-converter.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Godot 3 to 4 shader converter (free, in your browser)">
+<meta property="og:description" content="Paste a Godot 3 shader and get Godot 4 syntax: hint_color, SCREEN_TEXTURE, DEPTH_TEXTURE, WORLD_MATRIX, render modes. Lists every changed line. Output tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/godot-3-to-4-shader-converter.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Godot 3 to 4 shader converter",
+ "description": "Paste a Godot 3 shader and get Godot 4 syntax: hint_color, SCREEN_TEXTURE, DEPTH_TEXTURE, WORLD_MATRIX, render modes. Lists every changed line. Output tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/godot-3-to-4-shader-converter.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22"
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
+<h1>Godot 3 to Godot 4 shader converter</h1>
+<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+<p>Paste a Godot 3 shader and get Godot 4 code back, plus a list of every line I changed. I made it because I kept retyping the same renames by hand. It runs in your browser and uploads nothing.</p>
+
+<div class="demo" id="tool">
+<p><b>Godot 3 shader</b></p>
+<textarea id="src" spellcheck="false" style="width:100%;box-sizing:border-box;min-height:16em;font:13px/1.45 ui-monospace,Consolas,monospace;padding:.6em;background:#111;color:#ddd;border:1px solid #444;border-radius:4px"></textarea>
+<p><button id="go">Convert</button> <button id="ex1">3D matrices sample</button> <button id="ex2">Screen texture sample</button></p>
+<p><b>Godot 4 shader</b></p>
+<textarea id="out" spellcheck="false" readonly style="width:100%;box-sizing:border-box;min-height:16em;font:13px/1.45 ui-monospace,Consolas,monospace;padding:.6em;background:#111;color:#ddd;border:1px solid #444;border-radius:4px"></textarea>
+<p><button id="copy">Copy</button> <button id="dl">Download .gdshader</button> <span id="status" class="meta"></span></p>
+<h2>Changed lines</h2>
+<div id="changes"><p class="meta">Nothing converted yet.</p></div>
+<h2>Check these by hand</h2>
+<ul id="notes"><li class="meta">Nothing yet.</li></ul>
+</div>
+
+<h2>How to use it</h2>
+<ol>
+<li>Paste the old shader into the top box, or press a sample button.</li>
+<li>Press Convert. The new code appears in the lower box and each changed line is listed with the reason.</li>
+<li>Copy it, then read the "Check these by hand" list.</li>
+</ol>
+
+<h2>Using the result in Godot 4</h2>
+<p>Make a new Shader in the <b>Shader</b> field of a <code>ShaderMaterial</code> and paste the code in. No red line means it compiles.</p>
+
+<h2>What it changes</h2>
+<p>This is the full rename list. Anything else stays as it was.</p>
+<pre>hint_color, hint_albedo        -> source_color
+hint_white / hint_black        -> hint_default_white / hint_default_black
+hint_black_albedo              -> source_color, hint_default_black
+hint_aniso                     -> hint_anisotropy
+SCREEN_TEXTURE, DEPTH_TEXTURE  -> screen_texture, depth_texture uniforms (hint_screen_texture, hint_depth_texture)
+WORLD_MATRIX                   -> MODEL_MATRIX
+CAMERA_MATRIX                  -> INV_VIEW_MATRIX
+INV_CAMERA_MATRIX              -> VIEW_MATRIX
+ALPHA_SCISSOR                  -> ALPHA_SCISSOR_THRESHOLD
+NORMALMAP, NORMALMAP_DEPTH     -> NORMAL_MAP, NORMAL_MAP_DEPTH
+TRANSMISSION                   -> BACKLIGHT
+CLEARCOAT_GLOSS = x            -> CLEARCOAT_ROUGHNESS = 1.0 - (x)
+depth_draw_alpha_prepass       -> depth_prepass_alpha
+depth_test_disable             -> depth_test_disabled
+diffuse_oren_nayar             -> diffuse_burley
+specular_phong, specular_blinn -> specular_schlick_ggx
+async_visible, async_hidden    -> removed</pre>
+<p>Comments are skipped, so a name inside a comment stays as you wrote it. I got each old name to fail on Godot 4.4.1 and 4.8 first, and each replacement compiled.</p>
+
+<h2>Where it stops</h2>
+<p>I didn't cover particle shaders, since Godot 4 split them into <code>start()</code> and <code>process()</code>. Depth maths only gets a warning, because a leftover <code>depth * 2.0 - 1.0</code> needs a manual look.</p>
+<p>Texture repeat and filter moved onto the uniform in Godot 4, and I only set them on the screen texture it adds. <code>EXTRA_MATRIX</code> and <code>PROJECTION_MATRIX</code> in canvas_item shaders get a note and no rewrite.</p>
+<p>I ran it on five Godot 3 shaders (screen distortion, depth fade, vertex wave, canvas blur, canvas dissolve). All five failed on Godot 4.4.1 and 4.8 before conversion and compiled clean after it. A clean compile doesn't prove the look matches, so I'd run the scene once. I haven't tried shaders over a few hundred lines.</p>
+
+<h2>What comes next, in the pack</h2>
+<p>If you're moving a frost or light effect, <a href="https://gennai.itch.io/ice-frost-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-3-to-4-shader-converter">Ice and Frost VFX for Godot 4</a> and <a href="https://gennai.itch.io/light-shafts-ambient-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-3-to-4-shader-converter">Light Shafts and Ambient VFX</a> are already written for Godot 4. For 4.4 to 4.7 changes, see <a href="../godot-4-4-to-4-7-shader-errors.html">Godot 4.4 to 4.7 shader errors</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<script>
+(function(){
+var RENDER_MAP={
+ 'depth_draw_alpha_prepass':['depth_prepass_alpha','renamed in Godot 4'],
+ 'depth_test_disable':['depth_test_disabled','renamed in Godot 4'],
+ 'diffuse_oren_nayar':['diffuse_burley','Oren-Nayar was removed; Burley is the closest'],
+ 'specular_phong':['specular_schlick_ggx','Phong was removed; Schlick-GGX is the default'],
+ 'specular_blinn':['specular_schlick_ggx','Blinn was removed; Schlick-GGX is the default'],
+ 'async_visible':['','async modes were removed'],
+ 'async_hidden':['','async modes were removed']
+};
+var SPATIAL_NAMES=[
+ ['INV_CAMERA_MATRIX','VIEW_MATRIX','INV_CAMERA_MATRIX is VIEW_MATRIX in Godot 4'],
+ ['CAMERA_MATRIX','INV_VIEW_MATRIX','CAMERA_MATRIX is INV_VIEW_MATRIX in Godot 4'],
+ ['WORLD_MATRIX','MODEL_MATRIX','WORLD_MATRIX is MODEL_MATRIX in Godot 4'],
+ ['ALPHA_SCISSOR','ALPHA_SCISSOR_THRESHOLD','renamed'],
+ ['NORMALMAP_DEPTH','NORMAL_MAP_DEPTH','renamed'],
+ ['NORMALMAP','NORMAL_MAP','renamed'],
+ ['TRANSMISSION','BACKLIGHT','TRANSMISSION is BACKLIGHT in Godot 4']
+];
+var CANVAS_NAMES=[['WORLD_MATRIX','MODEL_MATRIX','WORLD_MATRIX is MODEL_MATRIX in Godot 4']];
+var HINTS=[
+ ['hint_black_albedo','source_color, hint_default_black','hint_black_albedo became source_color plus hint_default_black'],
+ ['hint_albedo','source_color','hint_albedo became source_color'],
+ ['hint_color','source_color','hint_color became source_color'],
+ ['hint_white','hint_default_white','hint_white became hint_default_white'],
+ ['hint_black','hint_default_black','hint_black became hint_default_black'],
+ ['hint_aniso','hint_anisotropy','hint_aniso became hint_anisotropy']
+];
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function convert(src){
+ var lines=src.replace(/\r\n?/g,'\n').split('\n');
+ var tm=/(^|\n)\s*shader_type\s+(\w+)/.exec(lines.join('\n'));
+ var type=tm?tm[2]:'spatial';
+ var changes=[],notes=[],noteSet={};
+ function note(k,t){if(!noteSet[k]){noteSet[k]=1;notes.push(t);}}
+ var usesScreen=false,usesDepth=false,screenLod=false;
+ var out=[];var inBlock=false;
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i];var reasons=[];
+  // split into code / comment pieces
+  var pieces=[];var rest=line;
+  while(rest.length){
+   if(inBlock){var e=rest.indexOf('*/');if(e<0){pieces.push([rest,false]);rest='';}else{pieces.push([rest.slice(0,e+2),false]);rest=rest.slice(e+2);inBlock=false;}}
+   else{var a=rest.indexOf('//'),b=rest.indexOf('/*');
+    if(a>=0&&(b<0||a<b)){pieces.push([rest.slice(0,a),true]);pieces.push([rest.slice(a),false]);rest='';}
+    else if(b>=0){pieces.push([rest.slice(0,b),true]);rest=rest.slice(b);inBlock=true;var e2=rest.indexOf('*/',2);if(e2>=0){pieces.push([rest.slice(0,e2+2),false]);rest=rest.slice(e2+2);inBlock=false;}else{pieces.push([rest,false]);rest='';}}
+    else{pieces.push([rest,true]);rest='';}}
+  }
+  for(var p=0;p<pieces.length;p++){
+   if(!pieces[p][1])continue;
+   var s=pieces[p][0];
+   if(/^\s*uniform\b/.test(s)||/\buniform\b/.test(s)){
+    HINTS.forEach(function(h){var re=new RegExp('\\b'+h[0]+'\\b','g');if(re.test(s)){s=s.replace(re,h[1]);reasons.push(h[2]);}});
+   }
+   if(/^\s*render_mode\b/.test(s)){
+    s=s.replace(/(render_mode\s+)([^;]*)(;)/,function(m,a,list,c){
+     var items=list.split(',').map(function(x){return x.trim();}).filter(Boolean);var res=[];
+     items.forEach(function(it){var r=RENDER_MAP[it];if(r){reasons.push(it+': '+r[1]);if(r[0]&&res.indexOf(r[0])<0)res.push(r[0]);}else if(res.indexOf(it)<0)res.push(it);});
+     return res.length?a+res.join(', ')+c:'';});
+   }
+   var names=type==='spatial'?SPATIAL_NAMES:(type==='canvas_item'?CANVAS_NAMES:[]);
+   if(type==='spatial'){
+    s=s.replace(/\bCLEARCOAT_GLOSS\s*=\s*([^;]+);/g,function(m,v){reasons.push('CLEARCOAT_GLOSS is CLEARCOAT_ROUGHNESS with the value flipped');return 'CLEARCOAT_ROUGHNESS = 1.0 - ('+v.trim()+');';});
+    if(/\bCLEARCOAT_GLOSS\b/.test(s))note('cg','CLEARCOAT_GLOSS is still read on line '+(i+1)+'. Godot 4 has CLEARCOAT_ROUGHNESS, which is the opposite value (1.0 minus the gloss). Fix that line by hand.');
+   }
+   names.forEach(function(n){var re=new RegExp('\\b'+n[0]+'\\b','g');if(re.test(s)){s=s.replace(re,n[1]);reasons.push(n[2]);}});
+   if(type==='canvas_item'){
+    if(/\bEXTRA_MATRIX\b/.test(s))note('ex','EXTRA_MATRIX on line '+(i+1)+' has no one-to-one name in Godot 4 canvas_item shaders. Compile it as-is and read the error. CANVAS_MATRIX and SCREEN_MATRIX are the nearest built-ins.');
+    if(/\bPROJECTION_MATRIX\b/.test(s))note('pm','PROJECTION_MATRIX on line '+(i+1)+' does not exist in Godot 4 canvas_item shaders. SCREEN_MATRIX is the nearest built-in. Check the maths by hand.');
+   }
+   if(/\bSCREEN_TEXTURE\b/.test(s)){usesScreen=true;if(/textureLod\s*\(\s*SCREEN_TEXTURE/.test(s))screenLod=true;s=s.replace(/\bSCREEN_TEXTURE\b/g,'screen_texture');reasons.push('SCREEN_TEXTURE became a uniform with hint_screen_texture');}
+   if(/\bDEPTH_TEXTURE\b/.test(s)){usesDepth=true;s=s.replace(/\bDEPTH_TEXTURE\b/g,'depth_texture');reasons.push('DEPTH_TEXTURE became a uniform with hint_depth_texture');}
+   pieces[p][0]=s;
+  }
+  var nl=pieces.map(function(x){return x[0];}).join('');
+  if(nl!==line){changes.push({line:i+1,before:line,after:nl,why:reasons.filter(function(v,j,a){return a.indexOf(v)===j;}).join('; ')});}
+  out.push(nl);
+ }
+ var text=out.join('\n');
+ var add=[];
+ if(usesScreen&&!/uniform\s+sampler2D\s+screen_texture/.test(text))add.push('uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, '+(screenLod?'filter_linear_mipmap':'filter_nearest')+';');
+ if(usesDepth&&!/uniform\s+sampler2D\s+depth_texture/.test(text))add.push('uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;');
+ if(add.length){
+  var idx=-1;for(var k=0;k<out.length;k++){if(/^\s*(shader_type|render_mode)\b/.test(out[k]))idx=k;}
+  out.splice(idx+1,0,'');for(var q=0;q<add.length;q++)out.splice(idx+2+q,0,add[q]);
+  changes.push({line:idx+2,before:'',after:add.join('\n'),why:'added: Godot 4 has no built-in screen or depth sampler, so the shader declares its own',added:true});
+ }
+ if(usesDepth)note('depth','This shader reads the depth texture. Godot 3 stored depth in 0..1 and scripts rebuilt the position with depth * 2.0 - 1.0. Godot 4 uses Vulkan-style depth, so use the 0..1 value as it is and build the clip position as vec3(SCREEN_UV * 2.0 - 1.0, depth) before multiplying by INV_PROJECTION_MATRIX. Any line that still has "* 2.0 - 1.0" on the depth value needs a hand check.');
+ text=out.join('\n');
+ if(/\buniform\s+sampler2D\b(?![^;]*\b(repeat_enable|repeat_disable|filter_\w+))/.test(text.replace(/\buniform\s+sampler2D\s+(screen_texture|depth_texture)[^;]*;/g,'')))note('rep','This shader has texture uniforms with no repeat or filter hint. In Godot 3 those flags came from the texture import settings. In Godot 4 a uniform without hints uses the default (linear filter, no repeat), so a tiled texture needs repeat_enable on the uniform.');
+ if(type==='particles')note('part','shader_type particles is not converted by this tool. Compile it on Godot 4 and fix the lines the error points at.');
+ if(!tm)note('type','No shader_type line was found, so this was treated as a spatial shader.');
+ return {type:type,text:text,changes:changes,notes:notes};
+}
+window.convertShader3to4=convert;
+})();
+
+(function(){
+var EX1="shader_type spatial;\nrender_mode depth_test_disable, async_visible, vertex_lighting, cull_disabled;\n\nuniform float amp = 0.2;\nuniform sampler2D nmap : hint_normal;\n\n/* the old code read the camera\n   with CAMERA_MATRIX here */\nvoid vertex() {\n\tvec3 world = (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tvec3 cam = CAMERA_MATRIX[3].xyz; // camera position\n\tVERTEX.y += sin(world.x * 2.0 + TIME) * amp * length(cam - world) * 0.01;\n\tvec3 view_pos = (INV_CAMERA_MATRIX * vec4(world, 1.0)).xyz;\n\tCOLOR = vec4(view_pos.z * 0.01);\n}\n\nvoid fragment() {\n\tALBEDO = vec3(0.2, 0.5, 0.8);\n\tALPHA_SCISSOR = 0.3;\n\tNORMALMAP = texture(nmap, UV).xyz;\n\tNORMALMAP_DEPTH = 0.5;\n\tTRANSMISSION = vec3(0.4);\n\tCLEARCOAT_GLOSS = 0.8;\n\tCLEARCOAT = 0.5;\n}\n", EX2="shader_type spatial;\nrender_mode unshaded, depth_draw_alpha_prepass, specular_phong;\n\nuniform vec4 tint : hint_color = vec4(0.1, 0.4, 0.6, 1.0);\nuniform sampler2D distort_tex : hint_albedo;\nuniform sampler2D normal_tex : hint_normal;\nuniform float strength : hint_range(0, 1) = 0.05;\n\nvoid fragment() {\n\tvec2 n = texture(normal_tex, UV + TIME * 0.05).rg * 2.0 - 1.0;\n\tvec3 scene = texture(SCREEN_TEXTURE, SCREEN_UV + n * strength).rgb;\n\tALBEDO = mix(scene, tint.rgb, 0.3);\n}\n";
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function run(){
+ var r=window.convertShader3to4($("src").value);
+ $("out").value=r.text;
+ var h="";
+ if(!r.changes.length){h='<p class="meta">No changed lines.</p>'}
+ else{h='<table><thead><tr><th>Line</th><th>Before</th><th>After</th><th>Why</th></tr></thead><tbody>';
+  r.changes.forEach(function(c){h+="<tr><td>"+(c.added?"+":c.line)+"</td><td><code>"+esc(c.before.trim())+"</code></td><td><code>"+esc(c.after.trim())+"</code></td><td>"+esc(c.why)+"</td></tr>"});
+  h+="</tbody></table>"}
+ $("changes").innerHTML=h;
+ $("notes").innerHTML=r.notes.length?r.notes.map(function(n){return "<li>"+esc(n)+"</li>"}).join(""):'<li class="meta">Nothing to check.</li>';
+ $("status").textContent=r.changes.length+" change(s)";
+}
+$("go").onclick=run;
+$("ex1").onclick=function(){$("src").value=EX1;run()};
+$("ex2").onclick=function(){$("src").value=EX2;run()};
+$("copy").onclick=function(){var o=$("out");o.select();try{navigator.clipboard.writeText(o.value)}catch(e){document.execCommand("copy")}$("status").textContent="Copied"};
+$("dl").onclick=function(){var b=new Blob([$("out").value],{type:"text/plain"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="converted.gdshader";document.body.appendChild(a);a.click();a.remove()};
+})();
+
+</script>
+</body>
+</html>

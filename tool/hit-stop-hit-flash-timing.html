@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit-Stop and Hit-Flash Timing Tool for Godot 4 (time_scale, flash shader)</title>
+<meta name="description" content="Set the freeze length, slow-down and flash color of a hit, preview the loop, then copy the GDScript and flash shader. Engine.time_scale or per-node freeze, 2D and 3D. Output tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/tool/hit-stop-hit-flash-timing.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hit-Stop and Hit-Flash Timing Tool for Godot 4 (time_scale, flash shader)">
+<meta property="og:description" content="Set the freeze length, slow-down and flash color of a hit, preview the loop, then copy the GDScript and flash shader. Engine.time_scale or per-node freeze, 2D and 3D. Output tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/tool/hit-stop-hit-flash-timing.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_hit_flash_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "WebApplication",
+ "name": "Hit-Stop and Hit-Flash Timing Tool for Godot 4",
+ "description": "Set hit-stop length, slow-down and flash color, preview the loop, then copy the GDScript and flash shader for Godot 4.",
+ "url": "https://kai777123.github.io/gennai-vfx/tool/hit-stop-hit-flash-timing.html",
+ "applicationCategory": "DeveloperApplication",
+ "operatingSystem": "Any (browser)",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"}
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="../">gennai<b>/</b>vfx-notes</a><nav><a href="../#guides">Guides</a><a href="../#fixes">Fixes</a><a href="../free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
+<h1>Hit-Stop and Hit-Flash Timing for Godot 4</h1>
+<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+
+<p>Choose how long a hit freezes the game and how the target flashes. You'll get a GDScript and a flash shader to copy. I built it because I kept guessing these numbers, and I didn't enjoy restarting my game each time to see them.</p>
+
+<figure>
+<canvas id="view" width="640" height="360" style="width:100%;height:auto;display:block;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Preview of a hit with hit-stop and flash"></canvas>
+<figcaption>I made the dots in the back so you can see what still moves during a freeze. Click to replay.</figcaption>
+</figure>
+
+<div class="demo"><button type="button" id="replay">Replay hit</button> <label><input type="checkbox" id="auto" checked> loop</label></div>
+
+<div class="t"><table>
+<tbody>
+<tr><td><label for="method">Freeze method</label></td><td><select id="method"><option value="global">Whole game (Engine.time_scale)</option><option value="node">Only the nodes you pass in (process_mode)</option></select></td><td></td></tr>
+<tr><td><label for="dim">Flash shader</label></td><td><select id="dim"><option value="2d">2D (canvas_item, Sprite2D and friends)</option><option value="3d">3D (spatial overlay, MeshInstance3D)</option></select></td><td></td></tr>
+<tr><td><label for="stop">Freeze time (ms)</label></td><td><input id="stop" type="range" min="0" max="300" step="5" value="80" style="width:100%"></td><td><output id="vstop"></output></td></tr>
+<tr><td><label for="scale">Speed while frozen</label></td><td><input id="scale" type="range" min="0" max="1" step="0.05" value="0" style="width:100%"></td><td><output id="vscale"></output></td></tr>
+<tr><td><label for="flash">Flash fade (ms)</label></td><td><input id="flash" type="range" min="10" max="400" step="10" value="120" style="width:100%"></td><td><output id="vflash"></output></td></tr>
+<tr><td><label for="color">Flash color</label></td><td><input id="color" type="color" value="#ffffff"></td><td><output id="vcolor"></output></td></tr>
+<tr><td><label for="curve">Fade curve</label></td><td><select id="curve"><option value="linear">Linear</option><option value="out" selected>Ease out (quick drop, soft end)</option><option value="sharp">Sharp (almost gone at once)</option></select></td><td></td></tr>
+<tr><td><label for="hold">Hold flash</label></td><td><label><input type="checkbox" id="hold" checked> stay fully lit during the freeze, then fade</label></td><td></td></tr>
+</tbody>
+</table></div>
+
+<p><button type="button" data-preset="light">Light hit</button> <button type="button" data-preset="heavy">Heavy hit</button> <button type="button" data-preset="crit">Critical</button> <button type="button" data-preset="slow">Slow-mo hit</button></p>
+
+<figure>
+<canvas id="graph" width="640" height="150" style="width:100%;height:auto;display:block;background:#0c0d10;border:1px solid var(--line);border-radius:8px" aria-label="Time scale and flash strength over time"></canvas>
+<figcaption id="info"></figcaption>
+</figure>
+
+<h2>Your script</h2>
+<p>Save it as <code>hit_stop.gd</code>.</p>
+<p><button type="button" id="copy1">Copy script</button> <button type="button" id="dl1">Download hit_stop.gd</button> <span id="copied1" role="status"></span></p>
+<pre><code id="out1"></code></pre>
+
+<h2>Your flash shader</h2>
+<p>Save it as <code>hit_flash.gdshader</code> in the same folder.</p>
+<p><button type="button" id="copy2">Copy shader</button> <button type="button" id="dl2">Download hit_flash.gdshader</button> <span id="copied2" role="status"></span></p>
+<pre><code id="out2"></code></pre>
+
+<h2>How to use it</h2>
+<ol>
+<li>Move the sliders until a hit feels right to you. I'd start a light one near 3 frames of freeze and a heavy one near 6 to 8.</li>
+<li>Copy both files into your project folder, side by side.</li>
+<li>Add <code>hit_stop.gd</code> as an Autoload named <code>HitStop</code> (Project Settings, Globals, Autoload), then call it when damage lands.</li>
+</ol>
+
+<h2>Using it in Godot</h2>
+<p id="usage"></p>
+<pre><code id="out3"></code></pre>
+<p>The script puts a <code>ShaderMaterial</code> on the target while it flashes, then takes it off so your own material comes back. If another script drives that material during the hit, check they don't fight.</p>
+
+<h2>What this doesn't do</h2>
+<p>With the whole game method, physics, animation and your own timers all slow down. The script's timer and tween ignore the time scale, so they'll still finish on real time. Anything else you wait on with <code>create_timer</code> takes longer unless you pass the same flag.</p>
+<p>With the node method, only the nodes you pass in stop. Turning off <code>process_mode</code> stops <code>_process</code>, physics and AnimationPlayer in that branch. I wouldn't expect it to stop particles already running on the GPU, and there's no speed setting since a node is either on or off.</p>
+<p>I drew the preview with a block and some dots, and your animation will change the feel, so treat the numbers as a first pass. The 3D flash uses <code>material_overlay</code>, so the mesh needs to be a <code>GeometryInstance3D</code>.</p>
+<p>The flash mixes toward one color, like in <a href="../hit-flash-godot-4.html">my hit flash guide</a>. I'd add a camera kick with my <a href="screen-shake-tuner.html">screen shake tuner</a>.</p>
+
+<h2>If you want it built for you</h2>
+<p>I made this for timing. My <a href="https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=hit-stop-hit-flash-timing">Blood &amp; Hit VFX for Godot 4</a> has splashes, sparks and decals for that frame, and it works on all three renderers.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var S={method:"global",dim:"2d",stop:80,scale:0,flash:120,color:"#ffffff",curve:"out",hold:true,auto:true};
+var PRESETS={
+ light:{stop:50,scale:0,flash:100,color:"#ffffff",curve:"out",hold:true,method:"global"},
+ heavy:{stop:110,scale:0,flash:160,color:"#ffffff",curve:"out",hold:true,method:"global"},
+ crit:{stop:90,scale:0.1,flash:200,color:"#ff3b30",curve:"sharp",hold:true,method:"global"},
+ slow:{stop:220,scale:0.1,flash:180,color:"#ffd34d",curve:"linear",hold:false,method:"global"}
+};
+function fmt(n){var s=String(Number(n.toFixed(3)));return s.indexOf(".")<0?s+".0":s;}
+function cfg(){
+  S.method=$("method").value;S.dim=$("dim").value;S.stop=+$("stop").value;S.scale=+$("scale").value;
+  S.flash=+$("flash").value;S.color=$("color").value;S.curve=$("curve").value;S.hold=$("hold").checked;S.auto=$("auto").checked;
+}
+function rgb(){var h=S.color;return [parseInt(h.substr(1,2),16)/255,parseInt(h.substr(3,2),16)/255,parseInt(h.substr(5,2),16)/255];}
+function curveV(u){u=Math.min(Math.max(u,0),1);
+  if(S.curve==="linear")return 1-u;
+  if(S.curve==="out")return 1-(1-(1-u)*(1-u));
+  return u>=1?0:1-(u===0?0:Math.pow(2,10*u-10)*-1+1)+0;
+}
+/* flash strength at t ms after impact. Godot: EASE_OUT on a tween from 1 to 0 */
+function flashAt(t){
+  var h=(S.hold&&S.stop>0)?S.stop:0;
+  if(t<h)return 1;
+  var u=(t-h)/S.flash;if(u>=1)return 0;
+  if(S.curve==="linear")return 1-u;
+  if(S.curve==="out")return 1-(1-Math.pow(1-u,2));
+  return 1-(u===0?0:1-Math.pow(2,-10*u));
+}
+function scaleAt(t){return t<S.stop?(S.method==="global"?S.scale:0):1;}
+
+function labels(){
+  $("vstop").textContent=S.stop+" ms ("+(S.stop*0.06).toFixed(1)+" frames at 60 fps)";
+  $("vscale").textContent=S.method==="global"?fmt(S.scale):"not used (nodes are off, not slowed)";
+  $("scale").disabled=S.method!=="global";
+  $("vflash").textContent=S.flash+" ms";
+  $("vcolor").textContent=S.color;
+}
+function info(){
+  var h=(S.hold&&S.stop>0)?S.stop:0,end=h+S.flash;
+  var txt="Green line: game speed. Yellow line: flash strength. ";
+  txt+=S.stop>0?("Frozen for "+S.stop+" ms ("+(S.stop*0.06).toFixed(1)+" frames at 60 fps)"+(S.method==="global"&&S.scale>0?", running at "+fmt(S.scale)+"x":"")+". "):"No freeze. ";
+  txt+="The flash is gone "+end+" ms after the hit.";
+  $("info").textContent=txt;
+}
+
+/* ---------- scripts ---------- */
+function curveCode(){
+  if(S.curve==="out")return ".set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)";
+  if(S.curve==="sharp")return ".set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)";
+  return "";
+}
+function genScript(){
+  var g=S.method==="global",d3=S.dim==="3d",T=d3?"GeometryInstance3D":"CanvasItem",P=d3?"material_overlay":"material",c=rgb();
+  var L=[];
+  L.push("extends Node");
+  L.push("# Add as an Autoload named HitStop. Call HitStop.hit(target) when damage lands.");
+  L.push("# STOP_TIME is real seconds. The timer and the flash tween ignore Engine.time_scale.");
+  L.push("");
+  L.push("const STOP_TIME := "+fmt(S.stop/1000));
+  if(g)L.push("const STOP_SCALE := "+fmt(S.scale)+"  # Engine.time_scale while frozen");
+  L.push("const FLASH_TIME := "+fmt(S.flash/1000));
+  L.push("const FLASH_COLOR := Color("+fmt(c[0])+", "+fmt(c[1])+", "+fmt(c[2])+")");
+  L.push("const HOLD_FLASH := "+(S.hold?"true":"false")+"  # stay fully lit during the freeze");
+  L.push("const FLASH_SHADER := preload(\"res://hit_flash.gdshader\")");
+  L.push("");
+  if(g){
+    L.push("var _stopping := false");
+    L.push("");
+    L.push("func hit(target: "+T+") -> void:");
+    L.push("\t_flash(target)");
+    L.push("\t_stop()");
+    L.push("");
+    L.push("func _stop() -> void:");
+    L.push("\tif STOP_TIME <= 0.0 or _stopping:");
+    L.push("\t\treturn");
+    L.push("\t_stopping = true");
+    L.push("\tEngine.time_scale = STOP_SCALE");
+    L.push("\tawait get_tree().create_timer(STOP_TIME, true, false, true).timeout");
+    L.push("\tEngine.time_scale = 1.0");
+    L.push("\t_stopping = false");
+  }else{
+    L.push("# freeze: the nodes that should stop, for example the attacker and the victim.");
+    L.push("func hit(target: "+T+", freeze: Array = []) -> void:");
+    L.push("\t_flash(target)");
+    L.push("\t_stop(freeze)");
+    L.push("");
+    L.push("func _stop(nodes: Array) -> void:");
+    L.push("\tif STOP_TIME <= 0.0:");
+    L.push("\t\treturn");
+    L.push("\tvar saved := {}");
+    L.push("\tfor n in nodes:");
+    L.push("\t\tif n != null and n.process_mode != Node.PROCESS_MODE_DISABLED:");
+    L.push("\t\t\tsaved[n] = n.process_mode");
+    L.push("\t\t\tn.process_mode = Node.PROCESS_MODE_DISABLED");
+    L.push("\tawait get_tree().create_timer(STOP_TIME, true, false, true).timeout");
+    L.push("\tfor n in saved:");
+    L.push("\t\tif is_instance_valid(n):");
+    L.push("\t\t\tn.process_mode = saved[n]");
+  }
+  L.push("");
+  L.push("func _flash(target: "+T+") -> void:");
+  L.push("\tvar mat: ShaderMaterial = target.get_meta(\"hit_mat\") if target.has_meta(\"hit_mat\") else null");
+  L.push("\tif mat == null:");
+  L.push("\t\tmat = ShaderMaterial.new()");
+  L.push("\t\tmat.shader = FLASH_SHADER");
+  L.push("\t\tmat.set_shader_parameter(\"flash_color\", FLASH_COLOR)");
+  L.push("\t\ttarget.set_meta(\"hit_mat\", mat)");
+  L.push("\tif target."+P+" != mat:");
+  L.push("\t\ttarget.set_meta(\"hit_prev\", target."+P+")");
+  L.push("\t\ttarget."+P+" = mat");
+  L.push("\tmat.set_shader_parameter(\"flash\", 1.0)");
+  L.push("\tvar old: Tween = target.get_meta(\"hit_tween\") if target.has_meta(\"hit_tween\") else null");
+  L.push("\tif old != null and old.is_valid():");
+  L.push("\t\told.kill()");
+  L.push("\tvar tw := create_tween().set_ignore_time_scale(true)");
+  L.push("\ttarget.set_meta(\"hit_tween\", tw)");
+  L.push("\tif HOLD_FLASH and STOP_TIME > 0.0:");
+  L.push("\t\ttw.tween_interval(STOP_TIME)");
+  L.push("\ttw.tween_property(mat, \"shader_parameter/flash\", 0.0, FLASH_TIME)"+curveCode());
+  L.push("\ttw.finished.connect(_restore.bind(target, mat))");
+  L.push("");
+  L.push("func _restore(target, mat) -> void:");
+  L.push("\tif is_instance_valid(target) and target."+P+" == mat:");
+  L.push("\t\ttarget."+P+" = target.get_meta(\"hit_prev\") if target.has_meta(\"hit_prev\") else null");
+  return L.join("\n")+"\n";
+}
+function genShader(){
+  if(S.dim==="3d"){
+    return ["shader_type spatial;","render_mode unshaded, blend_add, depth_draw_never;","","uniform vec4 flash_color : source_color = vec4(1.0);","uniform float flash : hint_range(0.0, 1.0) = 0.0;","","void fragment() {","\tALBEDO = flash_color.rgb * flash;","}"].join("\n")+"\n";
+  }
+  return ["shader_type canvas_item;","","uniform vec4 flash_color : source_color = vec4(1.0);","uniform float flash : hint_range(0.0, 1.0) = 0.0;","","void fragment() {","\tvec4 c = texture(TEXTURE, UV);","\tCOLOR = vec4(mix(c.rgb, flash_color.rgb, flash), c.a);","}"].join("\n")+"\n";
+}
+function genUse(){
+  var d3=S.dim==="3d",tn=d3?"$Enemy/Mesh":"$Enemy/Sprite2D";
+  if(S.method==="global"){
+    $("usage").innerHTML="Add <code>hit_stop.gd</code> as an Autoload called <code>HitStop</code>. Pass the "+(d3?"<code>MeshInstance3D</code>":"<code>Sprite2D</code> (or any <code>CanvasItem</code>)")+" that takes the hit. The whole game slows down and comes back by itself.";
+    return "# when the enemy takes damage\nHitStop.hit("+tn+")\n";
+  }
+  $("usage").innerHTML="Add <code>hit_stop.gd</code> as an Autoload called <code>HitStop</code>. The first argument is the "+(d3?"<code>MeshInstance3D</code>":"<code>Sprite2D</code> (or any <code>CanvasItem</code>)")+" that flashes. The array lists the nodes to stop, and each one must be the root of whatever moves or animates, such as the character body, not only its sprite.";
+  return "# when the enemy takes damage\nHitStop.hit("+tn+", [$Enemy, $Player])\n";
+}
+
+/* ---------- preview ---------- */
+var cv=$("view"),cx=cv.getContext("2d"),gr=$("graph"),gx=gr.getContext("2d");
+var dots=[];for(var i=0;i<46;i++)dots.push({x:Math.random()*640,y:20+Math.random()*320,v:30+Math.random()*60});
+var CONTACT=0.4;
+var run;
+function restart(){run={gc:0,pc:0,real:0,hit:false,since:0,done:0,idle:0};}
+restart();
+function ease(u){return 1-(1-u)*(1-u);}
+function step(dt){
+  var r=run;r.real+=dt;
+  var inStop=r.hit&&r.since*1000<S.stop;
+  var gs=1;
+  if(inStop)gs=S.method==="global"?S.scale:0;
+  var ps=(S.method==="global"&&inStop)?S.scale:1;
+  r.gc+=dt*gs;r.pc+=dt*ps;
+  if(r.hit)r.since+=dt;
+  if(!r.hit&&r.gc>=CONTACT){r.hit=true;r.since=0;r.gc=CONTACT;}
+  if(r.hit){r.done=r.since*1000;}
+  if(r.hit&&r.gc>1.5&&r.since*1000>S.stop+S.flash+100){
+    r.idle+=dt;if(r.idle>0.6){if(S.auto)restart();else r.idle=0.6;}
+  }
+}
+function drawScene(){
+  var r=run,W=640,H=360;
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle="#0c0d10";cx.fillRect(0,0,W,H);
+  cx.fillStyle="rgba(180,190,210,0.5)";
+  for(var i=0;i<dots.length;i++){var d=dots[i];var x=(d.x+d.v*r.pc)%660-10;cx.fillRect(x,d.y,3,3);}
+  var ax,tx=380,ty=190;
+  if(r.gc<CONTACT){var u=r.gc/CONTACT;ax=80+210*u*u;}
+  else{var u2=Math.min((r.gc-CONTACT)/0.4,1);ax=290-120*ease(u2);}
+  var kt=r.gc>=CONTACT?Math.min((r.gc-CONTACT)/0.35,1):0;
+  tx=380+60*ease(kt);
+  /* target */
+  var f=r.hit?flashAt(r.since*1000):0,c=rgb();
+  cx.fillStyle="#8c93a3";cx.fillRect(tx-30,ty-40,60,80);
+  if(f>0){cx.globalAlpha=f;cx.fillStyle="rgb("+Math.round(c[0]*255)+","+Math.round(c[1]*255)+","+Math.round(c[2]*255)+")";cx.fillRect(tx-30,ty-40,60,80);cx.globalAlpha=1;}
+  /* attacker */
+  cx.fillStyle="#ff8a2a";cx.fillRect(ax-30,ty-25,60,50);
+  /* hud, never frozen */
+  var sc=(r.hit&&r.since*1000<S.stop)?(S.method==="global"?S.scale:1):1;
+  cx.fillStyle="#e8eaf0";cx.font="14px sans-serif";
+  cx.fillText("Engine.time_scale = "+sc.toFixed(2),12,22);
+  cx.fillText((r.hit&&r.since*1000<S.stop)?"frozen":"running",12,42);
+}
+function drawGraph(){
+  var W=640,H=150,pad=12,end=(S.hold&&S.stop>0?S.stop:0)+S.flash;
+  var T=Math.max(300,end+100,S.stop+100);
+  gx.clearRect(0,0,W,H);gx.fillStyle="#0c0d10";gx.fillRect(0,0,W,H);
+  function X(t){return pad+(W-2*pad)*t/T;}
+  function Y(v){return H-18-(H-36)*v;}
+  gx.strokeStyle="rgba(255,255,255,0.12)";gx.fillStyle="rgba(200,205,215,0.7)";gx.font="11px sans-serif";gx.lineWidth=1;
+  for(var t=0;t<=T;t+=100){gx.beginPath();gx.moveTo(X(t),10);gx.lineTo(X(t),H-18);gx.stroke();gx.fillText(t+" ms",X(t)+2,H-4);}
+  if(S.stop>0){gx.fillStyle="rgba(255,138,42,0.16)";gx.fillRect(X(0),10,X(S.stop)-X(0),H-28);}
+  function line(fn,col){gx.strokeStyle=col;gx.lineWidth=2;gx.beginPath();for(var k=0;k<=300;k++){var t2=T*k/300;var px=X(t2),py=Y(fn(t2));if(k===0)gx.moveTo(px,py);else gx.lineTo(px,py);}gx.stroke();}
+  line(scaleAt,"#5ad17a");
+  line(flashAt,"#ffd34d");
+  if(run.hit){var px2=X(Math.min(run.since*1000,T));gx.strokeStyle="#ffffff";gx.lineWidth=1;gx.beginPath();gx.moveTo(px2,10);gx.lineTo(px2,H-18);gx.stroke();}
+}
+var last=performance.now();
+function loop(now){
+  var dt=Math.min((now-last)/1000,0.05);last=now;
+  step(dt);drawScene();drawGraph();
+  requestAnimationFrame(loop);
+}
+
+function refresh(){
+  cfg();labels();
+  $("out1").textContent=genScript();$("out2").textContent=genShader();$("out3").textContent=genUse();
+  info();
+}
+["method","dim","stop","scale","flash","color","curve","hold","auto"].forEach(function(id){
+  $(id).addEventListener(id==="color"||id.length>0?"input":"change",refresh);
+  $(id).addEventListener("change",refresh);
+});
+$("replay").addEventListener("click",restart);
+cv.addEventListener("click",restart);
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var p=PRESETS[btn.getAttribute("data-preset")];
+    $("stop").value=p.stop;$("scale").value=p.scale;$("flash").value=p.flash;$("color").value=p.color;$("curve").value=p.curve;$("hold").checked=p.hold;$("method").value=p.method;
+    refresh();restart();
+  });
+});
+function fallback(t,done){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}
+function wire(cb,db,msg,src,name){
+  $(cb).addEventListener("click",function(){
+    var t=$(src).textContent;
+    function done(){$(msg).textContent="Copied.";setTimeout(function(){$(msg).textContent="";},1500);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});}
+    else fallback(t,done);
+  });
+  $(db).addEventListener("click",function(){
+    var b=new Blob([$(src).textContent],{type:"text/plain"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  });
+}
+wire("copy1","dl1","copied1","out1","hit_stop.gd");
+wire("copy2","dl2","copied2","out2","hit_flash.gdshader");
+refresh();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

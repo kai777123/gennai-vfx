@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kai777123.github.io/gennai-vfx/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/fire-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/lightning-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/ice-effect-godot-4.html</loc><lastmod>2026-10-29</lastmod></url>
@@ -29,4 +29,30 @@
   <url><loc>https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://kai777123.github.io/gennai-vfx/free-godot-4-vfx.html</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/energy-shield-force-field-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/fireflies-effect-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/fog-effect-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/footsteps-dust-footprints-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/laser-beam-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/laser-beam-2d-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/lava-shader-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/pixel-art-explosion-2d-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/shockwave-heat-distortion-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/smoke-effect-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/snow-effect-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/glow-bloom-not-working-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/gpu-vs-cpu-particles-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/particles-stutter-first-time-godot-4.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/fire-gradient-to-godot.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-3-to-4-shader-converter.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-dissolve-shader-generator.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-noise-texture-designer.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-particle-preset-builder.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-shader-error-lookup.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/godot-vfx-performance-budget.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/hit-stop-hit-flash-timing.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/pixel-art-explosion-palette.html</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://kai777123.github.io/gennai-vfx/tool/screen-shake-tuner.html</loc><lastmod>2026-12-23</lastmod></url>
 </urlset>

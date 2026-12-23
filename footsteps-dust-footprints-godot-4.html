@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footstep dust and footprints in Godot 4 with a pooled script</title>
+<meta name="description" content="Footstep dust puffs and fading footprints for Godot 4 with full code, plus what drew and what did not on Forward+, Mobile and Compatibility in 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/footsteps-dust-footprints-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Footstep dust and footprints in Godot 4 with a pooled script">
+<meta property="og:description" content="Footstep dust puffs and fading footprints for Godot 4 with full code, plus what drew and what did not on Forward+, Mobile and Compatibility in 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/footsteps-dust-footprints-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_footsteps_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Footstep dust and footprints in Godot 4 with a pooled script",
+ "description": "Footstep dust puffs and fading footprints for Godot 4 with full code, plus what drew and what did not on Forward+, Mobile and Compatibility in 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/footsteps-dust-footprints-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_footsteps_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "Ground & Rock VFX for Godot 4",
+  "url": "https://gennai.itch.io/ground-rock-vfx-godot-4",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Footstep dust and footprints in Godot 4 with a pooled script</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is one <code>step()</code> call each time a foot lands. That restarts a small dust puff from a pool and drops a footprint, which then fades away over eight seconds. You don't need any art. The script draws its own sole and heel texture when it starts, and the same node works for every character in the level.</p>
+
+<figure>
+<img src="img/diy_footsteps_godot4.gif" alt="A capsule walking across a floor in Godot 4, leaving footprints and small dust puffs" width="640" height="360" loading="lazy">
+<figcaption>A walker stepping every 0.6 m. Captured on Godot 4.8, Forward+, with decal footprints.</figcaption>
+</figure>
+
+<h2>The script</h2>
+<p>Save it as <code>footsteps.gd</code>. Add one <code>Footsteps</code> node to your level and call <code>step()</code> with the foot position at ground height and the direction the character faces.</p>
+<p><code>footsteps.gd</code></p>
+<pre><code>class_name Footsteps
+extends Node3D
+# Call step() once per footfall. Dust puffs and footprints come from small pools, so nothing is allocated while walking.
+
+@export var use_decal := true       # false: draw footprints as flat alpha quads instead
+@export var print_life := 8.0       # seconds before a footprint has faded out
+@export var pool_size := 24
+@export var prints := true          # false: dust only
+
+var _dust: Array[GPUParticles3D] = []
+var _prints: Array[Node3D] = []
+var _print_age: Array[float] = []
+var _dust_i := 0
+var _print_i := 0
+var _tex: ImageTexture
+
+func _ready() -&gt; void:
+	_tex = _make_print_texture()
+	for i in 8:
+		var p := _make_dust()
+		add_child(p)
+		_dust.append(p)
+	for i in pool_size:
+		var n := _make_print()
+		add_child(n)
+		_prints.append(n)
+		_print_age.append(INF)
+
+func step(pos: Vector3, yaw: float) -&gt; void:
+	var d := _dust[_dust_i]
+	_dust_i = (_dust_i + 1) % _dust.size()
+	d.global_position = pos + Vector3(0, 0.05, 0)
+	d.restart()
+	if not prints:
+		return
+	var i := _print_i
+	_print_i = (_print_i + 1) % _prints.size()
+	var n := _prints[i]
+	n.global_position = pos
+	n.rotation.y = yaw
+	n.visible = true
+	_print_age[i] = 0.0
+	_set_alpha(n, 1.0)
+
+func _process(delta: float) -&gt; void:
+	for i in _prints.size():
+		if _print_age[i] == INF:
+			continue
+		_print_age[i] += delta
+		var a := 1.0 - clampf(_print_age[i] / print_life, 0.0, 1.0)
+		_set_alpha(_prints[i], a)
+		if a &lt;= 0.0:
+			_prints[i].visible = false
+			_print_age[i] = INF
+
+func _set_alpha(n: Node3D, a: float) -&gt; void:
+	if n is Decal:
+		n.modulate = Color(1, 1, 1, a)
+	else:
+		(n as MeshInstance3D).material_override.albedo_color.a = a
+
+func _make_print() -&gt; Node3D:
+	if use_decal:
+		var d := Decal.new()
+		d.size = Vector3(0.26, 0.5, 0.55)   # y is how far the decal reaches into the ground
+		d.texture_albedo = _tex
+		d.visible = false
+		return d
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(0.26, 0.55)
+	m.mesh = q
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _tex
+	mat.render_priority = 1
+	m.material_override = mat
+	m.position.y = 0.012                   # lift it off the ground to avoid z-fighting
+	m.visible = false
+	return m
+
+func _make_print_texture() -&gt; ImageTexture:
+	var img := Image.create(32, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 32:
+			var sole := Vector2((x - 16.0) / 11.0, (y - 22.0) / 20.0).length()
+			var heel := Vector2((x - 16.0) / 8.0, (y - 53.0) / 9.0).length()
+			var a := maxf(1.0 - smoothstep(0.75, 1.0, sole), 1.0 - smoothstep(0.75, 1.0, heel))
+			img.set_pixel(x, y, Color(0.06, 0.04, 0.03, a * 0.85))
+	return ImageTexture.create_from_image(img)
+
+func _make_dust() -&gt; GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 14
+	p.lifetime = 0.8
+	p.one_shot = true
+	p.emitting = false
+	p.explosiveness = 1.0
+	p.local_coords = false
+	p.use_fixed_seed = true
+	p.seed = 7
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.12
+	m.direction = Vector3(0, 0.25, 0)
+	m.spread = 80.0
+	m.initial_velocity_min = 0.3
+	m.initial_velocity_max = 0.9
+	m.gravity = Vector3(0, 0.15, 0)
+	m.damping_min = 1.2
+	m.damping_max = 1.8
+	m.scale_min = 0.6
+	m.scale_max = 1.0
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.4)); sc.add_point(Vector2(1, 1.6))
+	var sct := CurveTexture.new(); sct.curve = sc
+	m.scale_curve = sct
+	var g := Gradient.new()
+	g.set_color(0, Color(0.62, 0.52, 0.4, 0.55)); g.set_color(1, Color(0.62, 0.52, 0.4, 0.0))
+	var gt := GradientTexture1D.new(); gt.gradient = g
+	m.color_ramp = gt
+	p.process_material = m
+	var q := QuadMesh.new(); q.size = Vector2(0.3, 0.3)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	var rg := Gradient.new()
+	rg.set_color(0, Color(1, 1, 1, 1)); rg.set_color(1, Color(1, 1, 1, 0))
+	var tx := GradientTexture2D.new()
+	tx.gradient = rg; tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5)
+	tx.width = 64; tx.height = 64
+	mat.albedo_texture = tx
+	q.material = mat
+	p.draw_pass_1 = q
+	return p</code></pre>
+<p>Calling it from a walking character:</p>
+<pre><code>var footsteps := Footsteps.new()
+add_child(footsteps)
+
+# when a foot lands (from an AnimationPlayer method track, or a distance counter)
+footsteps.step(foot_position, rotation.y)</code></pre>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Pools</td><td>8 dust emitters, 24 prints</td><td>Nothing is created while the character walks. The oldest one is reused.</td></tr>
+<tr><td>Dust</td><td>14 particles, 0.8 s, one shot</td><td>All at once, then it spreads and fades. A fixed seed keeps each puff the same.</td></tr>
+<tr><td>Print as Decal</td><td>size 0.26 x 0.5 x 0.55</td><td>The middle number is how deep it reaches, so it follows bumpy ground.</td></tr>
+<tr><td>Print as quad</td><td><code>use_decal = false</code></td><td>A flat alpha plane 1.2 cm above the floor. It only suits flat ground.</td></tr>
+<tr><td>Fade</td><td><code>print_life = 8.0</code></td><td>Alpha goes down to zero and the print is hidden.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Renderer differences I found</h2>
+<p>This is the part that would have caught me out. Decal footprints didn't draw at all on Godot 4.4.1 with the Compatibility renderer, and there was no error or warning to tell me. They did draw on 4.8 Compatibility, and on Forward+ and Mobile in both versions. I got the flat quad prints in all six runs, though they looked darker on Compatibility. So if you ship to the web on 4.4, set <code>use_decal = false</code>.</p>
+<p>The dust also looked clearly fainter and darker on Compatibility in both versions. If that matters, raise the alpha and brighten the colour in <code>_make_dust()</code> for that renderer.</p>
+
+<h2>Variations</h2>
+<p>Change the gradient colour for snow, mud or sand, and swap in your own texture for boot or paw shapes. For slopes, rotate the node to the floor normal before placing it. I didn't test slopes.</p>
+
+<h2>Where this stops being enough</h2>
+<p>It doesn't know what surface you're on. A real game picks dust, splash or nothing from a raycast and a material tag. The prints don't deform the ground, and twenty four is the most that can be visible at once. Decals also have their own limits per mesh on Mobile and Compatibility, so check the docs if you stamp a lot of them.</p>
+<h2>Or drop in a preset</h2>
+<p>For bigger impacts such as slams and cracks, I sell <a href="https://gennai.itch.io/ground-rock-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=footsteps">Ground & Rock VFX for Godot 4</a> with 61 presets. All my packs run on Forward+, Mobile and Compatibility.</p>
+<figure>
+<img src="img/terralux_slam_stone.gif" alt="A ground slam throwing rocks and dust in Godot 4" loading="lazy">
+<figcaption>From the Ground & Rock VFX pack.</figcaption>
+</figure>
+<p>The free versions of my packs, including some of these effects, are in the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/ground">ground folder on GitHub</a> under MIT.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a 2D pixel-art laser beam in Godot 4</title>
+<meta name="description" content="A 2D laser beam for pixel-art games in Godot 4 with RayCast2D and Line2D: it stops at walls, snaps to the pixel grid, flickers in steps. Full script. Tested on Godot 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/laser-beam-2d-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a 2D pixel-art laser beam in Godot 4">
+<meta property="og:description" content="A 2D laser beam for pixel-art games in Godot 4 with RayCast2D and Line2D: it stops at walls, snaps to the pixel grid, flickers in steps. Full script. Tested on Godot 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/laser-beam-2d-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_laser2d_godot4.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a 2D pixel-art laser beam in Godot 4",
+ "description": "A 2D laser beam for pixel-art games in Godot 4 with RayCast2D and Line2D: it stops at walls, snaps to the pixel grid, flickers in steps. Full script. Tested on Godot 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/laser-beam-2d-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_laser2d_godot4.png",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "ARCBIT Pixel Art Laser Beam & Lightning",
+  "url": "https://gennai.itch.io/arcbit-pixel-beams-lightning",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a 2D pixel-art laser beam in Godot 4</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a 2D laser is a <code>RayCast2D</code> that finds where the beam ends and a few stacked <code>Line2D</code> nodes that draw it from the emitter to that point. For pixel art you add three things on top: render the game at a low resolution, round the end point to a whole pixel, and make the flicker step instead of fade. Below is the full script and the project settings, with a note at the end on where it falls short.</p>
+
+<figure>
+<img src="img/diy_laser2d_godot4.gif" alt="A red pixel-art laser beam sweeping up and down from a small emitter on the left of a dark room, stopping on a purple box that slides into its path and on the right wall, with orange sparks at the tip" width="640" height="360">
+<figcaption>A 320x180 viewport scaled four times, captured on Godot 4.8 with the Forward+ renderer.</figcaption>
+</figure>
+
+<h2>Project settings</h2>
+<p>Most of the pixel look comes from the project settings, so I set those first. I set the base viewport to 320x180, the window to 1280x720, stretch mode to <code>viewport</code>, and the default texture filter to <code>Nearest</code>. With the viewport stretch mode the whole scene is drawn at 320x180 and then scaled up, so a one pixel line is one pixel of the original image and nothing is smoothed.</p>
+<pre><code>[display]
+window/size/viewport_width=320
+window/size/viewport_height=180
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="viewport"
+
+[rendering]
+textures/canvas_textures/default_texture_filter=0</code></pre>
+
+<h2>The script</h2>
+<p>Put it on a <code>Node2D</code> at the emitter. The beam goes along the node's +X axis, so you aim it by rotating the node. The script builds its own ray, lines and spark particles in <code>_ready</code>, so there's nothing to wire up in the editor. I'd say walls just need a collision shape on layer 1, which is what a <code>StaticBody2D</code> with a <code>CollisionShape2D</code> gives you by default.</p>
+<p><code>laser2d.gd</code></p>
+<pre><code>extends Node2D
+# Put this on a Node2D at the emitter. The beam fires along the node's +X axis, so rotate the node to aim it.
+const MAX_LENGTH := 400.0
+const GLOW := Color(1.0, 0.15, 0.15, 0.35)
+const MID := Color(1.0, 0.35, 0.3)
+const CORE := Color(1.0, 0.95, 0.9)
+
+var _ray := RayCast2D.new()
+var _lines: Array[Line2D] = []
+var _widths := [5.0, 3.0, 1.0]
+var _sparks := CPUParticles2D.new()
+var _tick := 0
+
+func _ready() -&gt; void:
+	_ray.target_position = Vector2(MAX_LENGTH, 0)
+	add_child(_ray)
+	for c in [GLOW, MID, CORE]:
+		var l := Line2D.new()
+		l.default_color = c
+		l.antialiased = false            # keeps the edges hard, which is the look
+		l.begin_cap_mode = Line2D.LINE_CAP_NONE
+		l.end_cap_mode = Line2D.LINE_CAP_NONE
+		l.points = PackedVector2Array([Vector2.ZERO, Vector2(MAX_LENGTH, 0)])
+		add_child(l)
+		_lines.append(l)
+	_sparks.amount = 12
+	_sparks.lifetime = 0.35
+	_sparks.local_coords = false         # sparks stay where they were born when the beam moves on
+	_sparks.direction = Vector2.UP
+	_sparks.spread = 70.0
+	_sparks.initial_velocity_min = 25.0
+	_sparks.initial_velocity_max = 70.0
+	_sparks.gravity = Vector2(0, 120)
+	_sparks.scale_amount_min = 1.0
+	_sparks.scale_amount_max = 1.0
+	_sparks.color = Color(1.0, 0.8, 0.5)
+	add_child(_sparks)
+
+func _physics_process(_delta: float) -&gt; void:
+	_ray.force_raycast_update()
+	var end_global := global_position + Vector2.RIGHT.rotated(global_rotation) * MAX_LENGTH
+	if _ray.is_colliding():
+		end_global = _ray.get_collision_point()
+		_sparks.emitting = true
+		_sparks.global_position = end_global.round()
+		_sparks.direction = _ray.get_collision_normal()      # sparks leave the wall
+	else:
+		_sparks.emitting = false
+	var end_local := to_local(end_global.round())              # snap the tip to a whole pixel
+	_tick += 1
+	var jitter := 1.0 if (_tick / 3) % 2 == 0 else 0.0         # steps every 3 physics frames, no smoothing
+	for i in 3:
+		_lines[i].width = _widths[i] + (jitter if i &lt; 2 else 0.0)
+		_lines[i].points = PackedVector2Array([Vector2.ZERO, end_local])</code></pre>
+<p>The three lines are the same two points at different widths and colours: a wide translucent red for the glow, a narrower red for the body and a one pixel pale core. I turned off <code>antialiased</code> because it blurs the edge into semi-transparent pixels, which looks wrong at this resolution.</p>
+
+<h2>How it works</h2>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>RayCast2D</td><td><code>target_position</code> of 400 along +X, updated with <code>force_raycast_update()</code> each physics frame</td><td>Forcing the update means the end point is from this frame, not the last one, so the beam doesn't trail a moving emitter or a moving wall.</td></tr>
+<tr><td>End point</td><td><code>get_collision_point()</code>, or the full length on a miss</td><td>The ray reports where it hit, so the beam stops there. On a miss it goes to the maximum length.</td></tr>
+<tr><td>Pixel snap</td><td><code>end_global.round()</code></td><td>Without this the tip lands between pixels and the beam shimmers while it moves. The viewport stretch mode then keeps the line at whole pixels.</td></tr>
+<tr><td>Layers</td><td>Three <code>Line2D</code> at widths 5, 3 and 1</td><td>The glow and body get one extra pixel of width on alternate steps, which is what reads as flicker. I tried a smooth version first and it looked like a blurry glow.</td></tr>
+<tr><td>Flicker</td><td><code>(_tick / 3) % 2</code></td><td>The width changes every 3 physics frames and never in between, because a smooth change turns into mush on a pixel grid.</td></tr>
+<tr><td>Sparks</td><td><code>CPUParticles2D</code> with <code>local_coords</code> off and direction set to the hit normal</td><td>Each spark keeps its position after the beam moves on. Using the normal makes them leave the surface instead of going into it.</td></tr>
+</tbody>
+</table></div>
+<p>I did not time any of this, so I won't quote a frame cost. It's a few nodes and one ray per laser. I used <code>CPUParticles2D</code> because it sidesteps GPU particle differences between renderers, and I saw no errors or warnings on any of the six runs listed below.</p>
+
+<h2>Variations</h2>
+<p>For a laser that turns on, tween the three line widths from 0 on the first frames and hold the ray results until it is on. For reflection, when the ray hits a mirror, start a second ray from the hit point in <code>direction.bounce(normal)</code>. I did not build the mirror case into this project, so treat that as a plan and not as tested code. A damage zone is a <code>get_collider()</code> check on the same ray, which is where I would apply a hit.</p>
+
+<h2>Where this stops being enough</h2>
+<p>This beam is three flat colours with no animation inside it. Pixel-art lasers usually have a muzzle flash, a pulsing body and an impact burst drawn with several frames, and none of that is here.</p>
+<p>The ray is a single line, so it'll pass through gaps narrower than one pixel and can't hit a thick beam shape. If the beam has real width in gameplay, use a <code>ShapeCast2D</code> instead.</p>
+
+<h2>Verification</h2>
+<p>I ran this exact project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log. A 4.4.1 screenshot in Compatibility matched the Forward+ one, with the same beam, tip and sparks.</p>
+
+<h2>Or drop in a preset</h2>
+<p>If you want finished pixel beams instead of building the art yourself, I sell <a href="https://gennai.itch.io/arcbit-pixel-beams-lightning?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=laser2d">ARCBIT Pixel Art Laser Beam &amp; Lightning</a>. It has hand-made pixel lasers, lightning and orbs for Godot 4, built so they stay crisp at low resolutions.</p>
+<figure>
+<img src="img/arcbit_pixel_beams_lightning.gif" alt="ARCBIT for Godot 4: a pixel-art red laser beam, a green orb with lightning and a purple lightning bolt" loading="lazy">
+<figcaption>The pixel beams and lightning from the pack.</figcaption>
+</figure>
+<p>The free packs are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a>.</p>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

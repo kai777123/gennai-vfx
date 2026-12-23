@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)</title>
+<meta name="description" content="A pixel art explosion in Godot 4 with AnimatedSprite2D, with full code that draws its own frames, plus the project settings for crisp integer scaling and what linear filtering does to it. Tested on 4.4.1 and 4.8.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/pixel-art-explosion-2d-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)">
+<meta property="og:description" content="A pixel art explosion in Godot 4 with AnimatedSprite2D, with full code that draws its own frames, plus the project settings for crisp integer scaling and what linear filtering does to it. Tested on 4.4.1 and 4.8.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/pixel-art-explosion-2d-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_pixel_explosion_godot4.gif">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)",
+ "description": "A pixel art explosion in Godot 4 with AnimatedSprite2D, with full code that draws its own frames, plus the project settings for crisp integer scaling and what linear filtering does to it. Tested on 4.4.1 and 4.8.",
+ "url": "https://kai777123.github.io/gennai-vfx/pixel-art-explosion-2d-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/diy_pixel_explosion_godot4.gif",
+ "datePublished": "2026-12-22",
+ "dateModified": "2026-12-22",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4 or newer",
+ "mentions": {
+  "@type": "CreativeWork",
+  "name": "Pixel Art Explosion & Smoke VFX",
+  "url": "https://gennai.itch.io/arcbit-explosion-smoke-vfx",
+  "creator": {
+   "@type": "Person",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)</h1>
+<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+
+<p>The short version is that a pixel art explosion in Godot 4 is a row of frames played by an <code>AnimatedSprite2D</code>, and the work is in keeping the pixels hard. Set the project to a small viewport (I used 320 by 180), stretch mode <code>canvas_items</code> with integer scaling, and the default texture filter to Nearest. Then every frame of the explosion lands on the screen as square blocks, which is what I was after. Below is a complete example that draws its own frames in code, so you can paste it into an empty project and see an explosion without any image files.</p>
+
+<figure>
+<img src="img/diy_pixel_explosion_godot4.gif" alt="Three 32 by 32 pixel art explosions playing next to each other on a dark blue brick floor, each a yellow core that grows into orange and red and then dissolves into dark smoke" width="640" height="360" loading="lazy">
+<figcaption>Three copies of the same 12-frame explosion at 20 frames per second, staggered, shown at 2x on Godot 4.8 with the Forward+ renderer.</figcaption>
+</figure>
+
+<h2>Project settings</h2>
+<p>These are the lines from my <code>project.godot</code> that matter. You can set the same things in Project Settings under Display and Rendering.</p>
+<pre><code>[display]
+window/size/viewport_width=320
+window/size/viewport_height=180
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/scale_mode="integer"
+
+[rendering]
+textures/canvas_textures/default_texture_filter=0</code></pre>
+<p>The viewport is the size of the game in art pixels. The stretch mode renders it at 320 by 180 and scales it up to the window, and integer scale mode only ever uses whole multiples, so 1280 by 720 is exactly 4x. A filter value of 0 is Nearest. If you leave the project default on Linear, set <code>texture_filter</code> on each sprite instead, which my script below also does.</p>
+
+<h2>The frames</h2>
+<p>This script builds a 12-frame strip of 32 by 32 images in code. The circle grows quickly and then slows, a per-pixel hash roughens the edge, the colour comes from a six-step ramp from white through yellow, orange and red to smoke grey, and the last frames dissolve by dropping pixels. It never fades alpha, because partial alpha is what makes pixel art look soft. The second function turns any horizontal strip texture into a <code>SpriteFrames</code>, so you can swap in your own sheet later.</p>
+<p><code>explosion_frames.gd</code></p>
+<pre><code>class_name ExplosionFrames
+extends RefCounted
+# Builds a pixel art explosion as a SpriteFrames, in code, so the example needs no image files.
+# Any horizontal strip PNG works the same way: use make_from_strip() with your own sheet.
+
+const SIZE := 32
+const COUNT := 12
+# hot to cold: white, yellow, orange, red, dark red, smoke grey
+const RAMP := [Color(&quot;fff6c8&quot;), Color(&quot;ffd23f&quot;), Color(&quot;ff8a1f&quot;), Color(&quot;d6341c&quot;), Color(&quot;7a1e1a&quot;), Color(&quot;3b2a2e&quot;)]
+
+static func _hash(x: int, y: int) -&gt; float:
+	var h := (x * 374761393 + y * 668265263) &amp; 0x7fffffff
+	h = ((h ^ (h &gt;&gt; 13)) * 1274126177) &amp; 0x7fffffff
+	return float(h &amp; 0xffff) / 65535.0
+
+static func make_strip() -&gt; Image:
+	var strip := Image.create(SIZE * COUNT, SIZE, false, Image.FORMAT_RGBA8)
+	for f in COUNT:
+		var t := float(f) / float(COUNT - 1)            # 0..1 through the animation
+		var radius := 3.0 + sin(t * PI * 0.5) * 12.5     # fireball grows fast, then slows
+		for y in SIZE:
+			for x in SIZE:
+				var dx := x - SIZE / 2 + 0.5
+				var dy := y - SIZE / 2 + 0.5
+				var d := sqrt(dx * dx + dy * dy)
+				# ragged edge: per-pixel noise eats into the radius; it stays fixed per pixel
+				var rag := (_hash(x, y) - 0.5) * 5.0
+				var edge := radius + rag
+				if d &gt; edge: continue
+				# 0 at the rim, 1 at the centre; heat falls over time
+				var heat := (1.0 - d / maxf(edge, 1.0)) * (1.0 - t * 0.75)
+				var idx := clampi(int((1.0 - heat) * (RAMP.size() - 1) + 0.5), 0, RAMP.size() - 1)
+				var a := 1.0 if t &lt; 0.7 else 1.0 - (t - 0.7) / 0.3 * (0.4 + _hash(y, x) * 0.6)
+				if _hash(x + 91, y + 7) &gt; a: continue      # dissolve by dropping whole pixels, never by fading alpha
+				strip.set_pixel(f * SIZE + x, y, RAMP[idx])
+	return strip
+
+static func make_from_strip(strip: Texture2D, frame_w: int, fps := 20.0, loop := false) -&gt; SpriteFrames:
+	var sf := SpriteFrames.new()
+	sf.set_animation_speed(&quot;default&quot;, fps)
+	sf.set_animation_loop(&quot;default&quot;, loop)
+	for i in strip.get_width() / frame_w:
+		var at := AtlasTexture.new()
+		at.atlas = strip
+		at.region = Rect2(i * frame_w, 0, frame_w, strip.get_height())
+		sf.add_frame(&quot;default&quot;, at)
+	return sf</code></pre>
+<p>And this is the scene script. It creates three sprites at different starting frames so you can see them out of step:</p>
+<pre><code>extends Node2D
+
+func _ready() -> void:
+	var strip := ImageTexture.create_from_image(ExplosionFrames.make_strip())
+	var frames := ExplosionFrames.make_from_strip(strip, ExplosionFrames.SIZE, 20.0, true)
+	for k in 3:
+		var s := AnimatedSprite2D.new()
+		s.sprite_frames = frames
+		s.position = Vector2(70 + k * 90, 110)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(s)
+		s.play("default")
+		s.frame = (k * 3) % ExplosionFrames.COUNT</code></pre>
+<p>For a real game you would pass <code>false</code> as the last argument of <code>make_from_strip</code> so the animation plays once, connect <code>animation_finished</code> to <code>queue_free</code>, and spawn a new sprite for each hit. I ran the looping version shown here, and I haven't run the play-once version.</p>
+
+<h2>What the filter and the scale do</h2>
+<p>I rendered the same scene three ways on Godot 4.8 in Forward+ and put a 48-pixel crop of the left explosion side by side, scaled up with nearest-neighbour so the difference is visible.</p>
+<figure>
+<img src="img/diy_pixel_scale_compare.png" alt="Three zoomed crops of a pixel art explosion: integer 3x scale with crisp square pixels, fractional 3.5x scale with crisp but slightly uneven pixels, and Linear filtering where the pixels are blurred and have a dark outline" width="1028" height="336" loading="lazy">
+<figcaption>The panels show integer scale at 3x, fractional scale at 3.5x with Nearest, and the same at 3x with the Linear filter.</figcaption>
+</figure>
+<div class="t"><table>
+<thead><tr><th>Part</th><th>Setting</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Integer scale, Nearest</td><td>Every art pixel becomes an exact square of the same size</td><td>This is what the settings above give you. A window that isn't a multiple of 320 by 180 gets black bars.</td></tr>
+<tr><td>Fractional scale, Nearest</td><td>Still crisp, but some art pixels are 3 screen pixels wide and some are 4</td><td>It looks fine while the sprite is still, and I could see the unevenness when I looked for it. A moving sprite may shimmer, which I haven't tested.</td></tr>
+<tr><td>Integer scale, Linear</td><td>Edges are blurred and each sprite has a dark fringe</td><td>The transparent pixels around the artwork are black, and the filter blends the colour with them. It surprised me how dark the fringe was, and that's the usual reason a pixel sprite looks dirty.</td></tr>
+</tbody>
+</table></div>
+<p>The captures were 960 by 540 for the integer and Linear shots and 1120 by 630 for the fractional one, taken once each, with no other changes to the scene. I judged them by eye, and I didn't measure the unevenness.</p>
+
+<h2>Variations</h2>
+<p>For a bigger blast, use a larger <code>SIZE</code> and more frames, which changes nothing in the loader. To tint the same explosion for a different element, set <code>modulate</code> on the sprite. If you want a screen shake on top, move a <code>Camera2D</code> offset by a whole number of art pixels, because a half pixel offset shows up as the same blur you just removed. I haven't built that version here.</p>
+
+<h2>Where this stops being enough</h2>
+<p>This explosion is a plain disc with a noisy edge and a colour ramp. It has no sparks, no debris and no lingering smoke, and with only 12 frames the motion is simple. Hand-drawn art with anticipation frames and shaped fragments looks better than something generated like this. I wrote the generator to show how the pieces fit together, and it isn't meant to replace a drawn sheet. If yours looks dull, I'd tune the colour ramp first, since that's what I'd expect to change the look most.</p>
+
+<h2>Verification</h2>
+<p>I ran this project for 360 frames on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (through ANGLE) on an RTX 4060 Ti. All six runs had zero errors and zero warnings in the log.</p>
+
+<h2>Or drop in a preset</h2>
+<p>If you want finished art instead of generated frames, <a href="https://gennai.itch.io/arcbit-explosion-smoke-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=pixel_explosion">Pixel Art Explosion &amp; Smoke VFX</a> has 16 sprite effects with a Godot 4.4+ project and a Unity package, for $4.99. There is also a free <a href="https://gennai.itch.io/arcbit-explosion-lite?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=pixel_explosion">Lite version</a> to try first.</p>
+<figure>
+<img src="img/arcbit_pixel_beams_lightning.gif" alt="Pixel art beams and lightning effects from the same pixel art effects series" loading="lazy">
+<figcaption>Another effect from the same pixel art series (beams and lightning).</figcaption>
+</figure>
+<p>The free versions of my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under MIT.</p>
+<!-- gs-links -->
+<p>If you only want a single shader to start from, I posted these on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/blood-splatter-decal-shader/">Blood Splatter Decal Shader</a> and <a href="https://godotshaders.com/shader/energy-shield-with-hit-ripple/">Energy Shield Shader with Hit Ripple</a>. The full list is on the <a href="./#shaders">main page</a>.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>
