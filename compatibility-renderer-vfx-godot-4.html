@@ -6,21 +6,21 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports</title>
-<meta name="description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
+<meta name="description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1, 4.7.2 and 4.8 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports">
-<meta property="og:description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
+<meta property="og:description" content="Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1, 4.7.2 and 4.8 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "Why effects look different in Godot 4's Compatibility renderer and Web exports",
- "description": "Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.",
+ "description": "Compatibility works in sRGB with no HDR, Forward+ and Mobile in linear light. What the Godot docs say, measured differences on Godot 4.4.1, 4.7.2 and 4.8 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.",
  "url": "https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html",
  "datePublished": "2026-12-06",
- "dateModified": "2026-12-06",
+ "dateModified": "2026-12-24",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -37,7 +37,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Why effects look different in Godot 4&#x27;s Compatibility renderer and Web exports</h1>
-<p class="meta">Updated 2026-12-06. Measured on Godot 4.4.1 and 4.7.2, Forward+, Mobile and Compatibility.</p>
+<p class="meta">Updated 2026-12-24. Measured on Godot 4.4.1, 4.7.2 and 4.8, Forward+, Mobile and Compatibility.</p>
 
 <p>The Compatibility renderer works in sRGB and has no HDR, while Forward+ and Mobile work in linear light with HDR. A flat colour comes out the same in all three. Anything you multiply inside a shader, anything that lights the same spot twice and anything that adds up past white does not. Web exports always use Compatibility, so this is the renderer your players see in the browser. Below is what the Godot docs say, what I measured on my own test stage, and the shader code I use to make the three match.</p>
 
@@ -54,11 +54,38 @@
 <tr><td>A flat colour from a <code>source_color</code> uniform</td><td>same</td><td>same</td><td>No difference.</td></tr>
 <tr><td>A surface darkened by a vertex colour of 0.25</td><td>136</td><td>63</td><td>Compatibility reads the vertex colour as sRGB, Forward+ as linear. The darkening is about twice as strong.</td></tr>
 <tr><td>A sunlit wall, shadowed sun plus ambient light</td><td>116</td><td>151</td><td>Compatibility lights it much brighter. With only the sun or only the ambient light, the two matched.</td></tr>
-<tr><td>Average brightness of a night view, glow off and on</td><td>33.0 and 33.1</td><td>about 10% darker with glow on</td><td>Glow barely changes Forward+ but darkens the whole Compatibility frame.</td></tr>
+<tr><td>Average brightness of a night view, glow off and on</td><td>33.0 and 33.1</td><td>about 10% darker with glow on</td><td>Glow barely changes Forward+ but darkened the whole Compatibility frame in this scene. It can also go the other way, see <a href="#versions">the version check</a>.</td></tr>
 </tbody>
 </table></div>
 <p>Mobile stayed within 1% of Forward+ in every view, so it needed no fix.</p>
 <p>Two more things showed up only in Compatibility. Shadow acne (thin stripes) on the figures and props went away with <code>shadow_bias</code> at 0.12 and <code>shadow_normal_bias</code> at 2.5 on the key light. And flame tongues that use premultiplied alpha piled up and clipped to a flat yellow-white. Forward+ keeps the sum in HDR and the filmic tonemap rolls it off to a pale orange. Compatibility has nowhere to put the extra light.</p>
+
+<h2 id="versions">The same checks on 4.4.1, 4.7.2 and 4.8</h2>
+<p>On 2026-12-24 I built a second, much smaller scene and ran it on three Godot versions and all three renderers, twice each. Both runs gave the same values.</p>
+<div class="t"><table>
+<thead><tr><th>Case</th><th>Forward+</th><th>Compatibility</th><th>Changed between versions?</th></tr></thead>
+<tbody>
+<tr><td>Flat <code>source_color</code> 9e8c7a</td><td>158 / 140 / 122</td><td>158 / 140 / 123</td><td>No</td></tr>
+<tr><td>White surface, vertex colour 0.25</td><td>136</td><td>63</td><td>No</td></tr>
+<tr><td>Grey wall, sun only</td><td>120</td><td>120</td><td>No</td></tr>
+<tr><td>Grey wall, sun and ambient, sun shadows off</td><td>134 / 137 / 143</td><td>134 / 137 / 143</td><td>No</td></tr>
+<tr><td>Grey wall, sun and ambient, sun shadows on</td><td>134 / 137 / 143</td><td>184 / 190 / 203</td><td>No</td></tr>
+</tbody>
+</table></div>
+<p>So 4.8 doesn't remove any of the colour differences on this page. The wall rows also narrow down the lighting one: in this scene Compatibility only came out brighter when the sun casts shadows and there is ambient light as well.</p>
+<p>Glow is the exception. It changed in 4.8, and in this night scene it changed direction. These are average brightness values for the whole frame, 0 to 255, with no bright object in view:</p>
+<div class="t"><table>
+<thead><tr><th>Renderer</th><th>Glow</th><th>4.4.1</th><th>4.7.2</th><th>4.8</th></tr></thead>
+<tbody>
+<tr><td>Forward+</td><td>off / on</td><td>19.8 / 19.8</td><td>19.9 / 19.9</td><td>19.9 / 19.9</td></tr>
+<tr><td>Compatibility</td><td>off / on</td><td>18.2 / 46.3</td><td>18.2 / 46.3</td><td>18.2 / 14.0</td></tr>
+</tbody>
+</table></div>
+<figure>
+<img src="img/compatibility_glow_by_version.png" alt="The same night scene in the Compatibility renderer on Godot 4.4.1, 4.7.2 and 4.8, with glow off and on" width="1200" height="450" loading="lazy">
+<figcaption>Compatibility with a bright lamp in view. With glow on, the empty background turns blue on 4.4.1 and 4.7.2 and goes darker on 4.8.</figcaption>
+</figure>
+<p>If you tuned a Web build around glow on 4.7, look at it again after moving to 4.8.</p>
 
 <h2>Do the maths in linear light</h2>
 <p>Since Compatibility hands a <code>source_color</code> uniform to the shader as written (sRGB) and reads <code>ALBEDO</code> back as sRGB, convert on the way in and on the way out, only on that renderer. Vertex colours are written the way they should look and converted on every renderer. The four functions are the ones in my stage shader, which runs on Forward+, Mobile and Compatibility on 4.4.1 and 4.7.2. The <code>fragment()</code> is a cut-down example of how it uses them.</p>
@@ -105,10 +132,25 @@ void fragment() {
 <p>There's no single number for this one. How much brighter Compatibility gets depends on the balance between the shadowed sun and the ambient light. On my stage I scale the sun's energy on Compatibility only, measured for each look: 0.45 for the daytime look, 0.7 for the dark stage and 1.0 for night. After that, the average difference over 8 camera angles was -0.3%, -0.6% and -2.1%. If your scene has a different balance, measure it the same way: take the same screenshot in both renderers and compare the average brightness of the lit areas.</p>
 
 <h2>Glow</h2>
-<p>I leave glow off by default in demos that also run on the Web. If you need it, set the Compatibility brightness separately rather than reusing the Forward+ environment as is.</p>
+<p>I leave glow off by default in demos that also run on the Web. How it changes the frame depends on the scene and on the Godot version. If you need it, set the Compatibility brightness separately rather than reusing the Forward+ environment as is.</p>
 
 <h2>Stacked additive and premultiplied particles</h2>
-<p>When many sprites add light on top of each other, the sum clips at white in the LDR frame. Changing the colour or shape of one tongue didn't help, because it's the sum that clips. What worked was to add half as much light and cover more, so each sprite mostly replaces what's behind it.</p>
+<p>When many sprites add light on top of each other, the sum clips in the LDR frame. This is one dark orange, (0.35, 0.15, 0.04), added 1 to 16 times on Godot 4.8 with the linear tonemap:</p>
+<div class="t"><table>
+<thead><tr><th>Layers</th><th>Forward+</th><th>Compatibility</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>89 / 38 / 10</td><td>89 / 36 / 4</td></tr>
+<tr><td>2</td><td>124 / 56 / 18</td><td>179 / 73 / 9</td></tr>
+<tr><td>4</td><td>170 / 79 / 29</td><td>255 / 147 / 18</td></tr>
+<tr><td>8</td><td>232 / 110 / 44</td><td>255 / 255 / 36</td></tr>
+<tr><td>16</td><td>255 / 152 / 63</td><td>255 / 255 / 72</td></tr>
+</tbody>
+</table></div>
+<figure>
+<img src="img/additive_stack_three_renderers.png" alt="An orange colour added 1, 2, 4, 8 and 16 times on Forward+, Mobile and Compatibility. Compatibility turns yellow from 8 layers" width="1280" height="510" loading="lazy">
+<figcaption>The same stack on all three renderers, linear tonemap on the left and filmic on the right. Compatibility has turned yellow by 8 layers. Forward+ and Mobile are still orange at 16.</figcaption>
+</figure>
+<p>One layer is close, and four layers are already far apart. Changing the colour or shape of one tongue didn't help, because it's the sum that clips. What worked was to add half as much light and cover more, so each sprite mostly replaces what's behind it.</p>
 <pre><code>// c = the colour this sprite adds, fa = its alpha (blend_premul_alpha)
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	c *= 0.5;                                   // add half as much light
@@ -116,7 +158,7 @@ void fragment() {
 #endif
 	ALBEDO = c;
 	ALPHA = fa;</code></pre>
-<p>On a burning body this brought the colour difference from Forward+ from 13.4 to 9.7 (ΔE).</p>
+<p>On a burning body this brought the colour difference from Forward+ from 13.4 to 9.7 (ΔE). Treat the 0.5 as a starting point. On a stack of 16 identical flat sprites it overshot: Forward+ gave 169 / 79 / 29, Compatibility without the fix 255 / 145 / 17, and with it 99 / 34 / 0, which is too dark. Flames overlap unevenly, so they take it better than flat shapes do.</p>
 
 <h2>A checklist before you ship a Web build</h2>
 <ul>

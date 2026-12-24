@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/fire-effect-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_campfire_godot4.png",
  "datePublished": "2026-10-29",
- "dateModified": "2026-10-29",
+ "dateModified": "2026-12-24",
  "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -41,7 +41,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a fire effect in Godot 4</h1>
-<p class="meta">Updated 2026-10-29. Tested on Godot 4.4.1 and 4.7.2, Forward+ and Compatibility.</p>
+<p class="meta">Updated 2026-12-24. Tested on Godot 4.4.1 and 4.7.2, Forward+ and Compatibility.</p>
 
 <p>Short version: a campfire is one <code>GPUParticles3D</code> node drawing additive, billboarded quads, a colour ramp that goes from white through orange to dark, a scale curve that shrinks each puff to nothing at the tip, and a point light that flickers. That's it. Below is that in about 60 lines of GDScript you can paste in, then what to change for torches, walls of fire and blue gas flames, and where this approach stops being enough. At the end is the pack I sell, if you'd rather drop in presets.</p>
 
@@ -147,7 +147,7 @@ func _process(_delta: float) -&gt; void:
 <h2>Where particles stop being enough</h2>
 <p>This setup covers campfires, torches and braziers. These are the four places it runs out.</p>
 <p>Fire that spreads over an object can't be done with an emitter. Setting a crate on fire from the point you hit it means a shader on the crate's own material that grows a noise mask from the hit point, darkens the surface behind the mask, and spawns flames only along the mask's edge. The emitter has no idea where the surface is.</p>
-<p>On Compatibility (which is also what Web exports use) there is no depth texture and particles can't fade where they cross the ground or a wall. You see a hard line. Keeping the emitter a little above the surface and the quads small hides most of it.</p>
+<p>On Compatibility (which is also what Web exports use) this material shows a hard line where particles cross the ground or a wall. Keeping the emitter a little above the surface and the quads small hides most of it. A custom shader that reads <code>hint_depth_texture</code> can fade that line, and it does work on Compatibility: I checked it on 4.4.1, 4.7.2 and 4.8.</p>
 <p>GPU particles aren't deterministic. Two campfires started at the same time drift out of sync, which is fine, but you can't pause an explosion halfway, scrub it, or replay the exact same one. If you need that, the alternative is a static mesh of quads whose positions are computed in the vertex shader from the quad's index, a seed and the current time. Nothing is simulated, the CPU sends a few floats per frame, and the result is identical on every renderer and for every run with the same seed.</p>
 <p>An explosion isn't a bigger campfire. A convincing one is a flash, a fireball that cools into smoke over about a second, a dust skirt along the ground, a shock ring, sparks with gravity and one bounce, debris, a scorch mark and a light pulse, all timed from the same start. That is eight layers to tune per explosion type.</p>
 

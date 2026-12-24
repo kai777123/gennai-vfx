@@ -6,7 +6,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a sword trail and slash effect in Godot 4</title>
-<meta name="description" content="A sword trail in Godot 4 in about 45 lines of GDScript: sample the blade's base and tip each frame and draw a fading ribbon with ImmediateMesh, no textures. Smoothing, speed gating, where it runs out (slashes, hits, parries), and a melee pack with 33 presets. Tested on Godot 4.7.2.">
+<meta name="description" content="A sword trail in Godot 4 in about 45 lines of GDScript: sample the blade's base and tip each frame and draw a fading ribbon with ImmediateMesh, no textures. How far the ribbon strays from the real arc at 30, 60 and 120 fps, slow motion, speed gating and where it runs out. Tested on Godot 4.4.1, 4.7.2 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/sword-trail-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make a sword trail and slash effect in Godot 4">
@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/sword-trail-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_sword_trail_godot4.png",
  "datePublished": "2026-10-29",
- "dateModified": "2026-10-29",
+ "dateModified": "2026-12-24",
  "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -41,7 +41,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a sword trail and slash effect in Godot 4</h1>
-<p class="meta">Updated 2026-10-29. Tested on Godot 4.7.2, Forward+.</p>
+<p class="meta">Updated 2026-12-24. Tested on Godot 4.4.1, 4.7.2 and 4.8.</p>
 
 <p>Short version: every frame, record where the base and the tip of the blade are in world space. Keep the last 120 ms of those pairs. Draw one triangle strip through them, base, tip, base, tip, with the alpha falling off with age, additive, both sides visible. That's a sword trail. Below is that in about 45 lines with no textures, then what to change for a smoother or two-tone trail and a trail that only shows on fast swings, and the places where a trail stops being enough and a slash begins.</p>
 
@@ -65,6 +65,7 @@
 
 var _samples: Array = []   # [base, tip, time]
 var _imm := ImmediateMesh.new()
+var _clock := 0.0           # game time, so slow motion and pause work
 
 func _ready() -&gt; void:
 	mesh = _imm
@@ -78,8 +79,9 @@ func _ready() -&gt; void:
 	m.vertex_color_use_as_albedo = true
 	material_override = m
 
-func _process(_delta: float) -&gt; void:
-	var now := Time.get_ticks_msec() * 0.001
+func _process(delta: float) -&gt; void:
+	_clock += delta
+	var now := _clock
 	var b := get_node(base_path) as Node3D
 	var t := get_node(tip_path) as Node3D
 	_samples.append([b.global_position, t.global_position, now])
@@ -109,15 +111,40 @@ func _process(_delta: float) -&gt; void:
 <tr><td>Alpha from age, cubed</td><td>Linear fade looks like a wedge. Cubing it makes the tail drop off quickly and keeps the bright part close to the blade.</td></tr>
 <tr><td>Transparent base, bright tip</td><td>The base vertex has alpha 0 and the tip carries the colour. The eye then reads a crescent at the tip rather than a solid fan, which is what a trail looks like in a fighting game.</td></tr>
 <tr><td>Additive, no culling</td><td>Additive blending never darkens the character behind the trail, and with culling off the ribbon is visible from both sides of the swing.</td></tr>
-<tr><td>Life of 120 ms</td><td>At 60 fps that's seven samples. Longer and the ribbon becomes a fan that sits in the air after the swing. Shorter and it's a flicker.</td></tr>
+<tr><td>Life of 120 ms</td><td>At 60 fps that's eight samples. Longer and the ribbon becomes a fan that sits in the air after the swing. Shorter and it's a flicker.</td></tr>
 </tbody>
 </table></div>
 
 <h2>Variations</h2>
-<p>Two-tone is two colours: give the tip vertex white and the base vertex the colour, and the edge of the arc burns hot. A trail that only appears on real swings is a speed gate: keep the previous tip position, and only append a sample when the tip moved faster than about 4 m/s, so idle sway and walking don't leave a ribbon. Smoothing matters at low frame rates, where seven samples turn the arc into a polygon. Run a Catmull-Rom spline through the base points and another through the tip points and emit four sub-points between each pair, and the arc goes round. In 2D the same idea is a <code>Line2D</code> with a width curve and a gradient, fed the tip positions.</p>
+<p>Two-tone is two colours: give the tip vertex white and the base vertex the colour, and the edge of the arc burns hot. A trail that only appears on real swings is a speed gate: keep the previous tip position, and only append a sample when the tip moved faster than about 4 m/s, so idle sway and walking don't leave a ribbon. Smoothing matters at low frame rates, where a handful of samples turn the arc into a polygon. Run a Catmull-Rom spline through the base points and another through the tip points and emit four sub-points between each pair. It rounds the middle of the arc and helps less at the two ends (numbers below). In 2D the same idea is a <code>Line2D</code> with a width curve and a gradient, fed the tip positions.</p>
+
+<h2>How far off the arc is at 30, 60 and 120 fps</h2>
+<p>The ribbon joins the sampled points with straight lines, so it cuts the corner between them. I worked out by how much for a tip 1.2 m from the pivot swinging 150 degrees at constant speed. Each number is the largest gap between the ribbon and the true path of the tip, taking the worst of 20 different start offsets within a frame.</p>
+<div class="t"><table>
+<thead><tr><th>Swing time</th><th>Frame rate</th><th>Angle per frame</th><th>Gap, straight</th><th>Gap, Catmull-Rom</th></tr></thead>
+<tbody>
+<tr><td>0.12 s</td><td>30 fps</td><td>41.7°</td><td>7.9 cm</td><td>5.0 cm</td></tr>
+<tr><td>0.12 s</td><td>60 fps</td><td>20.8°</td><td>2.0 cm</td><td>1.2 cm</td></tr>
+<tr><td>0.12 s</td><td>120 fps</td><td>10.4°</td><td>0.5 cm</td><td>0.3 cm</td></tr>
+<tr><td>0.2 s</td><td>30 fps</td><td>25.0°</td><td>2.8 cm</td><td>1.7 cm</td></tr>
+<tr><td>0.2 s</td><td>60 fps</td><td>12.5°</td><td>0.7 cm</td><td>0.4 cm</td></tr>
+<tr><td>0.3 s</td><td>30 fps</td><td>16.7°</td><td>1.3 cm</td><td>0.8 cm</td></tr>
+<tr><td>0.3 s</td><td>60 fps</td><td>8.3°</td><td>0.3 cm</td><td>0.2 cm</td></tr>
+</tbody>
+</table></div>
+<figure>
+<img src="img/sword_trail_30_vs_120_fps.png" alt="Three sword ribbons over the same 150 degree arc: 30 fps with straight segments, 30 fps with Catmull-Rom, and 120 fps" width="1260" height="620" loading="lazy">
+<figcaption>The 0.12 s swing. The orange line is the true path of the tip. The top row fades like the script, the bottom row has flat alpha so the shape is easier to see.</figcaption>
+</figure>
+<p>On a fast swing at 30 fps the corners are nearly 8 cm deep, and the spline only takes that down to 5. Swings that ease in and out gain more from it: with a smoothstep swing of 0.2 s at 30 fps the gap went from 6.3 cm to 1.6 cm. At 60 fps and a 0.2 s swing I wouldn't bother with the spline.</p>
+<p>The ribbon is one draw call on Forward+, Mobile and Compatibility. Eight samples are 16 vertices.</p>
+
+<h2>Slow motion, pause and hitstop</h2>
+<p>The first version of this script timed the samples with <code>Time.get_ticks_msec()</code>. That is the wall clock, so with <code>Engine.time_scale</code> at 0.25 the trail shrank to about a quarter of its angle, right when the player gets a good look at it. The script above adds up <code>delta</code> instead. At a fixed 60 fps it keeps eight samples and 87.5 degrees of a 750 degrees per second swing, at normal speed and at a quarter speed, and it freezes and carries on when the tree is paused. If you copied the old version, change those three lines.</p>
+<p>One leftover: with <code>time_scale</code> at exactly 0 the script still adds one identical sample per frame. The trail looks the same and the extra samples go once time moves again, but don't leave it like that for minutes.</p>
 
 <h2>Where it runs out</h2>
-<p>Frame-rate dependence. The ribbon is as smooth as the frame rate. At 30 fps it has half the samples, and on a frame hitch it gets a flat segment. Sampling in <code>_physics_process</code> at a fixed rate and interpolating is the fix, and it's where the simple script stops being simple.</p>
+<p>Frame-rate dependence. The ribbon is as smooth as the frame rate, and on a frame hitch it gets a flat segment. Moving the sampling to <code>_physics_process</code> only helps if the blade moves there too. I counted both ways for one second at 30 fps with 60 physics ticks: with the blade and the trail both in physics there were 62 different points, but with the blade animated in <code>_process</code> half of the 62 were duplicates, which leaves the same 31 you had before.</p>
 <p>A slash isn't a trail. The crescent that flashes when an anime character swings is its own shape, drawn with a mask that sweeps across an arc mesh over a tenth of a second, independent of the actual blade path, so it looks the same on every swing. A flying slash is that shape sent forward until it hits something.</p>
 <p>Everything around the hit. The trail is the smallest part of a melee hit. Sparks at the contact point with the surface normal, a flash on a parry, the shield ripple when a strike lands on a barrier, and the ground crack on a slam are each their own effect with their own timing.</p>
 
