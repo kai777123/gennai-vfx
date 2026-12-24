@@ -232,7 +232,7 @@ func _burst(pos: Vector3, dir: Vector3, count: int, vmin: float, vmax: float, si
 
 <h2>Where this stops being enough</h2>
 <p>The impact is the same on every surface. A real game reads the material of whatever was hit, from a node name, a metadata key or a physics material, and picks the dust and sparks to match. That's a lookup table, but filling it in with six or seven good-looking surfaces is most of the work.</p>
-<p>The hole is a flat quad. On a strongly curved surface it floats off the edges, and on a skinned character it stays where it was while the body moves. Godot's <code>Decal</code> node projects onto geometry instead, at the cost of one node per hole.</p>
+<p>The hole is a flat quad. On a strongly curved surface it floats off the edges, and on a skinned character it stays where it was while the body moves. Godot's <code>Decal</code> node projects onto geometry instead, at the cost of one node per hole. It draws on Compatibility only from 4.8 on, and there it has <a href="decals-compatibility-web-godot-4.html">limits per mesh and per view</a>.</p>
 <p>The flash is a camera-facing quad, which looks fine from behind and from the side but gives no sense of a cone. And nothing here ejects a casing, leaves smoke at the barrel or pools the shots into a burst of fire from a machine gun.</p>
 
 <h2>Or drop in a preset</h2>

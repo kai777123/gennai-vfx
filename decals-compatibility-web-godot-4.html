@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script</title>
+<meta name="description" content="Decal nodes work in the Compatibility renderer from Godot 4.8. A bullet hole script to paste, the limits of 8 per mesh and 64 per view, what happens past them, and how to get around it.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/decals-compatibility-web-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script">
+<meta property="og:description" content="Decal nodes work in the Compatibility renderer from Godot 4.8. A bullet hole script to paste, the limits of 8 per mesh and 64 per view, what happens past them, and how to get around it.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/decals-compatibility-web-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/decal_bullet_holes_compatibility_godot_4_8.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script",
+ "description": "Decal nodes work in the Compatibility renderer from Godot 4.8. A bullet hole script to paste, the limits of 8 per mesh and 64 per view, what happens past them, and how to get around it.",
+ "url": "https://kai777123.github.io/gennai-vfx/decals-compatibility-web-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/decal_bullet_holes_compatibility_godot_4_8.png",
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.8",
+ "mentions": {
+  "@type": "Product",
+  "name": "Gun & Shooting VFX for Godot 4",
+  "url": "https://gennai.itch.io/gun-shooting-vfx-godot-4",
+  "brand": {
+   "@type": "Brand",
+   "name": "gennai"
+  }
+ }
+}
+</script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script</h1>
+<p class="meta">Updated 2026-12-24. Tested on Godot 4.8 stable with Forward+, Mobile and Compatibility on Windows 11 and an RTX 4060 Ti. Web export not tested.</p>
+
+<p>Decal nodes draw in the Compatibility renderer from Godot 4.8 on. You use them the same way as in Forward+, with two limits: 8 decals on one mesh and 64 in one view. Past either limit the extra decals disappear, and nothing is printed to tell you. You can raise the 64 in the project settings. The way around the 8 is to split large floors and walls into smaller meshes.</p>
+<p>The <a href="https://godotengine.org/releases/4.8/">4.8 release page</a> says this "finally provides a way to render decals on the Web platform". I haven't tested a Web export. Everything I measured below is Compatibility on the desktop.</p>
+
+<figure>
+<img src="img/decal_bullet_holes_compatibility_godot_4_8.png" alt="Bullet hole decals on a floor and a wall in the Godot 4.8 Compatibility renderer" width="960" height="420">
+<figcaption>48 decals from the script below, on Godot 4.8 with the Compatibility renderer.</figcaption>
+</figure>
+
+<h2>Which versions draw decals on Compatibility</h2>
+<p>In 4.7.2 my test scene drew no decals on Compatibility and logged no warning. The same scene draws them in 4.8. The <a href="https://docs.godotengine.org/en/4.8/classes/class_decal.html">Decal class reference</a> for 4.8 still says Compatibility isn't supported (I checked on 2026-12-24). The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_decals.html">decal docs</a> and the <a href="https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html">renderer overview</a> are up to date.</p>
+
+<h2>Bullet holes you can paste in</h2>
+<p>Put this on an empty Node3D, run the scene and click the floor or the wall. It makes its own texture, and it's built around both limits: the surfaces are 2 m tiles, and the oldest hole goes away after 48. I ran it with 140 scripted shots on all three renderers and got no errors.</p>
+<pre><code>extends Node3D
+## Bullet-hole decals that also draw on the Compatibility renderer. Godot 4.8.
+## Put this on an empty Node3D, run the scene and click the floor or the wall.
+
+const MAX_HOLES := 48       # stay under rendering/limits/opengl/max_decals (64 by default)
+const TILE := 2.0           # small meshes, because one mesh instance shows 8 decals at most
+
+var holes: Array[Decal] = []
+var hole_texture := GradientTexture2D.new()
+var cam := Camera3D.new()
+
+
+func _ready() -&gt; void:
+	add_child(cam)
+	cam.position = Vector3(0, 3.5, 7)
+	cam.rotation_degrees.x = -20.0
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	add_child(sun)
+
+	# A round, soft-edged dark spot. Swap in your own texture with an alpha channel.
+	var g := Gradient.new()
+	g.set_color(0, Color(0.02, 0.02, 0.02, 1.0))
+	g.set_color(1, Color(0.02, 0.02, 0.02, 0.0))
+	g.add_point(0.6, Color(0.05, 0.04, 0.04, 1.0))
+	hole_texture.gradient = g
+	hole_texture.fill = GradientTexture2D.FILL_RADIAL
+	hole_texture.fill_from = Vector2(0.5, 0.5)
+	hole_texture.fill_to = Vector2(1.0, 0.5)
+
+	for x in 5:
+		for i in 3:
+			_add_tile(Vector3((x - 2) * TILE, 0, (i - 1) * TILE), Vector3.UP)
+			_add_tile(Vector3((x - 2) * TILE, (i + 0.5) * TILE, -1.5 * TILE), Vector3.BACK)
+
+
+func _add_tile(pos: Vector3, normal: Vector3) -&gt; void:
+	var body := StaticBody3D.new()
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(TILE, TILE)
+	mesh.mesh = plane
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(TILE, 0.1, TILE)
+	shape.shape = box
+	shape.position.y = -0.05
+	body.add_child(mesh)
+	body.add_child(shape)
+	add_child(body)
+	body.global_transform = Transform3D(_basis_from_normal(normal), pos)
+
+
+func _unhandled_input(event: InputEvent) -&gt; void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		shoot(event.position)
+
+
+func shoot(screen_pos: Vector2) -&gt; void:
+	var from := cam.project_ray_origin(screen_pos)
+	var to := from + cam.project_ray_normal(screen_pos) * 100.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+	if hit:
+		add_hole(hit.position, hit.normal)
+
+
+func add_hole(point: Vector3, normal: Vector3) -&gt; void:
+	if holes.size() &gt;= MAX_HOLES:
+		holes.pop_front().queue_free()   # drop the oldest
+	var d := Decal.new()
+	d.texture_albedo = hole_texture
+	d.size = Vector3(0.25, 0.2, 0.25)    # y is the projection depth
+	d.normal_fade = 0.5                  # keep it off surfaces that face another way
+	add_child(d)
+	d.global_transform = Transform3D(_basis_from_normal(normal), point)
+	holes.append(d)
+
+
+# A decal projects along its local -Y, so +Y has to point out of the surface.
+func _basis_from_normal(normal: Vector3) -&gt; Basis:
+	var side := Vector3.RIGHT if absf(normal.x) &lt; 0.9 else Vector3.FORWARD
+	var z := side.cross(normal).normalized()
+	return Basis(normal.cross(z), normal, z)
+</code></pre>
+<p>To use it in your game, copy <code>add_hole()</code> and <code>_basis_from_normal()</code> and call <code>add_hole()</code> with the position and normal from your own raycast. A decal projects down its local Y axis, so Y has to point out of the wall. <code>size.y</code> is how deep it reaches. Keep it short or the hole can show up on things behind the wall.</p>
+
+<h2>The limits on each renderer</h2>
+<div class="t"><table>
+<thead><tr><th>Test</th><th>Forward+</th><th>Mobile</th><th>Compatibility</th></tr></thead>
+<tbody>
+<tr><td>12 decals on one floor mesh</td><td>12 drawn</td><td>8 drawn</td><td>8 drawn</td></tr>
+<tr><td>The same 12, floor cut into 4 meshes</td><td>12 drawn</td><td>12 drawn</td><td>12 drawn</td></tr>
+<tr><td>12 decals over one MultiMesh of 12 tiles</td><td>12 drawn</td><td>8 drawn</td><td>8 drawn</td></tr>
+<tr><td>100 decals in view, one per mesh</td><td>100 drawn</td><td>100 drawn</td><td>64 drawn</td></tr>
+<tr><td>The same 100, <code>max_decals</code> at 128</td><td>not run</td><td>not run</td><td>100 drawn</td></tr>
+</tbody>
+</table></div>
+<figure>
+<img src="img/decal_8_per_mesh_compatibility_godot_4_8.png" alt="Twelve decals on one floor mesh in Godot 4.8: Forward+ draws all twelve, Compatibility draws eight" width="960" height="303" loading="lazy">
+<figcaption>Twelve decals on one floor mesh. Four are missing on Compatibility.</figcaption>
+</figure>
+<p>Forward+ has a limit as well. The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_decals.html">decal docs</a> give a default of 512 clustered elements in view, shared between decals, lights and reflection probes.</p>
+
+<h3>64 in one view</h3>
+<p>This one is a project setting, <code>rendering/limits/opengl/max_decals</code>. In the editor it's under Project Settings, Rendering, Limits, OpenGL. The default is 64 and the range goes from 2 to 512. In <code>project.godot</code> it looks like this:</p>
+<pre><code>[rendering]
+
+limits/opengl/max_decals=128
+</code></pre>
+<p>Raising it does nothing for the limit of 8 per mesh.</p>
+
+<h3>8 on one mesh</h3>
+<p>The docs word this as 8 per Mesh resource. In my test it was 8 per instance: two MeshInstance3D nodes sharing one PlaneMesh showed 8 each. A MultiMesh counts as one, however many copies it draws.</p>
+
+<h2>Decals you can't see still use up the 8</h2>
+<p>I laid 40 decals in a row on a single 100 m floor and moved the camera along it. Looking at the middle, with about ten decals on screen, Compatibility and Mobile drew none of them. Near one end they drew 8. The eight places had gone to decals somewhere else on the floor.</p>
+<p>Deleting eight old decals and making eight new ones in front of the camera didn't bring them back either. So on one big floor, a cap on the number of bullet holes only helps if the cap is 8.</p>
+<p>Cutting the floor into chunks fixed it. With 5 m pieces, every decal on screen was drawn, even with 90 in the row. If you can't cut the mesh, set <code>visible = false</code> on the decals that are far away. With only the eight in front of the camera visible, all eight were drawn.</p>
+<p>Distance fade didn't help. I faded out 4 of 12 decals completely, and they still held places, so only 6 of the other 8 showed. Decals whose <code>cull_mask</code> leaves out the floor's layer don't take a place.</p>
+
+<h2>What works and what doesn't</h2>
+<p>Albedo, modulate, emission, normal and ORM textures and <code>albedo_mix</code> all worked on Compatibility, within about 3 levels out of 255 of Forward+.</p>
+<p>A decal can't have its own shader. The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_decals.html">decal docs</a> say so, and it's the same on every renderer. The surface underneath can, though. My decals drew on a lit ShaderMaterial and on an unshaded one. For an animated crack or a glowing rune you need a quad with a shader on it instead, like the one on my <a href="ground-crack-dust-godot-4.html">ground crack page</a>.</p>
+<p>A decal on a see-through surface stays see-through, which the class reference also mentions.</p>
+
+<h2>Before 4.8, or for hundreds of holes</h2>
+<p>Use a flat quad set slightly off the surface. It has no limit per mesh, but it won't bend around corners. The script on my <a href="gun-muzzle-flash-bullet-hole-godot-4.html">muzzle flash and bullet hole page</a> does it that way. The <a href="footsteps-dust-footprints-godot-4.html">footprints page</a> has a switch between decals and quads, and there the quads drew on both 4.4.1 and 4.8.</p>
+
+<h2>The pack</h2>
+<p>My <a href="https://gennai.itch.io/gun-shooting-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=decal">Gun &amp; Shooting VFX pack</a> draws its bullet holes as quads in one mesh, so the decal limits above don't apply to it. They're flat, so they clip on strongly curved surfaces, where a Decal does better. The free version on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/gun">GitHub</a> (MIT) has the impacts for concrete, metal and wood, but no bullet holes.</p>
+
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="gun-muzzle-flash-bullet-hole-godot-4.html">muzzle flash and bullet holes</a>, <a href="trail3d-godot-4-8.html">Trail3D in 4.8</a>, <a href="compatibility-renderer-vfx-godot-4.html">Compatibility and Web differences</a>.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

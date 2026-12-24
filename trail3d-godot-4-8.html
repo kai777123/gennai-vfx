@@ -5,28 +5,40 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trail3D in Godot 4.8: sword and projectile trails, with measured cost</title>
-<meta name="description" content="How to use the new Trail3D node in Godot 4.8 for sword swings and projectiles, which renderers it ran on, and its frame cost against a GPU particle trail and an ImmediateMesh ribbon.">
+<title>Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility</title>
+<meta name="description" content="How to make a sword trail with the Trail3D node in Godot 4.8: a script to paste, the alignment setting that trips it up, colours on each renderer, the SDR limit, and what to use before 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Trail3D in Godot 4.8: sword and projectile trails, with measured cost">
-<meta property="og:description" content="How to use the new Trail3D node in Godot 4.8 for sword swings and projectiles, which renderers it ran on, and its frame cost against a GPU particle trail and an ImmediateMesh ribbon.">
+<meta property="og:title" content="Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility">
+<meta property="og:description" content="How to make a sword trail with the Trail3D node in Godot 4.8: a script to paste, the alignment setting that trips it up, colours on each renderer, the SDR limit, and what to use before 4.8.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html">
-<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/trail3d_godot_4_8_sword_bolt.gif">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/trail3d_sword_renderers_godot_4_8.png">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
- "headline": "Trail3D in Godot 4.8: sword and projectile trails, with measured cost",
- "description": "How to use the new Trail3D node in Godot 4.8 for sword swings and projectiles, which renderers it ran on, and its frame cost against a GPU particle trail and an ImmediateMesh ribbon.",
+ "headline": "Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility",
+ "description": "How to make a sword trail with the Trail3D node in Godot 4.8: a script to paste, the alignment setting that trips it up, colours on each renderer, the SDR limit, and what to use before 4.8.",
  "url": "https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html",
- "image": "https://kai777123.github.io/gennai-vfx/img/trail3d_godot_4_8_sword_bolt.gif",
+ "image": "https://kai777123.github.io/gennai-vfx/img/trail3d_sword_renderers_godot_4_8.png",
  "datePublished": "2026-12-22",
- "dateModified": "2026-12-22",
- "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
+ "dateModified": "2026-12-24",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://gennai.itch.io/"
+ },
  "proficiencyLevel": "Beginner",
- "dependencies": "Godot 4.8 or newer",
- "mentions": {"@type": "CreativeWork", "name": "EDGEFLUX melee combat VFX", "url": "https://gennai.itch.io/edgeflux-melee-combat-vfx", "creator": {"@type": "Person", "name": "gennai"}}
+ "dependencies": "Godot 4.8",
+ "mentions": {
+  "@type": "Product",
+  "name": "EDGEFLUX",
+  "url": "https://gennai.itch.io/edgeflux-melee-combat-vfx",
+  "brand": {
+   "@type": "Brand",
+   "name": "gennai"
+  }
+ }
 }
 </script>
 <link rel="stylesheet" href="site.css">
@@ -34,151 +46,168 @@
 <body>
 <header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
 <main>
-<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › How to</p>
-<h1>Trail3D in Godot 4.8: sword and projectile trails, with measured cost</h1>
-<p class="meta">Updated 2026-12-22. Tested on Godot 4.8 on Forward+, Mobile and Compatibility. Godot 4.4.1 to 4.7.2 don't have the node.</p>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<h1>Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility</h1>
+<p class="meta">Updated 2026-12-24. Tested on Godot 4.8 stable with Forward+, Mobile and Compatibility on Windows 11 and an RTX 4060 Ti. Web export not tested.</p>
 
-<p>Trail3D is a new node in Godot 4.8. You add it as a child of anything that moves, and it draws a ribbon behind it. No particles, no mesh code. It ran with the same result on Forward+, Mobile and Compatibility in my tests. It is also more expensive on the CPU than I expected, so I measured it against two older ways of making a trail.</p>
+<p>Trail3D is a new node in Godot 4.8 that draws a ribbon behind anything that moves. For a sword, put one in the middle of the blade, make it as wide as the blade is long, set Mesh Alignment to Local and turn it 90 degrees. It draws on Forward+, Mobile and Compatibility. The shape matches on all three, but the colours come out darker on Compatibility, and a short shader fixes most of that.</p>
 
 <figure>
-<img src="img/trail3d_godot_4_8_sword_bolt.gif" alt="A sword tip swinging in a circle and a bolt crossing the screen, each leaving a Trail3D ribbon in Godot 4.8" width="640" height="360">
-<figcaption>Godot 4.8, Forward+. One sword tip and one bolt, each with a Trail3D child.</figcaption>
+<img src="img/trail3d_sword_renderers_godot_4_8.png" alt="The same Trail3D sword swing in Godot 4.8 on Forward+, Mobile, Compatibility, and Compatibility with an sRGB shader" width="960" height="848">
+<figcaption>The same frame of the script below on Godot 4.8. Bottom left is the built-in material on Compatibility, bottom right is the shader further down.</figcaption>
 </figure>
 
-<h2>Does your Godot have it</h2>
-<p>I asked <code>ClassDB</code> whether the class Trail3D exists, on five versions. Only 4.8 said yes.</p>
-<div class="t"><table>
-<thead><tr><th>Godot version</th><th>Trail3D class exists</th></tr></thead>
-<tbody>
-<tr><td>4.4.1</td><td>No</td></tr>
-<tr><td>4.5.2</td><td>No</td></tr>
-<tr><td>4.6.3</td><td>No</td></tr>
-<tr><td>4.7.2</td><td>No</td></tr>
-<tr><td>4.8 stable</td><td>Yes</td></tr>
-</tbody>
-</table></div>
-
-<p>I ran this on Windows 11 with the stable console builds, once per version. If you export for older engines, guard any Trail3D code or you'll get a parse error on load.</p>
-
-<h2>Minimal code</h2>
-<p>Paste this into an empty 4.8 project as the script on a Node3D, and run the scene. It makes a camera, a dark background, one sword tip that circles and one bolt that crosses the screen. I wrote it to be short.</p>
+<h2>A sword trail in one script</h2>
+<p>Put this on an empty Node3D and run the scene. It ran with no errors or warnings on Forward+, Mobile and Compatibility.</p>
 <pre><code>extends Node3D
+## Godot 4.8 sword trail with Trail3D. Put this on an empty Node3D and run the scene.
 
-var t := 0.0
-var sword: Node3D
-var bolt: Node3D
+const BLADE := 1.2
+
+var pivot := Node3D.new()
+var trail := Trail3D.new()
+var time := 0.0
+
 
 func _ready() -&gt; void:
 	var cam := Camera3D.new()
 	add_child(cam)
-	cam.position = Vector3(0, 1.2, 7)
-	cam.look_at(Vector3(0, 1.0, 0))
+	cam.position = Vector3(0, 1.0, 2.6)
+
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.04, 0.05, 0.08)
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	sword = Node3D.new()
-	add_child(sword)
-	_add_trail(sword, 0.5, 0.5, Color(1, 0.95, 0.8, 1), Color(0.2, 0.4, 1.0, 0))
-	bolt = Node3D.new()
-	add_child(bolt)
-	_add_trail(bolt, 0.18, 0.6, Color(1, 0.7, 0.2, 1), Color(1, 0.1, 0.0, 0))
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
 
-func _add_trail(parent: Node3D, width: float, life: float, head: Color, tail: Color) -&gt; void:
-	var tr := Trail3D.new()
-	tr.width = width
-	tr.lifetime = life
-	tr.min_section_length = 0.05
-	tr.material_mode = Trail3D.MATERIAL_MODE_ADD
-	var g := Gradient.new()
-	g.set_color(0, head)
-	g.set_color(1, tail)
-	tr.color_gradient = g
-	var c := Curve.new()
-	c.add_point(Vector2(0, 1.0))
-	c.add_point(Vector2(1, 0.0))
-	tr.width_curve = c
-	parent.add_child(tr)
+	# The blade is a box that points up (+Y) from the pivot.
+	add_child(pivot)
+	var blade := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.06, BLADE, 0.02)
+	blade.mesh = box
+	var steel := StandardMaterial3D.new()
+	steel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	steel.albedo_color = Color(0.8, 0.85, 0.9)
+	blade.material_override = steel
+	blade.position.y = 0.4 + BLADE * 0.5
+	pivot.add_child(blade)
+
+	# The trail sits in the middle of the blade and is as wide as the blade is long.
+	trail.mesh_alignment = Trail3D.MESH_ALIGNMENT_LOCAL
+	trail.rotation_degrees.z = 90.0   # width runs along the trail's local X, so turn X onto the blade
+	trail.width = BLADE
+	trail.lifetime = 0.12
+	trail.min_section_length = 0.05
+	trail.material_mode = Trail3D.MATERIAL_MODE_ADD
+
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.45, 0.75, 1.0, 0.8))   # at the blade
+	fade.set_color(1, Color(0.1, 0.3, 1.0, 0.0))     # at the tail
+	trail.color_gradient = fade
+	blade.add_child(trail)
+
 
 func _process(delta: float) -&gt; void:
-	t += delta
-	var ang := t * 6.0
-	sword.position = Vector3(cos(ang) * 2.2, 1.0 + sin(ang) * 1.6, 0)
-	bolt.position = Vector3(-3.5 + fposmod(t * 4.0, 7.0), 0.0, 0.8)
+	time += delta
+	pivot.rotation.z = sin(time * 7.0) * 1.6
 </code></pre>
+<p>In your own game you only need the block that sets up <code>trail</code>. Add it as a child of the blade, at the middle of the blade, and set <code>width</code> to the blade's length.</p>
+<p>Trail3D needs 4.8. On 4.7.2 the same script stops with <code>Identifier "Trail3D" not declared in the current scope</code>, so keep it out of a project that still has to open in an older version.</p>
 
-<p>That is the setup from my test scene with the benchmark parts taken out. I ran the full test scene, not this trimmed copy, so treat the short version as a straight cut of it. If something is off on your side, start from the node's properties in the inspector.</p>
-
-<h2>The properties I used</h2>
-<div class="t"><table>
-<thead><tr><th>Property</th><th>Default</th><th>What it does</th></tr></thead>
-<tbody>
-<tr><td>limit_mode</td><td>LIFETIME</td><td>Trail length is set by time (lifetime) or by distance (max_length).</td></tr>
-<tr><td>lifetime</td><td>0.2</td><td>Seconds a trail section stays alive. I used 0.5 for the sword and 0.6 for the bolt.</td></tr>
-<tr><td>width</td><td>0.3</td><td>Width at the head. I used 0.5 and 0.18.</td></tr>
-<tr><td>width_curve</td><td>none</td><td>Curve along the trail. I used 1.0 at the head to 0.0 at the tail.</td></tr>
-<tr><td>color_gradient</td><td>none</td><td>Gradient along the trail. The alpha channel fades the tail.</td></tr>
-<tr><td>material_mode</td><td>MIX</td><td>MIX, ADD or CUSTOM. I used ADD for a glow look.</td></tr>
-<tr><td>min_section_length</td><td>0.2</td><td>Distance the tip moves before a new section is added. Inspector range is 0.05 to 1.0. I used 0.05.</td></tr>
-<tr><td>mesh_alignment</td><td>LOCAL</td><td>LOCAL or BILLBOARD. I left it alone.</td></tr>
-</tbody>
-</table></div>
-
-<p>There are two methods. One empties the trail, <code>clear</code>. The other returns its length, <code>get_current_length</code>. In my demo the length was 33.78 at frame 90 on all three renderers. The tip travelled a long way by then, so read it as a world distance. It isn't a section count.</p>
-
-<h2>Did it run on every renderer</h2>
-<p>I ran the demo scene in a window on each renderer, saved the frame at 90 and counted bright pixels. Same count everywhere, which surprised me a little.</p>
-<div class="t"><table>
-<thead><tr><th>Renderer</th><th>Demo ran on 4.8</th><th>ERROR / WARNING lines</th><th>Lit pixels at frame 90</th><th>Trail length at frame 90</th></tr></thead>
-<tbody>
-<tr><td>Forward+</td><td>Yes</td><td>0 / 0</td><td>5709</td><td>33.78</td></tr>
-<tr><td>Mobile</td><td>Yes</td><td>0 / 0</td><td>5709</td><td>33.78</td></tr>
-<tr><td>Compatibility</td><td>Yes</td><td>0 / 0</td><td>5709</td><td>33.78</td></tr>
-<tr><td>Web</td><td>Not tested</td><td>-</td><td>-</td><td>-</td></tr>
-</tbody>
-</table></div>
-
-<p>The machine was a Windows 11 PC with an RTX 4060 Ti (Vulkan 1.4.341), the window was 640x360, Godot was 4.8 stable, and I ran each renderer once. I didn't have the Web export templates installed, so I can't say anything about Web. The docs page I read was the unstable latest one and lists no renderer limits either.</p>
-
-<h2>What it costs</h2>
-<p>I wondered what the node costs when a game has a lot of trails. So I put N moving tips in view with one trail each. Then I logged frame time. Trail3D went up against a GPU particle trail, which is a <code>GPUParticles3D</code> with a <code>RibbonTrailMesh</code>. The other rival was a ribbon I rebuild by hand every frame in an <code>ImmediateMesh</code> from 20 points.</p>
-<div class="t"><table>
-<thead><tr><th>Renderer</th><th>Trails</th><th>Trail3D</th><th>GPU particle trail</th><th>ImmediateMesh ribbon</th></tr></thead>
-<tbody>
-<tr><td>Forward+</td><td>10</td><td>0.32 (0.58)</td><td>0.24 (0.42)</td><td>0.41 (0.69)</td></tr>
-<tr><td>Forward+</td><td>100</td><td>2.87 (4.00)</td><td>0.61 (1.96)</td><td>1.48 (2.03)</td></tr>
-<tr><td>Forward+</td><td>300</td><td>7.62 (8.59)</td><td>1.80 (6.17)</td><td>4.15 (4.92)</td></tr>
-<tr><td>Mobile</td><td>10</td><td>0.29 (0.43)</td><td>0.23 (0.55)</td><td>0.35 (0.57)</td></tr>
-<tr><td>Mobile</td><td>100</td><td>2.76 (3.66)</td><td>0.57 (1.85)</td><td>1.44 (2.01)</td></tr>
-<tr><td>Mobile</td><td>300</td><td>7.65 (8.62)</td><td>1.71 (6.02)</td><td>4.04 (4.95)</td></tr>
-<tr><td>Compatibility</td><td>10</td><td>0.35 (0.59)</td><td>0.26 (0.43)</td><td>0.36 (0.54)</td></tr>
-<tr><td>Compatibility</td><td>100</td><td>2.79 (3.88)</td><td>1.43 (2.21)</td><td>1.26 (1.69)</td></tr>
-<tr><td>Compatibility</td><td>300</td><td>7.67 (9.07)</td><td>5.00 (9.19)</td><td>3.38 (4.04)</td></tr>
-</tbody>
-</table></div>
-
-<p>Numbers are average frame time in ms, with the 99th percentile in brackets. I used Godot 4.8 stable on an RTX 4060 Ti at 640x360 with vsync off and the camera at z=7. Each run measured 400 frames after 120 warm up frames, and each cell is the mean of 2 runs. The tips circle at a radius of 2.2 units. n/a means Godot logged "The Compatibility renderer does not support particle trails." for that mode, so I dropped the numbers.</p>
-<p>At 300 trails Trail3D took about 7.6 ms on all three renderers. That works out to roughly 25 microseconds per trail. The hand built ribbon was cheaper. It took 3.4 to 4.2 ms. The GPU particle trail won on Forward+ and Mobile at 1.7 ms. At 10 trails none of it matters. Every mode sits between 0.2 and 0.4 ms. My guess is the CPU. I didn't profile it. Also, the comparison isn't fully fair. My ribbon has no width curve and no UV tiling.</p>
-
-<h2>Variations</h2>
-<p>For a thin projectile, lower <code>width</code> and raise <code>lifetime</code>. A sword swing reads better with a larger width and a short lifetime, since the trail should be gone before the next swing starts. Call <code>clear()</code> when you teleport the tip, or you'll get a long streak across the screen. For a different look, set <code>material_mode</code> to CUSTOM and give it a material. I read two things in the docs and never tried them. A ShaderMaterial needs <code>ALBEDO *= COLOR.rgb</code> to show the gradient. A BaseMaterial3D needs <code>vertex_color_use_as_albedo</code> turned on.</p>
-
-<h2>Where this stops being enough</h2>
-<p>One Trail3D node makes one trail, so a weapon with two edges needs two nodes. The colors can't go over 1.0, which means no overbright glow from the node alone. Pair it with a WorldEnvironment and glow if you want that, and my <a href="glow-bloom-not-working-godot-4.html">glow page</a> covers what to check there. I didn't test Web. Older versions have no node to test. It is a new node and the docs page I read was the unstable latest one, so properties could still change before you ship. If you need a trail on 4.4 to 4.7 today, the <a href="sword-trail-godot-4.html">sword trail page</a> covers the older approaches.</p>
-
-<h2>Or start from finished effects</h2>
-<p>My <a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trail3d">EDGEFLUX pack</a> has weapon trails, slashes and hit effects for Godot 4. They are made from plain nodes and shaders, so they work on versions that don't have Trail3D.</p>
+<h2>Why the trail is turned 90 degrees</h2>
+<p>The default Mesh Alignment is Billboard, which always faces the camera. The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_trail_3d.html">Trail3D docs</a> recommend Local for sword slashes and Billboard for things like smoke and fire. With Local, the width runs along the node's own X axis. My blade points up its Y axis, so without the turn the ribbon lies across the blade and twists.</p>
 <figure>
-<img src="img/edgeflux_weapon_trails.gif" alt="Weapon trails from the EDGEFLUX pack for Godot 4" loading="lazy">
-<figcaption>Weapon trails from the pack.</figcaption>
+<img src="img/trail3d_local_alignment_godot_4_8.png" alt="Trail3D with Local alignment in Godot 4.8, before and after rotating the node 90 degrees on Z" width="960" height="437" loading="lazy">
+<figcaption>Local alignment on Forward+. The only difference is <code>rotation_degrees.z</code>.</figcaption>
 </figure>
+<p>If your blade already points along X, leave the rotation at zero.</p>
 
-<p>The free sword effects are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/sword">GitHub</a> under MIT.</p>
+<h2>The settings that matter for a swing</h2>
+<div class="t"><table>
+<thead><tr><th>Property</th><th>Default</th><th>For a sword</th></tr></thead>
+<tbody>
+<tr><td><code>mesh_alignment</code></td><td>Billboard</td><td>Local.</td></tr>
+<tr><td><code>width</code></td><td>0.3</td><td>The length of the blade.</td></tr>
+<tr><td><code>limit_mode</code></td><td>Time</td><td>Time. In Length mode the trail stays in the air when the blade stops.</td></tr>
+<tr><td><code>lifetime</code></td><td>0.2</td><td>I used 0.12. Longer leaves more of the arc behind.</td></tr>
+<tr><td><code>max_length</code></td><td>5.0</td><td>Only used in Length mode.</td></tr>
+<tr><td><code>min_section_length</code></td><td>0.2</td><td>0.05, the lowest the inspector goes. The default is coarse for a fast arc.</td></tr>
+<tr><td><code>material_mode</code></td><td>Default</td><td>Default Additive for a glowing blade.</td></tr>
+<tr><td><code>color_gradient</code></td><td>none</td><td>Offset 0 is the blade end and 1 is the tail. Fade the alpha to 0.</td></tr>
+</tbody>
+</table></div>
+<p>The trail can only add a section when a frame is drawn. At 30 fps my swing had visible corners, and at 120 fps the arc was smooth.</p>
+<p>Call <code>clear()</code> after you teleport the character. Without it, my test drew a streak from the old position to the new one, on every renderer. Setting <code>emitting</code> to false lets the trail fade out, and turning it back on starts a fresh one.</p>
+
+<h2>Forward+, Mobile, Compatibility and Web</h2>
+<p>I drew a wide flat trail in three colours on a black background and read the pixels back. These are 8-bit RGB values.</p>
+<div class="t"><table>
+<thead><tr><th>Trail colour</th><th>Forward+ and Mobile</th><th>Compatibility</th><th>Compatibility with the shader below</th></tr></thead>
+<tbody>
+<tr><td>Grey 0.5</td><td>127, 127, 127</td><td>53, 53, 53</td><td>127, 127, 127</td></tr>
+<tr><td>Blue (0.45, 0.75, 1.0)</td><td>114, 191, 255</td><td>42, 133, 255</td><td>114, 191, 255</td></tr>
+<tr><td>The same blue at half alpha</td><td>82, 139, 187</td><td>21, 66, 127</td><td>57, 95, 127</td></tr>
+</tbody>
+</table></div>
+<p>The built-in material gave the same numbers in both blend modes. Compatibility treats the converted vertex colour as if it were still sRGB, so midtones drop. This shader converts it back on that renderer only. Half-transparent parts still end up darker, because Compatibility blends in sRGB. Save it as <code>trail_color.gdshader</code>.</p>
+<pre><code>shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add;
+
+uniform float brightness = 1.0;
+
+vec3 to_srgb(vec3 c) {
+	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+}
+
+void vertex() {
+	// Billboarding, from the Godot 4.8 Trail3D docs. Delete this block for Local alignment.
+	if (dot(CUSTOM0.xyz, CUSTOM0.xyz) &gt; 0.0) {
+		vec3 p = (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		p = VERTEX - p;
+		VERTEX += CUSTOM0.w * normalize(cross(p, CUSTOM0.xyz));
+	}
+}
+
+void fragment() {
+	vec3 c = COLOR.rgb * brightness;   // COLOR arrives in linear light
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	c = to_srgb(c);                    // Compatibility reads ALBEDO as sRGB
+#endif
+	ALBEDO = c;
+	ALPHA = COLOR.a;
+}
+</code></pre>
+<p>Then replace the <code>material_mode</code> line in the script with these.</p>
+<pre><code>	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://trail_color.gdshader")
+	trail.material_mode = Trail3D.MATERIAL_MODE_CUSTOM
+	trail.material = mat
+</code></pre>
+<p>Web exports use the Compatibility renderer, which the <a href="https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html">renderer overview</a> calls the only choice there. I haven't exported this to the Web. My results are from the desktop version of Compatibility, so test your own export.</p>
+
+<h2>Colours above 1.0 don't get brighter</h2>
+<p>The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_trail_3d.html">Trail3D docs</a> say HDR colours in the gradient are clamped to the SDR range. I tried 1.5, 2, 4 and 8, and each gave the same pixel as plain white on all three renderers. That means raising the gradient won't feed your glow.</p>
+<p>The way around it in the docs is a multiplier in a custom shader, which is what <code>brightness</code> does above. On Forward+ and Compatibility it went as high as I pushed it, up to 8. On Mobile it stopped at 2.0. If glow still doesn't show, I wrote a separate page on <a href="glow-bloom-not-working-godot-4.html">glow that isn't working</a>.</p>
+
+<h2>Trail3D or particle trails</h2>
+<p>Particle trails belong to GPUParticles3D and give every particle its own tail, which suits sparks. Trail3D follows one node, which suits a blade or a rocket. The docs say it can't put trails behind individual particles.</p>
+<p>The renderers differ too. Particle trails need Forward+ or Mobile. When I ran some on Compatibility, Godot warned that "The Compatibility renderer does not support particle trails" and drew straight strips that didn't bend. A Trail3D in the same scene drew the same arc on all three.</p>
+
+<h2>On Godot 4.7 and older</h2>
+<p>Build the ribbon yourself. Record the base and tip of the blade every frame and draw a triangle strip through them. My <a href="sword-trail-godot-4.html">sword trail page</a> has that in about 45 lines, tested on 4.7.2. It still has a use on 4.8, since you choose both ends of the blade as points and don't have to line up an axis.</p>
+
+<h2>What it doesn't do</h2>
+<p>Trail3D draws whenever the node moves, so walking with the sword out leaves a trail as well. Switch <code>emitting</code> on and off from your attack animation. A texture needs a custom shader. The docs also give a hard limit of 65,536 vertices per trail, which a short sword swing won't get near.</p>
+<p>An earlier version of this page had a frame time table. I took it out, because its Compatibility column timed particle trails that don't work there, and I haven't been able to repeat the test on a quiet machine yet.</p>
+
+<h2>The pack</h2>
+<p>I sell a melee pack, <a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trail3d">EDGEFLUX</a>, with its own trail node. It takes a base and a tip offset, can draw only above a set tip speed, smooths fast swings with curves and has five styles. There's a 2D version of the trail, plus slashes, hits, parries and shields. It's tested on Godot 4.4.1 and 4.7.2. If all you need is a plain ribbon on 4.8, Trail3D already does that.</p>
+<p>The free version has a weapon trail, a slash and a hit, and it's on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/sword">GitHub</a> under MIT.</p>
 
 <footer>
-<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="sword-trail-godot-4.html">sword trail and slash</a>, <a href="decals-compatibility-web-godot-4.html">decals on Compatibility</a>, <a href="compatibility-renderer-vfx-godot-4.html">Compatibility and Web differences</a>.</p>
 </footer>
 </main>
 <footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>

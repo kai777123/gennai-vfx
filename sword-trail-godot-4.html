@@ -45,6 +45,8 @@
 
 <p>Short version: every frame, record where the base and the tip of the blade are in world space. Keep the last 120 ms of those pairs. Draw one triangle strip through them, base, tip, base, tip, with the alpha falling off with age, additive, both sides visible. That's a sword trail. Below is that in about 45 lines with no textures, then what to change for a smoother or two-tone trail and a trail that only shows on fast swings, and the places where a trail stops being enough and a slash begins.</p>
 
+<p>Godot 4.8 added a node that does the basic ribbon for you. If you're on 4.8, see <a href="trail3d-godot-4-8.html">the Trail3D page</a>. The script below doesn't need it.</p>
+
 <h2>The 45-line trail</h2>
 <p>Put two <code>Marker3D</code> nodes on the blade, one at the guard and one at the tip. Add a <code>MeshInstance3D</code> anywhere under the blade, attach this script, and point <code>base_path</code> and <code>tip_path</code> at the markers.</p>
 
