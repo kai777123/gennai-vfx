@@ -6,11 +6,11 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make an explosion effect in Godot 4</title>
-<meta name="description" content="An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, variations for grenades, fuel and magic, and where particles run out. Tested on Godot 4.4.1 and 4.7.2.">
+<meta name="description" content="An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, draw calls for 1 to 20 blasts, and how to make it match on Web. Tested on Godot 4.4.1, 4.7.2 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/explosion-effect-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make an explosion effect in Godot 4">
-<meta property="og:description" content="An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, variations for grenades, fuel and magic, and where particles run out. Tested on Godot 4.4.1 and 4.7.2.">
+<meta property="og:description" content="An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, draw calls for 1 to 20 blasts, and how to make it match on Web. Tested on Godot 4.4.1, 4.7.2 and 4.8.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/explosion-effect-godot-4.html">
 <meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_explosion_godot4.png">
 <script type="application/ld+json">
@@ -18,11 +18,11 @@
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "How to make an explosion effect in Godot 4",
- "description": "An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, variations for grenades, fuel and magic, and where particles run out. Tested on Godot 4.4.1 and 4.7.2.",
+ "description": "An explosion in Godot 4 in one script and three small shaders: flash, fireball, smoke, dust ring and debris, how the timing works, draw calls for 1 to 20 blasts, and how to make it match on Web. Tested on Godot 4.4.1, 4.7.2 and 4.8.",
  "url": "https://kai777123.github.io/gennai-vfx/explosion-effect-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_explosion_godot4.png",
  "datePublished": "2026-11-06",
- "dateModified": "2026-11-06",
+ "dateModified": "2026-12-25",
  "author": {"@type": "Person", "name": "gennai", "url": "https://gennai.itch.io/"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -36,13 +36,13 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make an explosion effect in Godot 4</h1>
-<p class="meta">Updated 2026-11-06. Tested on Godot 4.4.1 and 4.7.2, Forward+, Mobile and Compatibility.</p>
+<p class="meta">Updated 2026-12-25. Tested on Godot 4.4.1, 4.7.2 and 4.8, Forward+, Mobile and Compatibility.</p>
 
 <p>Short version: an explosion is five layers that start at the same moment and end at different times. A flash of light that is gone in a tenth of a second, a fireball that burns from white to soot in under a second, smoke that keeps rising for three, a ring of dust pushed over the floor, and debris that falls back down. Each layer on its own looks like nothing much. It's the timing between them that makes it read as a blast. Below is all of it in one script and three short shaders, then how to change it for other kinds of explosion, and where this approach runs out. The pack I sell is at the end.</p>
 
 <figure>
 <img src="img/diy_explosion_godot4.gif" alt="An explosion made with GPUParticles3D and three small shaders in Godot 4: flash, fireball, dust ring, smoke and debris next to a crate and a capsule" width="640" height="360">
-<figcaption>What the code below gives you on Godot 4.7.2, Forward+, with glow on in the WorldEnvironment. The crate is 1 m and the capsule is 1.8 m.</figcaption>
+<figcaption>What the code below gives you on Godot 4.8, Forward+, with glow on in the WorldEnvironment. The crate is 1 m and the capsule is 1.8 m.</figcaption>
 </figure>
 
 <h2>The five layers</h2>
@@ -62,7 +62,7 @@
 </table></div>
 
 <h2>The code</h2>
-<p>Make a folder with these four files, add a <code>Node3D</code> to a scene, attach <code>explosion.gd</code> and run it. With <code>autoplay</code> on it goes off every two seconds. Call <code>explode()</code> from your own code to set one off, and <code>explode("smoke")</code> plays one layer, which is how the strip above was made. There are no textures: every soft shape is noise computed in the shader. I ran it on Godot 4.4.1 and 4.7.2 on Forward+, Mobile and Compatibility, and all six logs had zero errors and zero warnings. Turn on glow in your WorldEnvironment. The middle of the fireball is drawn brighter than 1 so that it blooms.</p>
+<p>Make a folder with these four files, add a <code>Node3D</code> to a scene, attach <code>explosion.gd</code> and run it. With <code>autoplay</code> on it goes off every two seconds. Call <code>explode()</code> from your own code to set one off, and <code>explode("smoke")</code> plays one layer, which is how the strip above was made. There are no textures: every soft shape is noise computed in the shader. I ran it on Godot 4.4.1, 4.7.2 and 4.8 on Forward+, Mobile and Compatibility, and none of the logs had an error or a warning. If you copied this before 2026-12-25, take the new version: <a href="#fixes">three things were wrong with the old one</a>. Turn on glow in your WorldEnvironment. The middle of the fireball is drawn brighter than 1 so that it blooms.</p>
 <p><code>explosion.gd</code></p>
 <pre><code>extends Node3D
 # One explosion = five layers, in order of appearance. All times in seconds.
@@ -82,9 +82,9 @@ var _debris_mat := StandardMaterial3D.new()
 
 func _ready() -&gt; void:
 	_fire_mat = ShaderMaterial.new()
-	_fire_mat.shader = load(&quot;res://fireball.gdshader&quot;)
+	_fire_mat.shader = load("res://fireball.gdshader")
 	_smoke_mat = ShaderMaterial.new()
-	_smoke_mat.shader = load(&quot;res://smoke.gdshader&quot;)
+	_smoke_mat.shader = load("res://smoke.gdshader")
 	_debris_mat.albedo_color = Color(0.12, 0.11, 0.1)
 	if autoplay:
 		var t := Timer.new()
@@ -94,15 +94,15 @@ func _ready() -&gt; void:
 		add_child(t)
 		explode()
 
-# only = &quot;&quot; plays everything; &quot;flash&quot;, &quot;fireball&quot;, &quot;smoke&quot;, &quot;ring&quot;, &quot;debris&quot; play one layer.
-func explode(only := &quot;&quot;) -&gt; void:
-	if only == &quot;&quot; or only == &quot;flash&quot;: _flash()
-	if only == &quot;&quot; or only == &quot;fireball&quot;:
+# only = "" plays everything; "flash", "fireball", "smoke", "ring", "debris" play one layer.
+func explode(only := "") -&gt; void:
+	if only == "" or only == "flash": _flash()
+	if only == "" or only == "fireball":
 		_burst(_quad(), _fire_mat, 18, FIREBALL_LIFE, 0.0, 1.0, 2.6, 180.0, 0.6, 0.5, 1.4, 2.4)
-	if only == &quot;&quot; or only == &quot;smoke&quot;:
+	if only == "" or only == "smoke":
 		_burst(_quad(), _smoke_mat, 22, SMOKE_LIFE, SMOKE_DELAY, 0.6, 1.6, 45.0, 0.5, 0.7, 1.4, 2.4)
-	if only == &quot;&quot; or only == &quot;ring&quot;: _ring()
-	if only == &quot;&quot; or only == &quot;debris&quot;:
+	if only == "" or only == "ring": _ring()
+	if only == "" or only == "debris":
 		_burst(BoxMesh.new(), _debris_mat, 28, DEBRIS_LIFE, 0.0, 5.0, 9.0, 55.0, -9.8, 0.2, 0.04, 0.1)
 
 func _quad() -&gt; QuadMesh:
@@ -118,7 +118,7 @@ func _flash() -&gt; void:
 	l.position.y = 1.0
 	add_child(l)
 	var tw := create_tween()
-	tw.tween_property(l, &quot;light_energy&quot;, 0.0, FLASH_TIME)
+	tw.tween_property(l, "light_energy", 0.0, FLASH_TIME)
 	tw.tween_callback(l.queue_free)
 
 # Spawns a one-shot GPUParticles3D, frees it when done (so bursts can overlap).
@@ -147,22 +147,22 @@ func _burst(mesh: Mesh, mat: Material, n: int, life: float, delay: float, v_min:
 	p.position.y = 0.5 + radius   # keep the quads above the floor
 	add_child(p)
 	if delay &gt; 0.0:
-		await get_tree().create_timer(delay).timeout
+		await get_tree().create_timer(delay, false).timeout   # false = stops with get_tree().paused
 	p.emitting = true
-	get_tree().create_timer(delay + life + 0.3).timeout.connect(p.queue_free)
+	get_tree().create_timer(delay + life + 0.3, false).timeout.connect(p.queue_free)
 
 func _ring() -&gt; void:
 	var m := PlaneMesh.new()
 	m.size = Vector2(RING_RADIUS * 2.0, RING_RADIUS * 2.0)
 	var mat := ShaderMaterial.new()
-	mat.shader = load(&quot;res://ring.gdshader&quot;)
+	mat.shader = load("res://ring.gdshader")
 	m.material = mat
 	var r := MeshInstance3D.new()
 	r.mesh = m
 	r.position.y = 0.03
 	add_child(r)
 	var tw := create_tween()
-	tw.tween_method(func(v: float): mat.set_shader_parameter(&quot;progress&quot;, v), 0.0, 1.0, RING_TIME)
+	tw.tween_method(func(v: float): mat.set_shader_parameter("progress", v), 0.0, 1.0, RING_TIME)
 	tw.tween_callback(r.queue_free)</code></pre>
 <p><code>fireball.gdshader</code></p>
 <pre><code>shader_type spatial;
@@ -170,10 +170,34 @@ render_mode blend_mix, unshaded, depth_draw_never, cull_disabled;
 // One puff of the fireball. Each puff is a noisy blob that burns from the edge in:
 // hot yellow in the middle, orange, then a sooty edge that eats the puff as it ages.
 uniform float glow = 2.5;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying float v_life;
 varying float v_seed;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// 0 where the puff touches something solid, 1 when it is fade_m in front of it.
+// (Godot 4.4 Compatibility only lets fragment() itself read the depth texture.)
+float soft(float depth, vec2 screen_uv, float z, mat4 inv_proj, float fade_m) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(screen_uv, depth) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(screen_uv * 2.0 - 1.0, depth);
+#endif
+	vec4 v = inv_proj * vec4(ndc, 1.0);
+	return clamp((z - v.z / v.w) / fade_m, 0.0, 1.0);
+}
+// Compatibility reads ALBEDO as sRGB, the other two as linear light.
+vec3 albedo_out(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+#else
+	return c;
+#endif
+}
+float hash(vec2 p) {   // no sin(): the usual sin hash cut square notches into the puffs
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
@@ -196,17 +220,43 @@ void fragment() {
 	vec3 c = mix(vec3(0.08, 0.05, 0.04), vec3(0.9, 0.25, 0.04), smoothstep(0.0, 0.25, heat)); // soot -&gt; orange
 	c = mix(c, vec3(1.0, 0.75, 0.25), smoothstep(0.25, 0.55, heat));                     // -&gt; yellow
 	c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.6, 0.9, heat));                       // -&gt; white core
-	ALBEDO = c * mix(1.0, glow, smoothstep(0.2, 0.7, heat));
+	ALBEDO = albedo_out(c * mix(1.0, glow, smoothstep(0.2, 0.7, heat)));
 	ALPHA = smoothstep(-0.15, 0.05, heat) * (1.0 - smoothstep(0.85, 1.0, v_life));
+	ALPHA *= 1.0 - smoothstep(0.8, 1.0, d);   // fade out before the quad's straight edges
+	ALPHA *= soft(texture(depth_tex, SCREEN_UV).r, SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX, 0.3);
 }</code></pre>
 <p><code>smoke.gdshader</code></p>
 <pre><code>shader_type spatial;
 render_mode blend_mix, unshaded, depth_draw_never, cull_disabled;
 // One puff of smoke: lit warm from below at first, then dark grey, thinning out from the edge.
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 varying float v_life;
 varying float v_seed;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// 0 where the puff touches something solid, 1 when it is fade_m in front of it.
+// (Godot 4.4 Compatibility only lets fragment() itself read the depth texture.)
+float soft(float depth, vec2 screen_uv, float z, mat4 inv_proj, float fade_m) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(screen_uv, depth) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(screen_uv * 2.0 - 1.0, depth);
+#endif
+	vec4 v = inv_proj * vec4(ndc, 1.0);
+	return clamp((z - v.z / v.w) / fade_m, 0.0, 1.0);
+}
+// Compatibility reads ALBEDO as sRGB, the other two as linear light.
+vec3 albedo_out(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+#else
+	return c;
+#endif
+}
+float hash(vec2 p) {   // no sin(): the usual sin hash cut square notches into the puffs
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
@@ -227,15 +277,29 @@ void fragment() {
 	float n = noise(q) * 0.6 + noise(q * 2.1) * 0.4;
 	float body = (1.0 - d) + (n - 0.5) * 0.8 - v_life * 0.7;
 	vec3 c = mix(vec3(0.45, 0.22, 0.1), vec3(0.09, 0.085, 0.08), smoothstep(0.0, 0.35, v_life));
-	ALBEDO = c * (0.8 + 0.4 * n);
+	ALBEDO = albedo_out(c * (0.8 + 0.4 * n));
 	ALPHA = smoothstep(0.0, 0.35, body) * 0.85 * smoothstep(0.0, 0.08, v_life);
+	ALPHA *= 1.0 - smoothstep(0.8, 1.0, d);   // fade out before the quad's straight edges
+	ALPHA *= soft(texture(depth_tex, SCREEN_UV).r, SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX, 0.6);
 }</code></pre>
 <p><code>ring.gdshader</code></p>
 <pre><code>shader_type spatial;
 render_mode blend_mix, unshaded, depth_draw_never, cull_disabled;
 // The dust ring the blast pushes over the floor: a soft, broken band that races out and fades.
 uniform float progress = 0.0;   // 0 -&gt; 1 over RING_TIME
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Compatibility reads ALBEDO as sRGB, the other two as linear light.
+vec3 albedo_out(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+#else
+	return c;
+#endif
+}
+float hash(vec2 p) {   // no sin(): the usual sin hash cut square notches into the puffs
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
@@ -247,7 +311,7 @@ void fragment() {
 	float front = 0.15 + 0.75 * (1.0 - pow(1.0 - progress, 3.0)); // fast, then slows down
 	float band = smoothstep(front - 0.18, front - 0.02, r) * (1.0 - smoothstep(front - 0.02, front + 0.03, r));
 	float broken = noise(p * 5.0 + progress * 2.0) * 0.6 + noise(p * 11.0) * 0.4;
-	ALBEDO = vec3(0.42, 0.36, 0.3);
+	ALBEDO = albedo_out(vec3(0.42, 0.36, 0.3));
 	ALPHA = band * smoothstep(0.2, 0.75, broken) * (1.0 - progress) * 0.9;
 }</code></pre>
 
@@ -255,14 +319,50 @@ void fragment() {
 <p>My first try drew the fireball with additive blending, like a campfire. Twenty puffs added on top of each other turn into one flat white disc. The version above uses normal alpha blending instead. Now the dark soot on the edge of one puff covers the bright middle of the puff behind it. That overlap is what makes the shape look lumpy and solid.</p>
 <p>The other half is the <code>heat</code> value in <code>fireball.gdshader</code>. It's the distance from the centre of the puff, plus some noise, minus the age. The colour comes from heat, and the puff is cut away where heat drops below zero. As the puff gets older the cut moves inward through the noise and it burns away in ragged pieces instead of fading evenly.</p>
 
+<h2 id="fixes">What I fixed in this code</h2>
+<p>In December I ran the old version again on three Godot versions and compared the pictures up close. Three things were wrong.</p>
+<figure>
+<img src="img/explosion_before_after_fix.png" alt="Before and after: square notches in the fireball on Forward+, and black smoke on Compatibility in Godot 4.8" width="1280" height="780" loading="lazy">
+<figcaption>Godot 4.8 at full size. Top: the fireball on Forward+. Bottom: the smoke on Compatibility.</figcaption>
+</figure>
+<p>Square notches in the fireball. The noise used a hash you'll find in a lot of shaders, <code>fract(sin(dot(...)) * 43758.5453)</code>. Swapping it for one without <code>sin()</code> removed the notches (the fire also gets a different pattern). A few short straight lines were left where the noise reached the edge of the card, so the puffs now fade out just before it. My guess is that <code>sin()</code> isn't precise enough for numbers that big, so neighbouring cells disagree about the corner they share. If your own noise has straight cuts in it, try the <code>hash()</code> from this page first.</p>
+<p>Black smoke on Compatibility. That renderer reads <code>ALBEDO</code> as sRGB, so dark colours written for Forward+ come out much darker. <code>albedo_out()</code> converts them. This is the average brightness of the blast, 0 to 255, with glow off:</p>
+<div class="t"><table>
+<thead><tr><th>Time</th><th>Forward+</th><th>Compatibility, old code</th><th>Compatibility, new code</th></tr></thead>
+<tbody>
+<tr><td>0.2 s</td><td>138</td><td>100</td><td>134</td></tr>
+<tr><td>0.5 s</td><td>129</td><td>81</td><td>131</td></tr>
+<tr><td>1.0 s</td><td>84</td><td>28</td><td>84</td></tr>
+<tr><td>2.0 s</td><td>79</td><td>27</td><td>79</td></tr>
+</tbody>
+</table></div>
+<figure>
+<img src="img/explosion_three_renderers.png" alt="The fixed explosion at 0.2, 0.5, 1 and 2 seconds on Forward+, Mobile and Compatibility in Godot 4.8" width="1280" height="752" loading="lazy">
+<figcaption>The new code with the same seed on all three renderers. The why is in <a href="compatibility-renderer-vfx-godot-4.html">the Compatibility guide</a>.</figcaption>
+</figure>
+<p>Pausing deleted the smoke. <code>create_timer()</code> keeps counting while the tree is paused unless its second argument is <code>false</code>. With the old code a 4 second pause removed all three particle nodes. Now they wait, and the blast carries on where it stopped.</p>
+
+<h2>What it costs</h2>
+<p>These are the draw calls and triangles one explosion adds at its peak. They came out the same on all three versions and all three renderers.</p>
+<div class="t"><table>
+<thead><tr><th>Explosions at once</th><th>Draw calls</th><th>Triangles</th><th>Particles</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>4</td><td>418</td><td>68</td></tr>
+<tr><td>5</td><td>20</td><td>2,090</td><td>340</td></tr>
+<tr><td>10</td><td>40</td><td>4,180</td><td>680</td></tr>
+<tr><td>20</td><td>80</td><td>8,360</td><td>1,360</td></tr>
+</tbody>
+</table></div>
+<p>Nothing gets batched, so it's four draw calls each, every time. The numbers are small. I'd worry more about big see-through puffs covering the screen when the camera is close, and I didn't measure frame time for that.</p>
+
 <h2>Other kinds of explosion</h2>
 <p>A grenade is this one at half size: <code>RING_RADIUS</code> 2.5, fireball scale 0.8 to 1.4, and fewer, faster debris. A fuel or barrel explosion wants a taller fireball and more of it: raise the upward velocity, set the fireball gravity to <code>2.0</code> so the puffs keep climbing, and make <code>FIREBALL_LIFE</code> 1.4. A magic or plasma blast keeps the timing and changes the colours in the shader, for example a white core, cyan, then deep blue instead of soot, with smoke that is pale and short. A dust or concrete impact drops the fireball and keeps flash, ring, a lot of grey smoke and debris.</p>
 
 <h2>Where this stops being enough</h2>
 <p>This covers an explosion that plays in empty space. Here's where I'd stop using it.</p>
 <p>Nothing around it reacts. Real explosions push crates, scorch the side of a wall that faced the blast, knock a character back and leave a crater. All of that means finding the meshes in range and changing their materials, transforms or geometry from the same start time. The particles above don't know anything is there.</p>
-<p>On Compatibility (which is also what Web exports use) the particles can't fade where they cross the floor, because there is no depth texture to compare with. The dust ring sits on its own plane for that reason. Smoke puffs that sink into the floor will show a hard line.</p>
-<p>GPU particles aren't deterministic, so two explosions are never exactly the same and you can't pause one halfway or scrub it. For a cutscene or a replay that matters.</p>
+<p>The puffs are flat cards. <code>soft()</code> reads the depth texture and fades them where they get close to the floor or a wall, and it works on Compatibility too (an earlier version of this page said it couldn't). A big puff that is mostly inside a wall still looks like a card being cut off.</p>
+<p>Every blast is random as written. For a cutscene or a replay, set <code>use_fixed_seed</code> and <code>seed</code> on the three particle nodes. In my runs that gave the same pixels every time, and <code>speed_scale = 0</code> froze the particles in place. I haven't tried playing one backwards.</p>
 <p>And one explosion type is easy. Twenty that look different at a glance, each with its fire, smoke, shockwave and debris balanced, plus craters and scorch marks that stay, is most of the work.</p>
 
 <h2>Or drop in a preset</h2>
