@@ -53,6 +53,9 @@ def main():
             if f.name == "index.html":
                 t = f.read_text(encoding="utf-8")
                 t = t.replace('<script src="index.js"></script>', f'<script src="../_engine/{g}/index.js"></script>')
+                # itch builds share the engine between pages with a script that asks for ./index.wasm;
+                # here the engine is already one shared file, so a plain preload takes its place
+                t = re.sub(r'<script data-engine=.*?</script>', '<link rel="preload" href="index.wasm" as="fetch" crossorigin>', t, flags=re.S)
                 # the fast shell preloads the engine by name: point those at the shared copy too
                 for n in ("index.wasm", "index.js"):
                     t = t.replace(f'<link rel="preload" href="{n}"', f'<link rel="preload" href="../_engine/{g}/{n}"')
