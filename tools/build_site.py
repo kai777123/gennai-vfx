@@ -18,7 +18,11 @@ BLUESKY = "https://bsky.app/profile/gennaivfx.bsky.social"
 UTM = "?utm_source=github_pages&utm_medium=catalog"
 H1 = "Godot 4 VFX Packs by gennai"
 # Shown as "Updated" on the catalog. Change by hand when the catalog's content changes.
-UPDATED = "2026-12-06"
+UPDATED = "2026-12-28"
+# pack.json can be ahead of what is on sale. These are the figures on the public itch page.
+PUBLIC = {"gun": {"presets": 58, "p3d": 48, "p2d": 10}}
+# Hand-written section of the catalog, inserted before "The packs".
+MEASURED = Path(__file__).with_name("index_measured.html")
 # Guide pages (file, title, one line). Added by hand when a page is written.
 GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
            "A campfire in about 60 lines of GDScript, variations, where particles stop being enough, and the pack."),
@@ -38,6 +42,114 @@ GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
            "sRGB and no HDR: measured differences on 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match."),
           ("best-godot-4-vfx-packs.html", "Best Godot 4 VFX packs in 2026 (free and paid)",
            "23 packs from 12 authors compared by use: price, 2D or 3D, Godot version, free versions and browser demos. Mine are in the list, said up front.")]
+# How-to pages added 2026-12-23 (file, title, one line).
+GUIDES_1223 = [
+    ('dissolve-shader-godot-4.html',
+     'How to make a dissolve shader in Godot 4 (3D and 2D)',
+     'A dissolve shader with a glowing burn edge for 3D meshes and 2D sprites, using procedural noise and no textures.'),
+    ('energy-shield-force-field-godot-4.html',
+     'How to make an energy shield (force field) in Godot 4',
+     'A shield with a fresnel rim glow, ripples from each hit point and a bright line where it cuts the ground.'),
+    ('fireflies-effect-godot-4.html',
+     'How to make fireflies in Godot 4 (blinking particles and floating dust)',
+     'Fireflies with GPUParticles3D and a small blink shader, plus a floating dust emitter, with full code.'),
+    ('fog-effect-godot-4.html',
+     'Fog in Godot 4 and a fake ground fog for Mobile and Web',
+     'Which Godot 4 fog works on which renderer, plus shader code for a drifting fake ground fog.'),
+    ('footsteps-dust-footprints-godot-4.html',
+     'Footstep dust and footprints in Godot 4 with a pooled script',
+     'Dust puffs and fading footprints with full code, plus what drew and what did not on each renderer.'),
+    ('laser-beam-godot-4.html',
+     'How to make a laser beam in Godot 4',
+     'A 3D beam with RayCast3D that stops where it hits, with sparks, a light at the tip, flicker and glow.'),
+    ('laser-beam-2d-godot-4.html',
+     'How to make a 2D pixel-art laser beam in Godot 4',
+     'A pixel-art beam with RayCast2D and Line2D that stops at walls, snaps to the pixel grid and flickers in steps.'),
+    ('lava-shader-godot-4.html',
+     'How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)',
+     'Warped noise plates, emissive molten rock and a cool slider for the crust, with the full shader code.'),
+    ('pixel-art-explosion-2d-godot-4.html',
+     'How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)',
+     'An AnimatedSprite2D explosion with code that draws its own frames, plus project settings for crisp integer scaling.'),
+    ('shockwave-heat-distortion-godot-4.html',
+     'Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)',
+     'A screen-space shockwave ring and heat haze shader, with measured differences between Forward+, Mobile and Compatibility.'),
+    ('smoke-effect-godot-4.html',
+     'How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)',
+     'A rising column, smoke after an explosion and soft particles that fade against geometry, with full shader and script.'),
+    ('snow-effect-godot-4.html',
+     'How to make a snow effect in Godot 4 (falling snow and snow on surfaces)',
+     'Falling snow that follows the camera, plus a shader that settles snow on upward faces, with full code.'),
+    ('trail3d-godot-4-8.html', 'Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility', 'A sword trail script for the new node, the alignment setting, colours on each renderer and the SDR limit.'),
+]
+# Troubleshooting and measurement pages.
+FIXES_1223 = [
+    ('glow-bloom-not-working-godot-4.html',
+     'Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions',
+     'Why WorldEnvironment glow shows nothing: emission energy, the HDR threshold, use_hdr_2d for 2D and renderer differences.'),
+    ('gpu-vs-cpu-particles-godot-4.html',
+     'GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers',
+     'Frame times at 1,000, 10,000 and 100,000 particles on three renderers, plus a table for choosing between them.'),
+    ('particles-stutter-first-time-godot-4.html',
+     'Godot 4 particles stutter the first time they play: measured, and how to warm them up',
+     'First-play frame spikes from GPUParticles3D, measured against the second play, plus a cover screen that removed them.'),
+]
+# Free browser tools (site/tool/).
+TOOLS = [
+    ('tool/fire-gradient-to-godot.html',
+     'Fire gradient to Godot 4',
+     'Pick a fire or explosion color ramp, preview it on a particle flame and copy a .tres or GDScript lines.'),
+    ('tool/godot-3-to-4-shader-converter.html',
+     'Godot 3 to Godot 4 shader converter',
+     'Paste a Godot 3 shader to get Godot 4 syntax, with every changed line listed.'),
+    ('tool/godot-dissolve-shader-generator.html',
+     'Godot 4 dissolve shader generator',
+     'Generate a dissolve shader for 3D or 2D with a live preview of edge glow, noise size and direction.'),
+    ('tool/godot-noise-texture-designer.html',
+     'Godot 4 noise texture designer',
+     "Set up FastNoiseLite noise, preview it (close to Godot's, not identical) and download a NoiseTexture2D .tres."),
+    ('tool/godot-particle-preset-builder.html',
+     'Godot 4 particle preset builder',
+     'Set amount, lifetime, spread, gravity, speed and a size curve, then download a ParticleProcessMaterial .tres.'),
+    ('tool/godot-shader-error-lookup.html',
+     'Godot 4 shader error lookup',
+     'Paste a Godot 4 shader compile error and get the cause, a fix and working code.'),
+    ('tool/godot-vfx-performance-budget.html',
+     'Godot VFX Performance Budget Calculator',
+     'Estimate the frame time of particles, emitters and see-through layers from measured numbers, and see what to cut first.'),
+    ('tool/hit-stop-hit-flash-timing.html',
+     'Hit-Stop and Hit-Flash Timing for Godot 4',
+     'Set the freeze length, slow-down and flash color of a hit, preview it, then copy the GDScript and shader.'),
+    ('tool/pixel-art-explosion-palette.html',
+     'Pixel art explosion palette maker',
+     'Build a 4 to 8 color palette for explosions and smoke, then export a PNG, Gradient .tres or shader array.'),
+    ('tool/screen-shake-tuner.html',
+     'Screen Shake Tuner for Godot 4',
+     'Tune screen shake in the browser, then copy a GDScript for Camera2D or Camera3D, no addon needed.'),
+]
+# Pages added 2026-12-15 (and the 4.8 decals page).
+HOWTO_1215 = [
+    ('gun-muzzle-flash-bullet-hole-godot-4.html', 'How to make a muzzle flash and bullet holes in Godot 4', 'A flash, tracer, dust and sparks and a bullet hole that stays on the wall: one script and three small shaders.'),
+    ('ground-crack-dust-godot-4.html', 'How to make a dust cloud and a ground crack in Godot 4', 'A ground slam with one script and one shader: a ring of dust, growing cracks and flying rubble.'),
+    ('god-rays-light-shafts-godot-4.html', 'How to make god rays and light shafts in Godot 4', 'A light shaft from a cylinder and two small shaders: soft edges, a pool of light and drifting dust.'),
+    ('water-splash-ripple-godot-4.html', 'How to make a water splash and ripples in Godot 4', 'One script and one shader: expanding rings, a crown of drops and loose drops.'),
+    ('magic-circle-spell-bolt-godot-4.html', 'How to make a magic circle and a spell bolt in Godot 4', 'A circle that draws itself and a spell bolt with a trail, from one script and one shader.'),
+]
+DECALS = [
+    ('decals-compatibility-web-godot-4.html', 'Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script', 'What happens past 8 decals on a mesh or 64 in a view, and how to get around it.'),
+]
+FIXES_1215 = [
+    ('particles-not-showing-web-export-godot-4.html', 'Particles or shaders missing in a Godot 4 Web export', 'Why a Web build looks wrong: the Compatibility renderer, unsupported particle features and texture compression.'),
+    ('transparent-vfx-sorting-godot-4.html', 'Transparent VFX drawn in the wrong order in Godot 4', 'render_priority, sorting_offset, depth draw mode and transparency modes, tested.'),
+    ('shader-works-in-editor-not-export-godot-4.html', 'A shader works in the Godot 4 editor but disappears after export', 'Export mode, include and exclude filters and file name case.'),
+    ('godot-4-4-to-4-7-shader-errors.html', "Godot 4.4 to 4.7 gdshader errors: what changed and what didn't", 'Shader code that compiles on 4.7 but fails on 4.4.'),
+]
+MORE_PAGES = [
+    ('unity-to-godot-4-vfx.html', 'Unity to Godot 4 VFX map', 'Where each Unity VFX feature lives in Godot 4, with short GDScript and gdshader examples.'),
+    ('free-godot-4-vfx.html', 'Free Godot 4 VFX: 23 free pages by effect type', 'An index of free Godot 4 VFX pages by effect type, each linking to its itch.io page.'),
+]
+GUIDES = GUIDES[:7] + HOWTO_1215 + GUIDES_1223 + DECALS + GUIDES[7:]
+FIXES_1223 = FIXES_1215 + FIXES_1223 + MORE_PAGES
 # One repository per free effect (listed in README.md since 057679b)
 REPO_LIST = [
  "- [Fire and explosion (PYROLUX Lite)](https://github.com/kai777123/godot-4-free-fire-vfx)",
@@ -107,7 +219,7 @@ def load():
         if not p["use"]:
             missing.append(f"{k}: no use phrase in which_pack.md")
             p["use"] = p["blurb"].split(",")[0] if p["blurb"] else p["name"]
-        pj = ROOT / k / "pack.json"
+        pj = ROOT / vfx.PACK_DIR.get(k, k) / "pack.json"
         if pj.exists() and not c.get("no_pack_json") and k not in SPRITE_README:
             d = json.loads(pj.read_text(encoding="utf-8"))
             cn = d.get("counts", {})
@@ -119,6 +231,7 @@ def load():
             p["sprite"] = False
             if p["presets"] is None:
                 missing.append(f"{k}: counts.presets missing")
+            p.update(PUBLIC.get(k, {}))
         else:
             p["sprite"] = True
             rd = ROOT / SPRITE_README[k] if k in SPRITE_README else None
@@ -198,6 +311,48 @@ def faq(packs):
             ("Unity support", a5)]
 
 
+PAGE_CSS = re.compile(r"^(\.demo|\.cta|ul\.list|\.facts|\.links)")
+
+
+def apply_design(rel):
+    """Swap a generated page's inline <style> for site.css and add the shared top and bottom bars.
+    Rules that only that kind of page needs (demo box, buttons, lists) stay inline."""
+    f = SITE / rel
+    h = f.read_text(encoding="utf-8")
+    keep = []
+    for blk in re.findall(r"<style>(.*?)</style>", h, flags=re.S):
+        depth, cur = 0, ""
+        for ch in blk:
+            cur += ch
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    if PAGE_CSS.match(cur.strip()):
+                        keep.append(cur.strip())
+                    cur = ""
+    up = "../" if "/" in rel else ""
+    root = up or "./"
+    h = re.sub(r"<style>.*?</style>\s*", "", h, flags=re.S)
+    h = h.replace("</head>", f'<link rel="stylesheet" href="{up}site.css">\n</head>', 1)
+    head = (f'<header class="site-head"><div class="in"><a class="brand" href="{root}">gennai<b>/</b>vfx-notes</a>'
+            f'<nav><a href="{root}#guides">Guides</a><a href="{root}#fixes">Fixes</a>'
+            f'<a href="{root}free-godot-4-vfx.html">Free</a><a href="{SHOP}/">Packs</a></nav></div></header>')
+    foot = (f'<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span>'
+            f'<a href="{root}">All pages</a><a href="{SHOP}/">itch.io</a>'
+            f'<a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>')
+    h = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + head, h, count=1)
+    h = h.replace("</body>", foot + "\n</body>", 1)
+    if keep:
+        pre = ""
+        if any(x.startswith((".demo", ".cta")) for x in keep):
+            pre = (":root{--btn:#0b5cd5;--btnfg:#fff;--head:var(--panel)}"
+                   "@media (prefers-color-scheme:dark){:root{--btn:#3d7fe0}}\n")
+        h = h.replace("</head>", "<style>/*page-specific*/\n" + pre + "\n".join(keep) + "\n</style>\n</head>", 1)
+    f.write_text(h, encoding="utf-8", newline="\n")
+
+
 def lastmod(rel):
     """The page's own content date (JSON-LD dateModified, or UPDATED for the catalog).
     Otherwise today if it differs from git HEAD, else its last commit date."""
@@ -223,7 +378,7 @@ def build():
              f"The other {nspr} are pixel-art sprite packs with a Godot project and a Unity package. "
              "Below is what each pack is for and where to get it.")
     desc = (f"Catalog of {len(packs)} VFX packs for Godot 4 by gennai: fire, lightning, weather, ice, guns, "
-            "sword trails, ground, light shafts and pixel-art sprites. What each one is for, preset counts, free versions.")
+            "sword trails and more. Uses, preset counts and free versions.")
     q = faq(packs)
     e = html.escape
 
@@ -255,7 +410,10 @@ def build():
         return a[0] if len(a) == 1 else ', '.join(a[:-1]) + ' and ' + a[-1]
     shaders = ''.join(f'<p>{e(g)}: {_links(ss)}.</p>\n' for g, ss in SHADERS)
     guides = "".join(f'<p><a href="{e(f)}">{e(t)}</a>. {e(d)}</p>\n' for f, t, d in GUIDES)
+    fixes = "".join(f'<p{" id=\"fixes\"" if i == 0 else ""}><a href="{e(f)}">{e(t)}</a>. {e(d)}</p>\n' for i, (f, t, d) in enumerate(FIXES_1223))
+    tools = "".join(f'<p><a href="{e(f)}">{e(t)}</a>. {e(d)}</p>\n' for f, t, d in TOOLS)
     tryfx = "".join(f'<p><a href="vfx/{e(x["file"])}.html">{e(x["h1"])}</a>. {e(x["short"])}</p>\n' for x in live_fx)
+    measured = MEASURED.read_text(encoding="utf-8")
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -302,14 +460,15 @@ footer{{margin-top:2.5em;color:var(--muted)}}
 <tbody>
 {rows}</tbody>
 </table></div>
-<h2>The packs</h2>
+{measured}<h2>The packs</h2>
 {secs}<h2>Free samples on GitHub</h2>
 <p>The free versions of thirteen packs are also on GitHub under the MIT license: <a href="https://github.com/kai777123/godot-4-free-vfx">github.com/kai777123/godot-4-free-vfx</a>.</p>
 <!-- gs-links -->
 <h2 id="shaders">Single shaders on godotshaders.com</h2>
 <p>{e(SHADER_INTRO)}</p>
-{shaders}<h2>Guides</h2>
-{guides}<h2>Try the effects in your browser</h2>
+{shaders}<h2 id="guides">Guides</h2>
+{guides}{fixes}<h2 id="tools">Free browser tools</h2>
+{tools}<h2>Try the effects in your browser</h2>
 <p>One page per effect, with the code and a demo that runs in the page. <a href="vfx/">All effects</a>.</p>
 {tryfx}<h2>FAQ</h2>
 {faqh}<h2>Bundles</h2>
@@ -339,7 +498,8 @@ footer{{margin-top:2.5em;color:var(--muted)}}
     md += ["## Free samples on GitHub", "", "The free versions of thirteen packs are also on GitHub under the MIT license: https://github.com/kai777123/godot-4-free-vfx. Each effect below also has its own repository:", ""]
     md += REPO_LIST + [""]
     md += ["## Single shaders on godotshaders.com", "", SHADER_INTRO, ""] + [f"{g}: " + ", ".join(f"[{t}]({u})" for t, u in ss) + ".  " for g, ss in SHADERS] + [""]
-    md += ["## Guides", ""] + [f"[{t}]({BASE}{f}). {d}" for f, t, d in GUIDES] + [""]
+    md += ["## Guides", ""] + [f"[{t}]({BASE}{f}). {d}" for f, t, d in GUIDES + FIXES_1223] + [""]
+    md += ["## Free browser tools", ""] + [f"[{t}]({BASE}{f}). {d}" for f, t, d in TOOLS] + [""]
     md += ["## Try the effects in your browser", "", f"One page per effect, with the code and a demo that runs in the page: [all effects]({BASE}vfx/)."] + [f"[{x['h1']}]({BASE}vfx/{x['file']}.html). {x['short']}" for x in live_fx] + [""]
     md += ["## FAQ", ""]
     for a, b in q:
@@ -350,8 +510,10 @@ footer{{margin-top:2.5em;color:var(--muted)}}
     (SITE / "README.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
 
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8", newline="\n")
-    paths = ["index.html"] + [f for f, _, _ in GUIDES] + ["vfx/index.html"] + [f"vfx/{x['file']}.html" for x in live_fx]
-    locs = [""] + [f for f, _, _ in GUIDES] + ["vfx/"] + [f"vfx/{x['file']}.html" for x in live_fx]
+    for rel in ["index.html", "vfx/index.html"] + [f"vfx/{x['file']}.html" for x in live_fx]:
+        apply_design(rel)
+    paths = ["index.html", "about.html"] + [f for f, _, _ in GUIDES + FIXES_1223 + TOOLS] + ["vfx/index.html"] + [f"vfx/{x['file']}.html" for x in live_fx]
+    locs = ["", "about.html"] + [f for f, _, _ in GUIDES + FIXES_1223 + TOOLS] + ["vfx/"] + [f"vfx/{x['file']}.html" for x in live_fx]
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{BASE}{l}</loc><lastmod>{lastmod(q)}</lastmod></url>\n" for l, q in zip(locs, paths))

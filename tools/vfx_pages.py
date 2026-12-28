@@ -14,7 +14,7 @@ BASE = "https://kai777123.github.io/gennai-vfx/"
 SHOP = "https://gennai.itch.io"
 BUNDLE = "godot-4-vfx-complete-collection"
 DATE = "2026-11-16"
-PACK_DIR = {"dissolve": "gemini/dissolve"}          # packs whose folder is not <key>
+PACK_DIR = {"dissolve": "gemini/dissolve", "cyberflux": "gemini/cyberflux"}          # packs whose folder is not <key>
 ENGINE_GROUP = {"a": 29226613, "b": 39514754}
 e = html.escape
 
@@ -185,7 +185,7 @@ def build(catalog, missing, live_only_nav=True):
     for ef in EFFECTS:
         info = pack_info(ef["key"], catalog)
         ef["info"] = info
-        ef["live"] = bool(info["c"].get("live"))
+        ef["live"] = bool(info["c"].get("live")) and ef["key"] != "status"  # page and demo are gitignored (5d7972e); drop this once they are published
         ef["url"] = f"{BASE}vfx/{ef['file']}.html"
     for ef in EFFECTS:
         info = ef["info"]
@@ -219,7 +219,8 @@ def build(catalog, missing, live_only_nav=True):
         code = "\n".join(ef["code"])
         title = ef["h1"]
         desc = f"{ef['short']} {len(ef['code'])} lines of GDScript, a demo that runs in the page, and the {ef['brand']} pack for Godot 4.4+."
-        desc = desc if len(desc) <= 200 else desc[:197] + "..."
+        desc = desc if len(desc) <= 165 else desc.replace(" for Godot 4.4+.", ".")
+        desc = desc if len(desc) <= 165 else desc[:152] + "..."
         ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": title, "description": desc,
               "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": DATE, "dateModified": DATE,
               "author": {"@type": "Person", "name": "gennai", "url": SHOP + "/"}, "dependencies": "Godot 4.4 or newer",
@@ -311,7 +312,7 @@ d.textContent='';d.appendChild(f);if(window.gtag)gtag('event','demo_start',{{pag
                                                       for i, ef in enumerate(live, 1)]}
     lt = "Godot 4 VFX you can try in your browser"
     ld_desc = (f"{len(live)} effects for Godot 4 (fire, explosions, lightning, ice, weather, sword trails, dissolve, status effects), "
-               "each with the GDScript call and a demo that runs in the page.")
+               "each with GDScript and an in-page demo.")
     page = f"""<!doctype html>
 <html lang="en">
 <head>

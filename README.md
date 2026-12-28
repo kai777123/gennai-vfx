@@ -1,6 +1,8 @@
 # Godot 4 VFX Packs by gennai
 
-I make VFX packs for Godot 4 and sell them on itch.io. 15 of them are made entirely in code, without textures. They're tested on Forward+, Mobile and Compatibility, which also covers Web exports. The other 2 are pixel-art sprite packs with a Godot project and a Unity package. Below is what each pack is for and where to get it.
+I make VFX packs for Godot 4 and sell them on itch.io. 19 of them are made entirely in code, without textures. They're tested on Forward+, Mobile and Compatibility, which also covers Web exports. The other 2 are pixel-art sprite packs with a Godot project and a Unity package. Below is what each pack is for and where to get it.
+
+Updated 2026-12-28.
 
 ## Which pack do I need?
 
@@ -17,25 +19,29 @@ I make VFX packs for Godot 4 and sell them on itch.io. 15 of them are made entir
 | Pixel art explosions, fire, smoke | [Pixel Art Explosion & Smoke VFX](https://gennai.itch.io/arcbit-explosion-smoke-vfx?utm_source=github_pages&utm_medium=catalog) | 16 sprite effects | [Free version](https://gennai.itch.io/arcbit-explosion-lite?utm_source=github_pages&utm_medium=catalog) |
 | Pixel art lasers and lightning | [Pixel Art Laser Beam & Lightning VFX (ARCBIT)](https://gennai.itch.io/arcbit-pixel-beams-lightning?utm_source=github_pages&utm_medium=catalog) | 16 sprite effects | [Free version](https://gennai.itch.io/arcbit-lite?utm_source=github_pages&utm_medium=catalog) |
 | Water, splashes, drips, wet surfaces | [Water & Splash VFX for Godot 4](https://gennai.itch.io/water-splash-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 48 presets | [Free version](https://gennai.itch.io/free-water-bolt-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| hex energy shields that wrap any mesh | [Sci-Fi Shield & Hologram VFX for Godot 4](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |  | [Free version](https://gennai.itch.io/free-laser-beam-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| a curse that crawls over any mesh | [Dark Magic, Holy & Arcane VFX for Godot 4](https://gennai.itch.io/magic-spell-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 49 presets | [Free version](https://gennai.itch.io/free-magic-bolt-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| wounds that stay on any mesh | [Blood & Hit VFX for Godot 4](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 47 presets | [Free version](https://gennai.itch.io/free-hit-spark-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| one blast node and everything in range reacts: crates scorch and break | [Explosion VFX for Godot 4](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 112 presets | [Free version](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| gates | [Portal, Teleport & Spawn VFX for Godot 4](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 44 presets | [Free version](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
-| turn any mesh to ash | [Death, Dissolve & Petrify VFX for Godot 4](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |  | [Free version](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Hex shields on any mesh, holograms, lasers, scans | [Sci-Fi Shield & Hologram VFX for Godot 4](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 60 presets | [Free version](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Magic circles, spell bolts, auras, curses | [Dark Magic, Holy & Arcane VFX for Godot 4](https://gennai.itch.io/magic-spell-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 49 presets | [Free version](https://gennai.itch.io/free-magic-bolt-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Blood, wounds that stay on a mesh, hit sparks | [Blood & Hit VFX for Godot 4](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 47 presets | [Free version](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Explosions that scorch, break and push what's in range | [Explosion VFX for Godot 4](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 112 presets | [Free version](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Grass that bends, gets cut and burns, wind | [Grass & Wind VFX for Godot 4](https://gennai.itch.io/grass-wind-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 40 presets | [Free version](https://gennai.itch.io/grass-wind-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Portals, teleports, summoning circles | [Portal, Teleport & Spawn VFX for Godot 4](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 44 presets | [Free version](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Burn, freeze, shock, poison, petrify on a character | [Status Effect VFX for Godot 4](https://gennai.itch.io/status-effect-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 50 presets | [Free version](https://gennai.itch.io/status-effect-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Level up, loot rarity glow, heals, buffs | [Level Up, Loot & Heal VFX for Godot 4](https://gennai.itch.io/level-up-loot-heal-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 49 presets | [Free version](https://gennai.itch.io/level-up-loot-heal-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Enemy deaths: ash, stone, acid, sand | [Death, Dissolve & Petrify VFX for Godot 4](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 45 presets | [Free version](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
+| Footprints and tracks in snow, sand and mud, snow cover | [Snow, Sand & Mud VFX for Godot 4](https://gennai.itch.io/snow-sand-mud-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) | 40 presets | [Free version](https://gennai.itch.io/free-snow-drift-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) |
 
 ## The packs
 
 ### Fire & Explosion VFX for Godot 4 (PYROLUX)
 
-Fire, explosions, smoke, sparks and lava, 3D + 2D, 49 presets.  
-38 3D and 11 2D presets, all made in code.  
+Fire, explosions, smoke, sparks and lava, 3D + 2D, 64 presets.  
+53 3D and 11 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/pyrolux-lite?utm_source=github_pages&utm_medium=catalog).
 
 ### Lightning & Beam VFX for Godot 4 (ARCFLUX)
 
-Lightning, electric arcs and energy beams, 3D + 2D, 33 presets.  
-27 3D and 6 2D presets, all made in code.  
+Lightning, electric arcs and energy beams, 3D + 2D, 39 presets.  
+33 3D and 6 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/arcflux-lightning-beam-vfx?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/arcflux-lite?utm_source=github_pages&utm_medium=catalog).
 
 ### Ice & Frost VFX for Godot 4
@@ -46,8 +52,8 @@ Freeze, thaw and shatter any mesh, 3D + 2D, 49 presets.
 
 ### Weather VFX for Godot 4
 
-Rain, snow, fog, wind, sandstorms and storms, 3D + 2D, 32 presets.  
-22 3D and 10 2D presets, all made in code.  
+Rain, snow, fog, wind, sandstorms and storms, 3D + 2D, 44 presets.  
+34 3D and 10 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/weather-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/free-rain-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
 ### Sword Trail & Slash VFX for Godot 4 (EDGEFLUX)
@@ -64,8 +70,8 @@ Muzzle flashes, tracers, impacts on 9 surfaces, bullet holes and brass, 3D + 2D,
 
 ### Ground & Rock VFX for Godot 4
 
-Cracks, rock shards, dust, footprints and tracks on nine grounds, 3D + 2D, 61 presets.  
-49 3D and 12 2D presets, all made in code.  
+Cracks, rock shards, dust, footprints and tracks on nine grounds, 3D + 2D, 70 presets.  
+58 3D and 12 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/ground-rock-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/free-footstep-dust-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
 ### Light Shafts & Ambient VFX for Godot 4
@@ -95,8 +101,8 @@ Wet surfaces, water bolts, splashes, drips and pours, 3D + 2D, 48 presets.
 ### Sci-Fi Shield & Hologram VFX for Godot 4
 
 Hex energy shields that wrap any mesh, holograms, lasers and scans, 3D + 2D, 60 presets.  
-Sprite sheets for any engine.  
-[Get the pack](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/free-laser-beam-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+48 3D and 12 2D presets, all made in code.  
+[Get the pack](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/sci-fi-shield-hologram-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
 ### Dark Magic, Holy & Arcane VFX for Godot 4
 
@@ -106,9 +112,9 @@ A curse that crawls over any mesh, magic circles, bolts and auras in three schoo
 
 ### Blood & Hit VFX for Godot 4
 
-Wounds that stay on any mesh, even a walking character, blood that drips and pools, a bloodless mode, 3D + 2D, 44 presets.  
+Wounds that stay on any mesh, even a walking character, blood that drips and pools, a bloodless mode, 3D + 2D, 47 presets.  
 33 3D and 14 2D presets, all made in code.  
-[Get the pack](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/free-hit-spark-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+[Get the pack](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
 ### Explosion VFX for Godot 4
 
@@ -116,17 +122,41 @@ One blast node and everything in range reacts: crates scorch and break, figures 
 95 3D and 17 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/explosion-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
+### Grass & Wind VFX for Godot 4
+
+Grass that bends, gets cut and burns, one wind for every mesh, 3D + 2D, 40 presets.  
+30 3D and 10 2D presets, all made in code.  
+[Get the pack](https://gennai.itch.io/grass-wind-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/grass-wind-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+
 ### Portal, Teleport & Spawn VFX for Godot 4
 
 Gates, rifts and summoning circles that cut any mesh at their plane, rise, vanish and blink, 3D + 2D, 44 presets.  
 30 3D and 14 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/portal-teleport-spawn-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
+### Status Effect VFX for Godot 4
+
+Burn, freeze, shock, poison and petrify that crawl over any mesh from the hit, 3D + 2D, 50 presets.  
+35 3D and 15 2D presets, all made in code.  
+[Get the pack](https://gennai.itch.io/status-effect-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/status-effect-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+
+### Level Up, Loot & Heal VFX for Godot 4
+
+A level-up ring that climbs any character mesh, loot that glows along its own shape by rarity, heals and buffs, 3D + 2D, 49 presets.  
+37 3D and 12 2D presets, all made in code.  
+[Get the pack](https://gennai.itch.io/level-up-loot-heal-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/level-up-loot-heal-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+
 ### Death, Dissolve & Petrify VFX for Godot 4
 
 Turn any mesh to ash, stone, acid or sand from the hit point, souls that leave the body, shatter bursts and death slashes, 3D + 2D, 45 presets.  
-Sprite sheets for any engine.  
+35 3D and 10 2D presets, all made in code.  
 [Get the pack](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/death-dissolve-petrify-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
+
+### Snow, Sand & Mud VFX for Godot 4
+
+Any mesh sinks into snow, sand and mud and leaves tracks, snow piles up on whatever stands in it, 3D + 2D, 40 presets.  
+32 3D and 8 2D presets, all made in code.  
+[Get the pack](https://gennai.itch.io/snow-sand-mud-vfx-godot-4?utm_source=github_pages&utm_medium=catalog) or [try the free version](https://gennai.itch.io/free-snow-drift-vfx-godot-4?utm_source=github_pages&utm_medium=catalog).
 
 ## Free samples on GitHub
 
@@ -167,8 +197,49 @@ Weather and scenery: [Rain Ripples Shader for Wet Floors](https://godotshaders.c
 [How to make an explosion effect in Godot 4](https://kai777123.github.io/gennai-vfx/explosion-effect-godot-4.html). Flash, fireball, smoke, dust ring and debris in one script and three small shaders, the timing, variations, and the pack.
 [How to make a hit flash and blood effect in Godot 4](https://kai777123.github.io/gennai-vfx/hit-flash-godot-4.html). A white hit flash, a squash and a blood spray in 3D and 2D, the timing that sells the impact, and the pack.
 [How to make a sword trail and slash effect in Godot 4](https://kai777123.github.io/gennai-vfx/sword-trail-godot-4.html). A fading ribbon from the blade's base and tip in about 45 lines, smoothing, slashes and hits, and the pack.
+[How to make a muzzle flash and bullet holes in Godot 4](https://kai777123.github.io/gennai-vfx/gun-muzzle-flash-bullet-hole-godot-4.html). A flash, tracer, dust and sparks and a bullet hole that stays on the wall: one script and three small shaders.
+[How to make a dust cloud and a ground crack in Godot 4](https://kai777123.github.io/gennai-vfx/ground-crack-dust-godot-4.html). A ground slam with one script and one shader: a ring of dust, growing cracks and flying rubble.
+[How to make god rays and light shafts in Godot 4](https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html). A light shaft from a cylinder and two small shaders: soft edges, a pool of light and drifting dust.
+[How to make a water splash and ripples in Godot 4](https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html). One script and one shader: expanding rings, a crown of drops and loose drops.
+[How to make a magic circle and a spell bolt in Godot 4](https://kai777123.github.io/gennai-vfx/magic-circle-spell-bolt-godot-4.html). A circle that draws itself and a spell bolt with a trail, from one script and one shader.
+[How to make a dissolve shader in Godot 4 (3D and 2D)](https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html). A dissolve shader with a glowing burn edge for 3D meshes and 2D sprites, using procedural noise and no textures.
+[How to make an energy shield (force field) in Godot 4](https://kai777123.github.io/gennai-vfx/energy-shield-force-field-godot-4.html). A shield with a fresnel rim glow, ripples from each hit point and a bright line where it cuts the ground.
+[How to make fireflies in Godot 4 (blinking particles and floating dust)](https://kai777123.github.io/gennai-vfx/fireflies-effect-godot-4.html). Fireflies with GPUParticles3D and a small blink shader, plus a floating dust emitter, with full code.
+[Fog in Godot 4 and a fake ground fog for Mobile and Web](https://kai777123.github.io/gennai-vfx/fog-effect-godot-4.html). Which Godot 4 fog works on which renderer, plus shader code for a drifting fake ground fog.
+[Footstep dust and footprints in Godot 4 with a pooled script](https://kai777123.github.io/gennai-vfx/footsteps-dust-footprints-godot-4.html). Dust puffs and fading footprints with full code, plus what drew and what did not on each renderer.
+[How to make a laser beam in Godot 4](https://kai777123.github.io/gennai-vfx/laser-beam-godot-4.html). A 3D beam with RayCast3D that stops where it hits, with sparks, a light at the tip, flicker and glow.
+[How to make a 2D pixel-art laser beam in Godot 4](https://kai777123.github.io/gennai-vfx/laser-beam-2d-godot-4.html). A pixel-art beam with RayCast2D and Line2D that stops at walls, snaps to the pixel grid and flickers in steps.
+[How to make a lava shader in Godot 4 (flowing surface, emission, cooled crust)](https://kai777123.github.io/gennai-vfx/lava-shader-godot-4.html). Warped noise plates, emissive molten rock and a cool slider for the crust, with the full shader code.
+[How to make a pixel art explosion in Godot 4 (2D, AnimatedSprite2D)](https://kai777123.github.io/gennai-vfx/pixel-art-explosion-2d-godot-4.html). An AnimatedSprite2D explosion with code that draws its own frames, plus project settings for crisp integer scaling.
+[Shockwave and heat distortion in Godot 4 (with Compatibility renderer numbers)](https://kai777123.github.io/gennai-vfx/shockwave-heat-distortion-godot-4.html). A screen-space shockwave ring and heat haze shader, with measured differences between Forward+, Mobile and Compatibility.
+[How to make a smoke effect in Godot 4 (column, explosion smoke, soft particles)](https://kai777123.github.io/gennai-vfx/smoke-effect-godot-4.html). A rising column, smoke after an explosion and soft particles that fade against geometry, with full shader and script.
+[How to make a snow effect in Godot 4 (falling snow and snow on surfaces)](https://kai777123.github.io/gennai-vfx/snow-effect-godot-4.html). Falling snow that follows the camera, plus a shader that settles snow on upward faces, with full code.
+[Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility](https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html). A sword trail script for the new node, the alignment setting, colours on each renderer and the SDR limit.
+[Decals on Compatibility and Web in Godot 4.8: the limits and a bullet hole script](https://kai777123.github.io/gennai-vfx/decals-compatibility-web-godot-4.html). What happens past 8 decals on a mesh or 64 in a view, and how to get around it.
 [Why effects look different in Godot 4's Compatibility renderer and Web exports](https://kai777123.github.io/gennai-vfx/compatibility-renderer-vfx-godot-4.html). sRGB and no HDR: measured differences on 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match.
 [Best Godot 4 VFX packs in 2026 (free and paid)](https://kai777123.github.io/gennai-vfx/best-godot-4-vfx-packs.html). 23 packs from 12 authors compared by use: price, 2D or 3D, Godot version, free versions and browser demos. Mine are in the list, said up front.
+[Particles or shaders missing in a Godot 4 Web export](https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html). Why a Web build looks wrong: the Compatibility renderer, unsupported particle features and texture compression.
+[Transparent VFX drawn in the wrong order in Godot 4](https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html). render_priority, sorting_offset, depth draw mode and transparency modes, tested.
+[A shader works in the Godot 4 editor but disappears after export](https://kai777123.github.io/gennai-vfx/shader-works-in-editor-not-export-godot-4.html). Export mode, include and exclude filters and file name case.
+[Godot 4.4 to 4.7 gdshader errors: what changed and what didn't](https://kai777123.github.io/gennai-vfx/godot-4-4-to-4-7-shader-errors.html). Shader code that compiles on 4.7 but fails on 4.4.
+[Godot 4 glow or bloom not working: what I tested on 3 renderers and 2 versions](https://kai777123.github.io/gennai-vfx/glow-bloom-not-working-godot-4.html). Why WorldEnvironment glow shows nothing: emission energy, the HDR threshold, use_hdr_2d for 2D and renderer differences.
+[GPUParticles vs CPUParticles in Godot 4: measured on 3 renderers](https://kai777123.github.io/gennai-vfx/gpu-vs-cpu-particles-godot-4.html). Frame times at 1,000, 10,000 and 100,000 particles on three renderers, plus a table for choosing between them.
+[Godot 4 particles stutter the first time they play: measured, and how to warm them up](https://kai777123.github.io/gennai-vfx/particles-stutter-first-time-godot-4.html). First-play frame spikes from GPUParticles3D, measured against the second play, plus a cover screen that removed them.
+[Unity to Godot 4 VFX map](https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html). Where each Unity VFX feature lives in Godot 4, with short GDScript and gdshader examples.
+[Free Godot 4 VFX: 23 free pages by effect type](https://kai777123.github.io/gennai-vfx/free-godot-4-vfx.html). An index of free Godot 4 VFX pages by effect type, each linking to its itch.io page.
+
+## Free browser tools
+
+[Fire gradient to Godot 4](https://kai777123.github.io/gennai-vfx/tool/fire-gradient-to-godot.html). Pick a fire or explosion color ramp, preview it on a particle flame and copy a .tres or GDScript lines.
+[Godot 3 to Godot 4 shader converter](https://kai777123.github.io/gennai-vfx/tool/godot-3-to-4-shader-converter.html). Paste a Godot 3 shader to get Godot 4 syntax, with every changed line listed.
+[Godot 4 dissolve shader generator](https://kai777123.github.io/gennai-vfx/tool/godot-dissolve-shader-generator.html). Generate a dissolve shader for 3D or 2D with a live preview of edge glow, noise size and direction.
+[Godot 4 noise texture designer](https://kai777123.github.io/gennai-vfx/tool/godot-noise-texture-designer.html). Set up FastNoiseLite noise, preview it (close to Godot's, not identical) and download a NoiseTexture2D .tres.
+[Godot 4 particle preset builder](https://kai777123.github.io/gennai-vfx/tool/godot-particle-preset-builder.html). Set amount, lifetime, spread, gravity, speed and a size curve, then download a ParticleProcessMaterial .tres.
+[Godot 4 shader error lookup](https://kai777123.github.io/gennai-vfx/tool/godot-shader-error-lookup.html). Paste a Godot 4 shader compile error and get the cause, a fix and working code.
+[Godot VFX Performance Budget Calculator](https://kai777123.github.io/gennai-vfx/tool/godot-vfx-performance-budget.html). Estimate the frame time of particles, emitters and see-through layers from measured numbers, and see what to cut first.
+[Hit-Stop and Hit-Flash Timing for Godot 4](https://kai777123.github.io/gennai-vfx/tool/hit-stop-hit-flash-timing.html). Set the freeze length, slow-down and flash color of a hit, preview it, then copy the GDScript and shader.
+[Pixel art explosion palette maker](https://kai777123.github.io/gennai-vfx/tool/pixel-art-explosion-palette.html). Build a 4 to 8 color palette for explosions and smoke, then export a PNG, Gradient .tres or shader array.
+[Screen Shake Tuner for Godot 4](https://kai777123.github.io/gennai-vfx/tool/screen-shake-tuner.html). Tune screen shake in the browser, then copy a GDScript for Camera2D or Camera3D, no addon needed.
 
 ## Try the effects in your browser
 
@@ -185,7 +256,7 @@ One page per effect, with the code and a demo that runs in the page: [all effect
 
 ### Godot 4.4 to 4.7
 
-The Godot packs need Godot 4.4 or newer and are tested on 4.4.1 and 4.7.2. Ice & Frost was also tested on 4.5.2, 4.6.3. Versions in between should work too.
+The Godot packs need Godot 4.4 or newer and are tested on 4.4.1 and 4.7.2. Some were also tested on 4.5.2, 4.6.3, 4.8. Versions in between should work too.
 
 ### Web exports and Compatibility
 
