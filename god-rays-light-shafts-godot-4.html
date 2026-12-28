@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/god-rays-light-shafts-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_light_godot4.png",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {"@type": "Person", "name": "gennai", "url": "https://kai777123.github.io/gennai-vfx/about.html"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -36,8 +36,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make god rays and light shafts in Godot 4</h1>
-<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
-<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+<p class="meta">Updated 2026-12-28. Written for Godot 4.4 and newer. I ran the code as printed on 4.4.1 and 4.8 in Forward+, Mobile and Compatibility with zero errors.</p>
 
 <p>Short version: a light shaft is a cone of light you can see, and in a game it's a cheap mesh and not a light. The shaft is a cylinder that is narrow at the top and wide at the bottom, with no end caps, and a shader that fades it toward its own edges and toward the floor. A second quad on the floor makes the pool of light where it lands. A few dozen specks of dust drifting inside it do most of the selling. Below is one script and two small shaders, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
 
@@ -161,6 +160,9 @@ func _motes(length: float) -&gt; void:
 	p.visibility_aabb = AABB(Vector3(-3, -length, -3), Vector3(6, length * 1.2, 6))
 	add_child(p)</code></pre>
 
+<p>Here is that code on two versions and three renderers, with no light in the scene. Compatibility draws the shaft paler than the other two. On my Windows machine (RTX 4060 Ti) Forward+ and Mobile ran on Direct3D 12 and Compatibility on OpenGL 3.3.</p>
+<figure><img src="img/god_rays_fake_441_48.jpg" alt="The same light shaft in a dim room on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility; the Compatibility shaft is paler" loading="lazy" width="1190" height="440"><figcaption>The shaft alone, no light. Top: 4.4.1. Bottom: 4.8.</figcaption></figure>
+
 <h2>Why the timing matters</h2>
 <div class="t"><table>
 <thead><tr><th>Part</th><th>Value</th><th>Why</th></tr></thead>
@@ -177,10 +179,34 @@ func _motes(length: float) -&gt; void:
 <h2>Variations</h2>
 <p>Moonlight is a blue-white <code>tint</code> and a lower strength. A sunset is an orange tint and a steeper tilt. For several shafts from one window, put a few nodes side by side with slightly different angles and widths. For god rays through trees, scatter several thin shafts with different radii and heights. For a cave crack, a very thin top radius with a very wide bottom looks right. All of these are the same script with other numbers.</p>
 
+<h2>Compared with volumetric fog</h2>
+<p>I put the shaft next to Godot's own volumetric fog in one room with one <code>SpotLight3D</code>, with a plank in the beam and a crate on the floor. The fog setup:</p>
+<pre><code>env.volumetric_fog_enabled = true
+env.volumetric_fog_density = 0.05
+env.volumetric_fog_albedo = Color.WHITE
+env.volumetric_fog_ambient_inject = 0.0
+env.volumetric_fog_length = 16.0
+spot.light_volumetric_fog_energy = 4.0   # energy 16, range 9, angle 15, shadows on</code></pre>
+<figure><img src="img/god_rays_vs_fog_48.jpg" alt="Four views of one room on Godot 4.8 Forward+: spot light only, with volumetric fog, with the mesh shaft, and the mesh shaft without a light" loading="lazy" width="1200" height="736"><figcaption>Godot 4.8, Forward+. The fog shaft is softer and fainter with these settings; the mesh shaft is brighter and runs straight past the plank.</figcaption></figure>
+<p>Volumetric fog is Forward+ only. On Mobile and Compatibility, 4.4.1 and 4.8 both printed a warning that it needs Forward+, and turning it on changed no pixels. The plank did shade the fog, but softly: one pixel under it dropped from 123 to 95 out of 255 on 4.8, and I could not see a clean cut.</p>
+<p>GPU time added on top of the room with the spot light, at 960x540 with V-Sync off (median of 3 runs of 1000 frames each, with an empty scene measured before every one):</p>
+<div class="t"><table>
+<thead><tr><th>Version and renderer</th><th>Volumetric fog</th><th>Shaft from this page</th></tr></thead>
+<tbody>
+<tr><td>4.4.1 Forward+</td><td>0.065 ms</td><td>0.031 ms</td></tr>
+<tr><td>4.4.1 Mobile</td><td>not available</td><td>0.026 ms</td></tr>
+<tr><td>4.4.1 Compatibility</td><td>not available</td><td>0.015 ms</td></tr>
+<tr><td>4.8 Forward+</td><td>0.092 ms</td><td>0.021 ms</td></tr>
+<tr><td>4.8 Mobile</td><td>not available</td><td>0.021 ms</td></tr>
+<tr><td>4.8 Compatibility</td><td>not available</td><td>0.015 ms</td></tr>
+</tbody>
+</table></div>
+<p>The GPU timer repeated to within about 0.001 ms. Whole frame time was too noisy at this size to rank the two: one scene on 4.8 moved between 0.00 and 0.08 ms over the empty scene from run to run. Other programs may have been using the GPU. These are small numbers on a fast card and one light at a small resolution, so measure your own scene.</p>
+
 <h2>Where this stops being enough</h2>
 <p>The shaft only shows light, it doesn't cast any. The floor under the pool isn't brighter, and a character walking through the beam isn't lit by it. If you want that you add a real <code>SpotLight3D</code> and match the angle by hand.</p>
 <p>It doesn't know about the geometry. A crate or a wall crossing the beam gets a plain edge where the cylinder passes through it, and the beam doesn't stop at occluders such as tree trunks. Fixing that means reading the depth texture, which this shader doesn't do.</p>
-<p>Godot's volumetric fog draws real shafts that do react to occluders, but only on Forward+. This version trades that for working on every renderer.</p>
+<p>Godot's volumetric fog is lit and shadowed by real lights, so occluders do affect it, though only softly in the test above, and only on Forward+. This version gives that up to work on every renderer.</p>
 
 <h2>Or drop in a preset</h2>
 <p>The pack I sell for this is <a href="https://gennai.itch.io/light-shafts-ambient-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=light">Light Shafts &amp; Ambient VFX for Godot 4</a>. One node and a shaft of sunlight stands in your room, thick from every angle, with dust turning over inside it and a pool of light where it lands. It has five sources (attic window, canopy gap, cave crack, skylight, moonlight), god rays through an opening you size with gaps for trunks and pillars, dust that lights up inside the shaft and goes dark outside it, fireflies, pollen, falling leaves, haze and steam, and a whole room from one node. That's 64 presets in 3D and 2D. Every beam and mote is a static mesh moved in the vertex shader, so there's no particle system, no volumetric fog and no light required. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page. Known limits: a shaft is the light you see and not the light that falls on things (<code>add_light</code> gives it a real SpotLight3D), and no depth texture is read, so a crate crossing a beam gets a plain edge.</p>

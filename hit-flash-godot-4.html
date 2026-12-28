@@ -6,11 +6,11 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a hit flash and blood effect in Godot 4</title>
-<meta name="description" content="A white hit flash, squash and blood spray in Godot 4, in 3D and 2D, with the shader, the impact timing, variations and limits. Tested on 4.4.1 and 4.7.2.">
+<meta name="description" content="A white hit flash, squash and blood spray in Godot 4, 3D and 2D, with the shader, timing, and why every enemy flashes at once. Tested on 4.4.1 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/hit-flash-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make a hit flash and blood effect in Godot 4">
-<meta property="og:description" content="A white hit flash, squash and blood spray in Godot 4, in 3D and 2D, with the shader, the impact timing, variations and limits. Tested on 4.4.1 and 4.7.2.">
+<meta property="og:description" content="A white hit flash, squash and blood spray in Godot 4, 3D and 2D, with the shader, timing, and why every enemy flashes at once. Tested on 4.4.1 and 4.8.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/hit-flash-godot-4.html">
 <meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/diy_hit_flash_godot4.png">
 <script type="application/ld+json">
@@ -18,11 +18,11 @@
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "How to make a hit flash and blood effect in Godot 4",
- "description": "A white hit flash, squash and blood spray in Godot 4, in 3D and 2D, with the shader, the impact timing, variations and limits. Tested on 4.4.1 and 4.7.2.",
+ "description": "A white hit flash, squash and blood spray in Godot 4, 3D and 2D, with the shader, timing, and why every enemy flashes at once. Tested on 4.4.1 and 4.8.",
  "url": "https://kai777123.github.io/gennai-vfx/hit-flash-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_hit_flash_godot4.png",
  "datePublished": "2026-11-06",
- "dateModified": "2026-11-06",
+ "dateModified": "2026-12-28",
  "author": {"@type": "Person", "name": "gennai", "url": "https://kai777123.github.io/gennai-vfx/about.html"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -36,7 +36,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a hit flash and blood effect in Godot 4</h1>
-<p class="meta">Updated 2026-11-06. Tested on Godot 4.4.1 and 4.7.2, Forward+, Mobile and Compatibility, in 3D and 2D.</p>
+<p class="meta">Updated 2026-12-28. Code tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility, in 3D and 2D.</p>
 
 <p>Short version: when something takes a hit, three things happen inside about a tenth of a second. It flashes white, it squashes and springs back, and something sprays out the far side. The white flash is a shader with one <code>flash</code> uniform that you tween from 1 to 0. The squash is a tween on the scale. The blood is a one-shot particle burst. Below are the 3D and 2D versions, each one short script plus a few lines of shader, then the timing that makes it feel like an impact, and where it runs out.</p>
 
@@ -46,7 +46,7 @@
 </figure>
 
 <h2>The 3D version</h2>
-<p>Put <code>hit.gd</code> on the <code>MeshInstance3D</code> that gets hit and keep <code>hit_flash.gdshader</code> next to it. The script replaces the mesh's material with the flash shader. Set the base colour in the shader's <code>albedo</code> uniform. Call <code>hit(direction)</code> with the way the blow travels. With <code>autoplay</code> on it hits itself from alternating sides every second. I ran it on Godot 4.4.1 and 4.7.2 on all three renderers with zero errors and zero warnings.</p>
+<p>Put <code>hit.gd</code> on the <code>MeshInstance3D</code> that gets hit and keep <code>hit_flash.gdshader</code> next to it. The script replaces the mesh's material with the flash shader. Set the base colour in the shader's <code>albedo</code> uniform. Call <code>hit(direction)</code> with the way the blow travels. With <code>autoplay</code> on it hits itself from alternating sides every second. I ran it on Godot 4.4.1 and 4.8 on all three renderers with zero errors.</p>
 <p><code>hit_flash.gdshader</code></p>
 <pre><code>shader_type spatial;
 uniform vec4 albedo : source_color = vec4(0.75, 0.6, 0.5, 1.0);
@@ -174,6 +174,68 @@ func hit(from_dir: Vector2) -&gt; void:
 	b.emitting = true
 	get_tree().create_timer(0.8).timeout.connect(b.queue_free)</code></pre>
 
+<p>Here is the code from both sections on two versions and three renderers. On my Windows machine (RTX 4060 Ti) Forward+ and Mobile ran on Direct3D 12 and Compatibility on OpenGL 3.3.</p>
+<figure><img src="img/hit_flash_article_441_48.jpg" alt="The 3D capsule and the 2D sprite before the hit, flashing on the hit and 0.1 seconds later, on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility" loading="lazy" width="1190" height="862"><figcaption>Before, hit, and 0.1 s later. 3D on the left, 2D on the right.</figcaption></figure>
+
+<h2>I hit one enemy and all of them flash</h2>
+<p>This happens when many enemies use the same <code>ShaderMaterial</code> and you set <code>flash</code> on it. There is only one value, so everyone gets it. The <code>hit.gd</code> above does not have the problem, because every copy of the script creates its own material. You run into it when the material is assigned in the editor, or loaded from one file, and shared.</p>
+<p>I put five capsules on one material and flashed only the middle one, in several ways:</p>
+<figure><img src="img/hit_flash_shared_48.png" alt="Five capsules after flashing the middle one: all turn white with a shared material or a shared overlay; only the middle one with duplicate, instance uniform or an overlay each" loading="lazy" width="1190" height="554"><figcaption>Godot 4.8. The middle capsule is the one I flashed.</figcaption></figure>
+<div class="t"><table>
+<thead><tr><th>Method</th><th>Who flashes</th><th>Draw calls (Forward+ / Mobile / Compatibility)</th><th>Materials for 5 enemies</th></tr></thead>
+<tbody>
+<tr><td>Set the parameter on the shared material</td><td>all five</td><td>1 / 5 / 5</td><td>1</td></tr>
+<tr><td><code>material.duplicate()</code></td><td>only the one hit</td><td>5 / 5 / 5</td><td>5</td></tr>
+<tr><td>Instance uniform</td><td>only the one hit</td><td>1 / 5 / 5</td><td>1</td></tr>
+<tr><td><code>material_overlay</code>, one shared</td><td>all five</td><td>2 / 5 / 10</td><td>2</td></tr>
+<tr><td><code>material_overlay</code>, one each</td><td>only the one hit</td><td>6 / 5 / 10</td><td>6</td></tr>
+</tbody>
+</table></div>
+<p>Draw calls are <code>Performance.<wbr>RENDER_TOTAL_<wbr>DRAW_CALLS_IN_FRAME</code> for the five capsules, the same at rest and during the flash, so an overlay costs its draws on Forward+ and Compatibility even while it is invisible. On Mobile the counter read 5 in every case, overlay or not, so I would not use it to judge overlay cost there. The results for who flashes and the counts were the same on 4.4.1, 4.5.2, 4.6.3, 4.7.2 and 4.8.</p>
+<p>The instance uniform is the one I would use. Add the word <code>instance</code> to the uniform in the shader, give every enemy the same material, and set the value on the node:</p>
+<p><code>hit_flash.gdshader</code></p>
+<pre><code>shader_type spatial;
+uniform vec4 albedo : source_color = vec4(0.75, 0.6, 0.5, 1.0);
+instance uniform float flash : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	ALBEDO = mix(albedo.rgb, vec3(1.0), flash);
+	EMISSION = vec3(flash);
+}</code></pre>
+<p><code>enemy.gd</code>, on each <code>MeshInstance3D</code></p>
+<pre><code>extends MeshInstance3D
+
+func flash_white() -> void:
+	create_tween().tween_method(
+		func(v: float) -> void: set_instance_shader_parameter("flash", v),
+		1.0, 0.0, 0.12)</code></pre>
+<p>It worked in Compatibility on all five versions I tried, 4.4.1 through 4.8. I tested it on <code>MeshInstance3D</code> only, not on 2D nodes.</p>
+<p>If you would rather not touch the shader, give each enemy its own copy of the material in <code>_ready()</code> and keep using <code>set_shader_parameter</code>:</p>
+<pre><code>func _ready() -> void:
+	material_override = material_override.duplicate()</code></pre>
+<p>If the enemy has a textured material you want to keep, draw the flash on top of it with <code>material_overlay</code>, one overlay material per enemy:</p>
+<p><code>flash_overlay.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded;
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	ALBEDO = vec3(1.0);
+	ALPHA = flash;
+}</code></pre>
+<pre><code>extends MeshInstance3D
+
+var overlay := ShaderMaterial.new()
+
+func _ready() -> void:
+	overlay.shader = preload("res://flash_overlay.gdshader")
+	material_overlay = overlay
+
+func flash_white() -> void:
+	create_tween().tween_method(
+		func(v: float) -> void: overlay.set_shader_parameter("flash", v),
+		1.0, 0.0, 0.12)</code></pre>
+
 <h2>Why the timing matters</h2>
 <div class="t"><table>
 <thead><tr><th>Part</th><th>Time</th><th>Why</th></tr></thead>
@@ -191,7 +253,7 @@ func hit(from_dir: Vector2) -&gt; void:
 <h2>Where this stops being enough</h2>
 <p>The hit leaves nothing behind. In most action games the wound stays where the blow landed, follows the character as it walks, and bleeds down the body. That means working out where on the mesh the hit landed and drawing on the mesh itself, and on a skinned character the mark has to move with the bones.</p>
 <p>The drops fall through the floor. Making them splat where they land and stay as stains means either physics on every drop or a known floor height and wall planes to test against.</p>
-<p>The flash shader replaces the material. A real character has its own material with textures. You'd put the flash in a <code>next_pass</code> shader on top of it, or add the uniform to the character's own shader.</p>
+<p>The flash shader replaces the material. A real character has its own material with textures. You'd put the flash in a <code>material_overlay</code> (see above) or a <code>next_pass</code> shader on top of it, or add the uniform to the character's own shader.</p>
 
 <h2>Or drop in a preset</h2>
 <p>The pack I sell for this is <a href="https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=hit">Blood &amp; Hit VFX for Godot 4</a>. You hit a character and the wound stays where the blow landed: it rides on the skinned body as it walks, bleeds down the skin, drips and pools on the floor, and the spray sticks to the floor and walls. There are 47 presets in 3D and 2D, ten kinds of wound, a one-line bloodless switch, and a hit flash. It runs on Compatibility and in Web exports, and there's a browser demo on the itch page.</p>

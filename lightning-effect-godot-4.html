@@ -6,7 +6,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a lightning effect in Godot 4</title>
-<meta name="description" content="A Godot 4 lightning bolt in about 80 lines of GDScript: midpoint displacement, ImmediateMesh ribbons, branches, flicker, a 39-preset pack. Tested on 4.7.2.">
+<meta name="description" content="A Godot 4 lightning bolt in about 80 lines of GDScript: midpoint displacement, ImmediateMesh ribbons, branches, flicker and CPU cost. Tested on 4.4.1 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/lightning-effect-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make a lightning effect in Godot 4">
@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/lightning-effect-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_lightning_godot4.png",
  "datePublished": "2026-10-29",
- "dateModified": "2026-10-29",
+ "dateModified": "2026-12-28",
  "author": {"@type": "Person", "name": "gennai", "url": "https://kai777123.github.io/gennai-vfx/about.html"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -41,7 +41,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a lightning effect in Godot 4</h1>
-<p class="meta">Updated 2026-10-29. Tested on Godot 4.7.2, Forward+.</p>
+<p class="meta">Updated 2026-12-28. I ran the code below on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (via ANGLE) on an RTX 4060 Ti, with no script or shader errors. On 4.4.1, Forward+ and Mobile also print one engine warning about pipeline caching in the Direct3D 12 driver.</p>
 
 <p>Short version: a bolt is a jagged line from A to B. You get the jaggedness by splitting the line in the middle, pushing the midpoint sideways by a random amount, and doing that again on every piece five times. Draw it as a thin ribbon that faces the camera with additive blending, draw a wider, dimmer copy behind it for the glow, hang two or three short branches off it, add a light with a random energy, and rebuild the whole thing every 40 to 90 ms. That rebuild rate is the flicker. Below is that in about 80 lines of GDScript with no textures, what to change for a sky strike or a chain, and where it runs out.</p>
 
@@ -133,13 +133,16 @@ func _strip(pts: PackedVector3Array, w: float, col: Color, eye: Vector3) -&gt; v
 	_imm.surface_end()
 </code></pre>
 
+<figure><img src="img/lightning_bolt_441_48.jpg" alt="The same lightning script with glow on in Forward+, Mobile and Compatibility, on Godot 4.4.1 and 4.8" width="1200" height="513" loading="lazy"><figcaption>The script below, unchanged, with glow on. In Compatibility the halo is darker, and on 4.4.1 glow also tints the whole background blue.</figcaption></figure>
+<figure><img src="img/lightning_bolt_flicker.gif" alt="A lightning bolt between two posts changing shape as it flickers" width="480" height="278" loading="lazy"><figcaption>The flicker: a new shape every 40 to 90 ms. Godot 4.8, Forward+.</figcaption></figure>
+
 <h2>Why it reads as lightning</h2>
 <div class="t"><table>
 <thead><tr><th>Part</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td>Midpoint displacement</td><td>Five rounds of splitting turn 2 points into 33. The offset is a fraction of the segment's own length, so the first split moves the middle a lot and the last splits only add fine noise. That mix of big bends and small kinks is the lightning look. Random points along a straight line give a sawtooth instead.</td></tr>
 <tr><td>Offsets at right angles</td><td><code>off -= off.project(q - p)</code> removes the part of the push that runs along the segment. Without it the points bunch up and the bolt folds back on itself.</td></tr>
-<tr><td>Two strips</td><td>The core is thin and nearly white. The glow is three times wider, blue and 35% opaque. With additive blending they add up to a hot white centre with a blue halo, and it works on Compatibility, where the engine's own glow is weaker.</td></tr>
+<tr><td>Two strips</td><td>The core is thin and nearly white. The glow is three times wider, blue and 35% opaque. With additive blending they add up to a hot white centre with a blue halo, so you get a halo with the engine's glow switched off too. That halo comes out darker in Compatibility.</td></tr>
 <tr><td>Ribbon facing the eye</td><td>For each point, the cross product of the line direction and the direction to the camera gives a sideways vector that's always in the screen plane. The ribbon never shows its edge.</td></tr>
 <tr><td>Branches</td><td>Each branch starts at a random point on the main bolt, heads roughly the way the bolt is going plus a random tilt, and is shorter, thinner and dimmer. Two or three is plenty. Ten looks like a bush.</td></tr>
 <tr><td>Rebuild every 40 to 90 ms</td><td>Lightning doesn't move, it gets replaced. A new random shape several times a second reads as flicker. The light's energy is rolled at the same time so the scene flickers with it.</td></tr>
@@ -150,9 +153,22 @@ func _strip(pts: PackedVector3Array, w: float, col: Color, eye: Vector3) -&gt; v
 <p>A sky strike is the same node placed 20 m up with <code>target</code> on the ground, shown for a fifth of a second and then hidden. Raise the displacement rounds from 5 to 7 for a bolt that long, or the segments between points get visibly straight. Chain lightning is one bolt per pair of enemies, started from the previous enemy's position. A continuous arc, say between two Tesla poles, is the script as it stands with <code>jitter</code> dropped to about 0.1 and the light range reduced. For a bolt that fades instead of vanishing, keep the last three shapes around with an age each and draw the older ones with lower alpha.</p>
 
 <h2>Where it runs out</h2>
-<p>The ribbon is rebuilt on the CPU in GDScript. One bolt costs nothing, fifty bolts a frame is where you start noticing it, and an electric aura crawling over a character's mesh needs hundreds of tiny arcs that follow the surface, which this script has no way to do.</p>
+<p>The ribbon is rebuilt on the CPU in GDScript. One bolt costs almost nothing, a hundred cost a few milliseconds of every frame (numbers below), and an electric aura crawling over a character's mesh needs hundreds of tiny arcs that follow the surface, which this script has no way to do.</p>
 <p>A strike is more than the bolt. The things that sell it are a flash on the ground where it lands, a scorch mark that stays, sparks that scatter and bounce, an after-image that fades over a third of a second, and a light pulse that's much brighter than the ambient flicker. Each is its own small effect with its own timing.</p>
-<p>On Compatibility, each mesh can be lit by up to 8 lights by default, so a scene with many bolts needs their lights rationed or pooled. The strips themselves draw identically on all three renderers.</p>
+<p>On Compatibility, each mesh can be lit by up to 8 lights by default, so a scene with many bolts needs their lights rationed or pooled. With glow off, Forward+ and Mobile drew the same pixels in my test, but Compatibility did not: the white core matched and the translucent halo and branches came out darker.</p>
+
+<h2>What more bolts cost</h2>
+<p>I put 1, 10, 50 and 100 copies of the script on screen, each with its own light, on Godot 4.8 with an RTX 4060 Ti and vsync off. "Script" is the total time in <code>_process</code> per frame with the frame rate capped at 60. "Added frame time" is the median frame time with no cap, minus the same scene with no bolts.</p>
+<div class="t"><table>
+<thead><tr><th>Bolts</th><th>Script, ms per frame at 60 fps<br>Forward+ / Mobile / Compatibility</th><th>Added frame time, ms, uncapped<br>Forward+ / Mobile / Compatibility</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.07 / 0.06 / 0.06</td><td>0.06 / 0.03 / 0.03</td></tr>
+<tr><td>10</td><td>0.48 / 0.46 / 0.44</td><td>0.07 / 0.08 / 0.09</td></tr>
+<tr><td>50</td><td>1.8 / 1.7 / 1.9</td><td>0.46 / 0.53 / 0.90</td></tr>
+<tr><td>100</td><td>3.4 / 3.1 / 3.5</td><td>1.0 / 1.1 / 2.6</td></tr>
+</tbody>
+</table></div>
+<p>Each value is the middle of three runs, over at least 300 frames each. The script column is a mean, because not every bolt rebuilds on every frame. At 100 bolts the runs stayed between 3.1 and 3.6 ms, and Forward+ on 4.4.1 gave 4.0 ms. The uncapped column is smaller because at hundreds of frames per second most frames rebuild nothing. With the 60 fps cap the frame time stayed at 16.7 ms at every count, so this machine had room to spare. A slower CPU has less.</p>
 
 <h2>Or drop in a preset</h2>
 <p>The pack I sell for this, <a href="https://gennai.itch.io/arcflux-lightning-beam-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=lightning">Lightning &amp; Beam VFX for Godot 4 (ARCFLUX)</a>, has 39 presets in 3D and 2D. Bolts, a sky strike with ground flash and scorch mark, chain lightning, a continuous arc between two moving nodes, an electric aura on any mesh, a Tesla coil and a plasma ball, an energy beam with a charge-up, a railgun trail, heal and tractor beams, an EMP shockwave and an electric impact burst, in six palettes. The ribbons are <code>ArrayMesh</code> strips expanded to face the camera in the vertex shader rather than on the CPU, so a scene full of arcs stays cheap. It uses no compute shaders, no particle trails and no screen or depth textures, which is why it behaves the same on Forward+, Mobile and Compatibility. Tested on Godot 4.4.1 and 4.7.2.</p>

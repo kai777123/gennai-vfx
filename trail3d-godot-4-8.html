@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/trail3d-godot-4-8.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/trail3d_sword_renderers_godot_4_8.png",
  "datePublished": "2026-12-22",
- "dateModified": "2026-12-24",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -48,7 +48,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility</h1>
-<p class="meta">Updated 2026-12-24. Tested on Godot 4.8 stable with Forward+, Mobile and Compatibility on Windows 11 and an RTX 4060 Ti. Web export not tested.</p>
+<p class="meta">Updated 2026-12-28. Tested on Godot 4.8 stable with Forward+, Mobile and Compatibility on Windows 11 and an RTX 4060 Ti, and as a Web export in Chrome.</p>
 
 <p>Trail3D is a new node in Godot 4.8 that draws a ribbon behind anything that moves. For a sword, put one in the middle of the blade, make it as wide as the blade is long, set Mesh Alignment to Local and turn it 90 degrees. It draws on Forward+, Mobile and Compatibility. The shape matches on all three, but the colours come out darker on Compatibility, and a short shader fixes most of that.</p>
 
@@ -139,7 +139,20 @@ func _process(delta: float) -&gt; void:
 </tbody>
 </table></div>
 <p>The trail can only add a section when a frame is drawn. At 30 fps my swing had visible corners, and at 120 fps the arc was smooth.</p>
-<p>Call <code>clear()</code> after you teleport the character. Without it, my test drew a streak from the old position to the new one, on every renderer. Setting <code>emitting</code> to false lets the trail fade out, and turning it back on starts a fresh one.</p>
+<p>Call <code>clear()</code> after you teleport the character. Without it, my test drew a streak from the old position to the new one, on every renderer.</p>
+
+<h2>How the ribbon goes away</h2>
+<p>I moved a trail with <code>lifetime</code> 1.0 at a steady speed, then tried each way of ending it and read <code>get_current_length()</code> and the pixels. This was with the default Time limit mode. Forward+, Mobile, Compatibility and the Web export behaved the same.</p>
+<ul>
+<li><strong>The blade stops, or <code>emitting</code> is false:</strong> the ribbon gets shorter from the tail. Its length went from about 5.0 to 2.4 after half a second, 0.4 after 0.9 seconds and 0 at 1.2 seconds.</li>
+<li><strong><code>clear()</code>:</strong> the ribbon is gone in the same frame. If <code>emitting</code> is still true and the node keeps moving, a new one starts from there.</li>
+<li><strong><code>emitting</code> back to true:</strong> what was left of the old ribbon is dropped at once and a new one starts.</li>
+<li><strong><code>visible</code> false:</strong> this only hides it. The length keeps running down, and showing the node again brings back whatever is left.</li>
+</ul>
+<p>To remove the trail right now and keep it off, for example when the sword is put away:</p>
+<pre><code>trail.emitting = false
+trail.clear()</code></pre>
+<p>With the 0.12 second lifetime in the script above, <code>emitting = false</code> alone is usually enough.</p>
 
 <h2>Forward+, Mobile, Compatibility and Web</h2>
 <p>I drew a wide flat trail in three colours on a black background and read the pixels back. These are 8-bit RGB values.</p>
@@ -185,7 +198,8 @@ void fragment() {
 	trail.material_mode = Trail3D.MATERIAL_MODE_CUSTOM
 	trail.material = mat
 </code></pre>
-<p>Web exports use the Compatibility renderer, which the <a href="https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html">renderer overview</a> calls the only choice there. I haven't exported this to the Web. My results are from the desktop version of Compatibility, so test your own export.</p>
+<p>Web exports use the Compatibility renderer, which the <a href="https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html">renderer overview</a> calls the only choice there. I exported the script and the colour test with the official 4.8 Web template (no threads) and opened them in Chrome, run headless, with WebGL 2.0 through ANGLE (Direct3D 11). The script drew the same arc with no errors, both with the built-in material and with the shader. The colour test read the same numbers as desktop Compatibility, so the two Compatibility columns above also held in the browser. Desktop Compatibility used the NVIDIA OpenGL 3.3 driver here. I did not test phones, Firefox or Safari.</p>
+<figure><img src="img/web_trail3d_fplus_compat_web.png" alt="Trail3D sword swing on desktop Forward+, desktop Compatibility and in a Web export" width="1200" height="532" loading="lazy"><figcaption>Godot 4.8. Left: desktop Forward+. Middle: desktop Compatibility. Right: the Web export in Chrome. Top row is the built-in material, bottom row the shader.</figcaption></figure>
 
 <h2>Colours above 1.0 don't get brighter</h2>
 <p>The <a href="https://docs.godotengine.org/en/4.8/tutorials/3d/using_trail_3d.html">Trail3D docs</a> say HDR colours in the gradient are clamped to the SDR range. I tried 1.5, 2, 4 and 8, and each gave the same pixel as plain white on all three renderers. That means raising the gradient won't feed your glow.</p>

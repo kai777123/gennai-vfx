@@ -6,18 +6,18 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transparent VFX drawn in the wrong order in Godot 4</title>
-<meta name="description" content="Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw mode and transparency modes. Checked on 4.4.1, 4.7.2.">
+<meta name="description" content="Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw and transparency modes. Tested on Godot 4.4.1 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Transparent VFX drawn in the wrong order in Godot 4">
-<meta property="og:description" content="Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw mode and transparency modes. Checked on 4.4.1, 4.7.2.">
+<meta property="og:description" content="Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw and transparency modes. Tested on Godot 4.4.1 and 4.8.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "Transparent VFX drawn in the wrong order in Godot 4",
- "description": "Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw mode and transparency modes. Checked on 4.4.1, 4.7.2.",
+ "description": "Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw and transparency modes. Tested on Godot 4.4.1 and 4.8.",
  "url": "https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html",
  "datePublished": "2026-12-15",
  "dateModified": "2026-12-28",
@@ -37,7 +37,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Transparent VFX drawn in the wrong order in Godot 4</h1>
-<p class="meta">Updated 2026-12-28. Property names, defaults and shader render modes checked on Godot 4.4.1 and 4.7.2 in headless mode. The on-screen results come from small test scenes and are described with each fix; the Alpha Hash comparison was run on 4.7.2.</p>
+<p class="meta">Updated 2026-12-28. Property names, defaults and shader render modes checked on Godot 4.4.1 and 4.7.2 in headless mode. The sorting script and the Alpha Hash comparison were rendered on 4.4.1 and 4.8 in Forward+, Mobile and Compatibility on an RTX 4060 Ti, with Compatibility running through ANGLE. The other on-screen notes come from small test scenes.</p>
 <p>Two transparent effects that overlap, such as a smoke sheet and a glow quad, can be drawn in the wrong order, so the far one covers the near one. This page lists the settings Godot has for that, with the numbers I could check and the places where I only have the docs.</p>
 
 <h2>What the Godot docs say</h2>
@@ -56,13 +56,58 @@
 <tr><td>Shader render modes <code>depth_draw_opaque</code>, <code>depth_draw_always</code>, <code>depth_draw_never</code>, <code>depth_prepass_alpha</code>, <code>depth_test_disabled</code>, <code>blend_add</code>, <code>blend_mix</code>, <code>blend_premul_alpha</code>, <code>cull_disabled</code>, with <code>ALPHA</code> written</td><td>compile</td><td>compile</td></tr>
 </tbody>
 </table></div>
-<p>Nothing differs between the two versions, so the advice below holds on both. My test scene has a large quad far from the camera and a small quad near it, both alpha-blended and unshaded. The on-screen results under fixes 1 to 3 come from scenes like it.</p>
+<p>Nothing differs between the two versions in this table. My test scenes have a large quad far from the camera and a small quad near it, both alpha-blended and unshaded.</p>
+
+<h2>A scene that sorts wrong, and two fixes</h2>
+<p>Attach this to an empty <code>Node3D</code> and run the scene. It makes a camera turned 50 degrees, a wide blue quad behind and a small orange quad in front. The blue quad's center is off to one side, so it ends up closer to the camera than the orange quad's center, and the far quad is drawn on top. Set <code>fix</code> to <code>render_priority</code> or <code>sorting_offset</code> in the inspector and run it again.</p>
+<pre><code>extends Node3D
+## A far wide quad that draws over a near small one. Change `fix` to correct it.
+@export_enum("none", "render_priority", "sorting_offset") var fix := 0
+
+func _ready() -&gt; void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	var yaw := deg_to_rad(50.0)
+	cam.position = Vector3(sin(yaw), 0.0, cos(yaw)) * 5.0
+	cam.rotation.y = yaw
+	cam.current = true
+	_quad(Vector2(12, 3), Vector3(3, 0, -1), Color(0.2, 0.5, 1.0, 0.7)) # far, blue
+	var near := _quad(Vector2(1.5, 1.5), Vector3.ZERO, Color(1.0, 0.55, 0.1, 0.7))
+	if fix == 1:
+		near.material_override.render_priority = 1
+	elif fix == 2:
+		near.sorting_offset = 2.0
+
+func _quad(size: Vector2, pos: Vector3, color: Color) -&gt; MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = size
+	mi.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = color
+	mi.material_override = mat
+	mi.position = pos
+	add_child(mi)
+	return mi
+</code></pre>
+<figure><img src="img/sort_fixes_48.png" alt="The small orange quad drawn under the far blue quad before the fix and on top of it with render_priority or sorting_offset, in Forward+, Mobile and Compatibility" loading="lazy" width="1200" height="871"><figcaption>Godot 4.8. Top row: no fix. Middle: render_priority = 1. Bottom: sorting_offset = 2.0.</figcaption></figure>
+<div class="t"><table>
+<thead><tr><th>Pixel at screen center (R, G, B)</th><th>Forward+</th><th>Mobile</th><th>Compatibility</th></tr></thead>
+<tbody>
+<tr><td>No fix (blue drawn last)</td><td>133, 125, 218</td><td>133, 125, 218</td><td>91, 121, 186</td></tr>
+<tr><td><code>render_priority = 1</code></td><td>219, 132, 129</td><td>219, 132, 129</td><td>191, 127, 73</td></tr>
+<tr><td><code>sorting_offset = 2.0</code></td><td>219, 132, 129</td><td>219, 132, 129</td><td>191, 127, 73</td></tr>
+</tbody>
+</table></div>
+<p>Both fixes work in all three renderers. The 4.4.1 and 4.8 screenshots of this scene are identical pixel for pixel. Compatibility blends to a different color than the other two, but the order is the same.</p>
 
 <h2>Fix 1: render priority on the material</h2>
 <p>Give the material that must be in front a higher <code>render_priority</code> than the one behind it. The range is -128 to 127. A value outside it is rejected: the log shows an error and the property stays at its old value, so a priority of 500 leaves the material at 0.</p>
 <pre><code>front_material.render_priority = 1
 back_material.render_priority = 0</code></pre>
-<p>In my own test layout (a large quad far from the camera, a small one near it) I moved the camera to an angle where the far quad drew over the near one. Setting <code>render_priority = 1</code> on the near, small quad fixed the order.</p>
+<p>In the scene above, <code>render_priority = 1</code> on the near, small quad fixes the order.</p>
 
 <h2>Fix 2: sorting offset on the node</h2>
 <p>Per the docs, Sorting Offset moves an object forward or backward for sorting only. It is a property of the mesh instance (4.4.1 and 4.7.2 both have it, default 0.0). Render priority belongs to the material, so the node property is the one to use when two nodes share a material.</p>
@@ -74,7 +119,8 @@ back_material.render_priority = 0</code></pre>
 
 <h2>Fix 4: don't blend when you don't need to</h2>
 <p>The docs recommend Alpha Scissor for textures that are mostly fully opaque or fully transparent, Alpha Hash or Depth Pre-Pass for semi-transparent areas (Depth Pre-Pass costs performance), and Pixel Dither or Object Dither for distance fades because they keep the material opaque. Alpha Scissor, Alpha Hash and the dither modes keep the material in the opaque pass, so the transparent sort no longer applies to it. Depth Pre-Pass stays transparent but writes depth first. The edges look different with each.</p>
-<p>I put the same soft round texture on three quads on Godot 4.7.2. ALPHA gives a soft edge, ALPHA_SCISSOR a hard cut edge, and ALPHA_HASH a stippled, dotted pattern in Forward+. In Compatibility, ALPHA_HASH did not look as expected: in my minimal scene (a textured StandardMaterial3D with <code>transparency = ALPHA_HASH</code>) it drew as a solid square. Confirmed on 4.7.2, so check Alpha Hash in Compatibility before relying on it.</p>
+<p>I put the same soft round texture on three quads on Godot 4.7.2. ALPHA gives a soft edge, ALPHA_SCISSOR a hard cut edge, and ALPHA_HASH a stippled, dotted pattern in Forward+. In Compatibility, ALPHA_HASH did not look as expected: in my minimal scene (a textured StandardMaterial3D with <code>transparency = ALPHA_HASH</code>) it drew as a solid square. I first saw this on 4.7.2. It is the same on 4.4.1 and 4.8, and Mobile stipples like Forward+, so only Compatibility is affected. Check Alpha Hash there before relying on it.</p>
+<figure><img src="img/sort_alpha_hash_441_48.png" alt="ALPHA, ALPHA_SCISSOR and ALPHA_HASH quads on Godot 4.4.1 and 4.8 in three renderers; the ALPHA_HASH quad is a solid square only in Compatibility" loading="lazy" width="1200" height="256"><figcaption>Left to right in each panel: ALPHA, ALPHA_SCISSOR, ALPHA_HASH. Top: 4.4.1. Bottom: 4.8.</figcaption></figure>
 <figure><img src="img/trouble_compare_8.png" alt="ALPHA, ALPHA_SCISSOR and ALPHA_HASH in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Left: Forward+. Right: Compatibility, where the ALPHA_HASH quad (right-most) becomes a solid square.</figcaption></figure>
 <figure><img src="img/trouble_alpha_modes_probe.png" alt="Minimal scene with the three modes, Forward+ and Compatibility" width="1290" height="360" loading="lazy"><figcaption>The same result in a separate minimal scene (Forward+ left, Compatibility right).</figcaption></figure>
 

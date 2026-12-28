@@ -6,7 +6,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a freeze and frost effect in Godot 4</title>
-<meta name="description" content="Frost that grows over any mesh in Godot 4: a next_pass shader in about 75 lines, no textures or UVs, ice shell and thaw, a 49-preset pack. Tested on 4.7.2.">
+<meta name="description" content="Frost that grows over any mesh in Godot 4: a next_pass shader in about 75 lines, no textures or UVs, a refracting ice shell. Tested on Godot 4.4.1 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/ice-effect-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make a freeze and frost effect in Godot 4">
@@ -41,7 +41,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a freeze and frost effect in Godot 4</h1>
-<p class="meta">Updated 2026-12-28. Tested on Godot 4.7.2, Forward+.</p>
+<p class="meta">Updated 2026-12-28. The frost script and the refracting shell were run on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility.</p>
 
 <p>Short version: frost on an object is a second material pass drawn over the object's own material. Godot has a slot for exactly that, <code>next_pass</code>, so the object keeps its texture and its lighting and the frost sits on top. Inside the pass, noise sampled in world space decides where the frost is, the normal's Y decides that the top faces frost first, and one <code>amount</code> uniform grows the cover from nothing to everything. Below is that as one script of about 75 lines, shader included, no textures and no UVs needed, then an ice shell, thawing and frozen ground, and where this stops being enough.</p>
 
@@ -132,11 +132,15 @@ func _set_amount(v: float) -&gt; void:
 	_mat.set_shader_parameter("amount", v)
 </code></pre>
 
+<h2>Same script on three renderers</h2>
+<p>I ran the script above without changes on 4.4.1 and 4.8 in all three renderers, on an RTX 4060 Ti with Compatibility going through ANGLE. There were no script or shader errors. Mobile looks the same as Forward+. Compatibility has the same coverage pattern with slightly different lighting. Between 4.4.1 and 4.8 no pixel differs by more than 12 out of 255 in these shots.</p>
+<figure><img src="img/ice_frost_441_48.jpg" alt="The frost script on a sphere at full amount and a box at half, in Forward+, Mobile and Compatibility on Godot 4.4.1 and 4.8" loading="lazy" width="1200" height="376"><figcaption>Sphere at <code>amount</code> 1.0, box at 0.5. Top: 4.4.1. Bottom: 4.8.</figcaption></figure>
+
 <h2>Why it works</h2>
 <div class="t"><table>
 <thead><tr><th>Part</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>next_pass</code></td><td>The mesh is drawn twice: once with its own material, then again with the frost. The second draw uses the same vertices, so it follows a skinned, animated character for free and never floats off the surface. Your material is never edited.</td></tr>
+<tr><td><code>next_pass</code></td><td>The mesh is drawn twice: once with its own material, then again with the frost. The second draw uses the same vertices, so it follows a skinned, animated character for free and never floats off the surface. The material keeps its look, but the script does set its <code>next_pass</code>. If several meshes share one material, the last script to run controls the frost on all of them, so duplicate the material first.</td></tr>
 <tr><td>Noise in world space</td><td>The pattern is sampled from the fragment's world position, so it needs no UVs and looks the same on a sphere, a crate and a character. Two octaves, one coarse and one finer, give patches with ragged edges.</td></tr>
 <tr><td>Top faces first</td><td><code>up</code> is 1 on faces pointing up and 0 on faces pointing down. Subtracting <code>(1 - up) * 0.4</code> from the cover means frost reaches the top of an object first and the underside last, which is how frost actually settles.</td></tr>
 <tr><td><code>smoothstep</code> edge</td><td>The cover value is a signed distance to the frost line. A 0.12-wide smoothstep across it gives an edge that's soft but still an edge. Without it the frost fades in everywhere at once like a tint.</td></tr>
@@ -152,6 +156,39 @@ func _set_amount(v: float) -&gt; void:
 <p>Shattering. The payoff of a freeze is the frozen thing breaking into shards of itself, and no shader does that. It takes building shard meshes from the object's own geometry, launching them with gravity and spin, and hiding the original at the same frame.</p>
 <p>The in-between states. A convincing freeze is frost, then the shell forming over the frost, then drips and a wet sheen when it thaws, and each is timed against the others. Getting the overlaps right is most of the work.</p>
 <p>Refraction. A real ice shell bends what's behind it, which means reading the screen texture and shifting where it samples. That runs on Compatibility and in Web exports too: I measured it on all three renderers for the <a href="shockwave-heat-distortion-godot-4.html">shockwave shader</a>. The catch is that the screen texture only holds what was drawn before the shell, so transparent effects that sort after it won't bend.</p>
+<p>Here is a short version of such a shell. Paste it at the end of the frost script and call <code>add_shell()</code> once the node is in the tree.</p>
+<pre><code>const SHELL_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_back;
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
+uniform float thickness = 0.08;
+uniform float bend = 0.06;
+uniform vec3 tint : source_color = vec3(0.75, 0.9, 1.0);
+
+void vertex() {
+	VERTEX += NORMAL * thickness;
+}
+
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	vec2 offset = vec2(NORMAL.x, -NORMAL.y) * bend; // view-space normal
+	vec3 behind = texture(screen_tex, SCREEN_UV + offset).rgb;
+	ALBEDO = mix(behind * tint, tint, rim * 0.35);
+	ALPHA = mix(0.1, 0.95, rim); // thin in the middle so the frost shows through
+}
+"""
+
+## Call after the node is ready. The shell is drawn as the pass after the frost.
+func add_shell() -&gt; void:
+	var sh := Shader.new()
+	sh.code = SHELL_SHADER
+	var shell := ShaderMaterial.new()
+	shell.shader = sh
+	_mat.next_pass = shell
+</code></pre>
+<figure><img src="img/ice_shell_refraction_48.jpg" alt="A sphere and a torus with frost only and with a refracting ice shell, the stripes behind bending at the rim, in Forward+, Mobile and Compatibility" loading="lazy" width="1200" height="396"><figcaption>Godot 4.8. Top: frost at 0.55. Bottom: the same with the shell. The stripes shift inside the rim. 4.4.1 looks the same.</figcaption></figure>
+<p>It ran in all three renderers on 4.4.1 and 4.8 with no shader errors. Two limits show in the picture. The frost is transparent, so it is not in the screen texture, and that is why the shell stays thin in the middle. Near the bottom, some of the stripes show through the lower edge of the ball, because the offset sample lands on the wall outside it. I tried it on a sphere and a torus, on desktop only.</p>
 
 <h2>Or drop in a preset</h2>
 <p>The pack I sell for this, <a href="https://gennai.itch.io/ice-frost-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=ice">Ice &amp; Frost VFX for Godot 4</a>, freezes any mesh: frost spreads from where it was hit, an ice shell forms, then it thaws or shatters into shards of itself. Ten 3D nodes and five 2D nodes, 49 presets, no textures and no imported meshes, with every pattern computed in a shader and every mesh built in code. On top of the freeze there are ice spikes, a frost breath and freeze ray, a blizzard vortex, frost and frozen puddles on the ground, ice projectiles, impacts, shard bursts, a wall of ice and a cold aura for characters. The refraction on the shell runs on Forward+ and Mobile and is compiled out on Compatibility, where the same shell is drawn without it. Tested on Godot 4.4.1, 4.5.2, 4.6.3 and 4.7.2 with zero errors and zero warnings across all three renderers.</p>

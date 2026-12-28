@@ -6,21 +6,21 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Particles or shaders missing in a Godot 4 Web export</title>
-<meta name="description" content="Why particles and shaders look wrong or vanish in Godot 4 Web exports: Compatibility, unsupported features, texture compression. Tested on 4.4.1 and 4.7.2.">
+<meta name="description" content="Why particles go missing or look wrong in Godot 4 Web exports, with what I saw in the browser on 4.4.1 and 4.8: trails, sub-emitters, collision, textures.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Particles or shaders missing in a Godot 4 Web export">
-<meta property="og:description" content="Why particles and shaders look wrong or vanish in Godot 4 Web exports: Compatibility, unsupported features, texture compression. Tested on 4.4.1 and 4.7.2.">
+<meta property="og:description" content="Why particles go missing or look wrong in Godot 4 Web exports, with what I saw in the browser on 4.4.1 and 4.8: trails, sub-emitters, collision, textures.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "Particles or shaders missing in a Godot 4 Web export",
- "description": "Why particles and shaders look wrong or vanish in Godot 4 Web exports: Compatibility, unsupported features, texture compression. Tested on 4.4.1 and 4.7.2.",
+ "description": "Why particles go missing or look wrong in Godot 4 Web exports, with what I saw in the browser on 4.4.1 and 4.8: trails, sub-emitters, collision, textures.",
  "url": "https://kai777123.github.io/gennai-vfx/particles-not-showing-web-export-godot-4.html",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -37,7 +37,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Particles or shaders missing in a Godot 4 Web export</h1>
-<p class="meta">Updated 2026-12-15. Checked with Godot 4.4.1 and 4.7.2 in headless mode. The Web export was run on 4.7.2 only, and I did not open the exported build in a browser for this page.</p>
+<p class="meta">Updated 2026-12-28. Web builds from Godot 4.4.1 and 4.8 stable opened in Chrome on Windows 11 with an RTX 4060 Ti. Some earlier checks below were run on 4.4.1 and 4.7.2.</p>
 <p>A Web export of a Godot 4 project does not use the renderer you work in. It uses Compatibility (WebGL 2.0), and some particle features and export settings behave differently there. This page lists the causes I could confirm, either by running a test project or from the Godot documentation, and what to change for each. Causes I could not back up are left out.</p>
 
 <h2>What the Godot docs say</h2>
@@ -53,11 +53,36 @@
 <tr><td><code>rendering/renderer/rendering_method.web</code>, which I never set</td><td><code>gl_compatibility</code></td><td><code>gl_compatibility</code></td></tr>
 <tr><td><code>GPUParticles3D</code> has <code>trail_enabled</code>, <code>sub_emitter</code>, <code>visibility_aabb</code></td><td>yes</td><td>yes</td></tr>
 <tr><td><code>CPUParticles3D.convert_from_particles()</code> exists</td><td>yes</td><td>yes</td></tr>
-<tr><td>Web export, VRAM compression <em>For Desktop</em> on: texture data in the .pck</td><td>not run (no 4.4.1 Web template on my machine)</td><td><code>spark.png-...s3tc.ctex</code> is packed</td></tr>
-<tr><td>Web export, both VRAM compression targets off</td><td>not run</td><td>only <code>spark.png.import</code> is packed, no texture data, no warning</td></tr>
+<tr><td>Web export, VRAM compression <em>For Desktop</em> on: texture data in the .pck</td><td><code>spark.png-...s3tc.ctex</code> is packed</td><td><code>spark.png-...s3tc.ctex</code> is packed</td></tr>
+<tr><td>Web export, both VRAM compression targets off</td><td>only <code>spark.png.import</code> is packed, no texture data</td><td>only <code>spark.png.import</code> is packed, no texture data, no warning</td></tr>
 </tbody>
 </table></div>
-<p>So a project set to Forward+ still gets a Compatibility default for the Web, and a texture that is imported as VRAM Compressed can be left out of the export without any message in the command-line export log.</p>
+<p>So a project set to Forward+ still gets a Compatibility default for the Web, and a texture that is imported as VRAM Compressed can be left out of the export without any message in the command-line export log. I got the same .pck contents from a 4.8 export.</p>
+
+<h2>What showed up in the browser</h2>
+<p>I built one small scene per item, exported each project for the Web with the official 4.4.1 and 4.8 templates (no threads), served the files from a local web server and opened them in Chrome, run headless. WebGL 2.0 went through ANGLE (Direct3D 11) on an RTX 4060 Ti. I did not test Firefox, Safari or phones.</p>
+<div class="t"><table>
+<thead><tr><th>Item</th><th>4.4.1 Web</th><th>4.8 Web</th></tr></thead>
+<tbody>
+<tr><td>Plain <code>GPUParticles3D</code></td><td>shows</td><td>shows</td></tr>
+<tr><td><code>CPUParticles3D</code> converted from it</td><td>shows</td><td>shows</td></tr>
+<tr><td>Particle trails (<code>trail_enabled</code>, <code>RibbonTrailMesh</code>)</td><td>straight separate strips that do not bend, warning</td><td>same</td></tr>
+<tr><td>Sub-emitter, constant and at end</td><td>child particles missing, warning</td><td>same</td></tr>
+<tr><td>Box and sphere collision</td><td>works</td><td>works</td></tr>
+<tr><td>Height field collision</td><td>particles fall through, no message</td><td>same</td></tr>
+<tr><td>SDF collision</td><td>particles fall through, warning</td><td>same</td></tr>
+<tr><td>Sphere attractor</td><td>works</td><td>works</td></tr>
+<tr><td><code>emit_particle()</code></td><td>nothing drawn, warning</td><td>same</td></tr>
+<tr><td>Glow on</td><td>shows, but the dark background gets lighter (see below)</td><td>shows</td></tr>
+<tr><td>Small <code>visibility_aabb</code>, emitter off screen</td><td>nothing shows; shows with a large box</td><td>same</td></tr>
+<tr><td>Texture, VRAM compression <em>For Desktop</em> on</td><td>shows</td><td>shows</td></tr>
+<tr><td>Texture, both VRAM targets off</td><td>solid squares, errors in the console</td><td>same</td></tr>
+<tr><td>Threaded export without the two headers</td><td>error page, project does not start</td><td>same</td></tr>
+</tbody>
+</table></div>
+<figure><img src="img/web_particles_fplus_vs_web.png" alt="Six particle tests: desktop Forward+, Web export from 4.4.1 and Web export from 4.8" width="1200" height="1536" loading="lazy"><figcaption>Left: desktop Forward+ on 4.8. Middle and right: the Web export in Chrome (Compatibility) from 4.4.1 and 4.8.</figcaption></figure>
+<p>The warnings are printed in the browser console, and desktop Compatibility prints the same ones, so you can find most of these before you export. The height field is the exception. It worked in desktop Compatibility (OpenGL 3.3 on the NVIDIA driver) but not in the browser, and nothing was printed. I only checked one machine, so test yours. A box or sphere collider worked in the same scene setup.</p>
+<p>About glow: on 4.4.1, turning glow on in Compatibility lifted my background from about (8, 10, 18) to (33, 46, 82), both on desktop and in the browser. With <code>use_hdr_2d</code> on for the viewport it did not happen. On 4.8 the background stayed dark, at (3, 6, 17).</p>
 
 <h2>Cause 1: you tested in Forward+ and the Web build is Compatibility</h2>
 <p>Because of the setting above, what you see in the editor is not what the browser renders. Switch the project to Compatibility (or run the editor with <code>--rendering-method gl_compatibility</code>) and look at the effect there first. If it already looks wrong, the renderer is the cause and the export is fine. The colour and brightness differences are measured in <a href="compatibility-renderer-vfx-godot-4.html">this guide</a>.</p>
@@ -65,24 +90,34 @@
 <figure><img src="img/trouble_compare_1.png" alt="The same particles in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Same particles on Godot 4.7.2. Left: Forward+. Right: Compatibility, with a brighter, more saturated centre.</figcaption></figure>
 
 <h2>Cause 2: the effect uses a feature Compatibility doesn't have</h2>
-<p>Trails, SDF collision and <code>emit_particle()</code> are listed above as unsupported in Compatibility. I ran a <code>trail_enabled</code> particle system under Compatibility on 4.7.2: Godot prints <code>The Compatibility renderer does not support particle trails.</code> and the effect is not blank, but the ribbons do not form a continuous band. They scatter as short fragments. What follows from the docs:</p>
+<p>Trails, SDF collision and <code>emit_particle()</code> are listed above as unsupported in Compatibility. Sub-emitters are not supported either: Godot prints <code>Sub-emitter modes other than SUB_EMITTER_DISABLED are not supported in the Compatibility renderer.</code> and the child particles never appear. I ran a <code>trail_enabled</code> particle system under Compatibility on 4.7.2: Godot prints <code>The Compatibility renderer does not support particle trails.</code> and the effect is not blank, but the ribbons do not form a continuous band. They scatter as short fragments. In my 4.4.1 and 4.8 Web builds they were straight upright strips. What to do:</p>
 <ul>
-<li>Don't rely on particle trails, particle SDF collision or <code>emit_particle()</code> in a Web build. Build the trail from something else, such as a mesh strip.</li>
-<li>To find out whether the GPU particle path is the problem, <code>CPUParticles3D</code> is the other particle node; <code>convert_from_particles()</code> exists on it in 4.4.1 and 4.7.2.</li>
+<li>Don't rely on particle trails, sub-emitters, SDF or height field collision, or <code>emit_particle()</code> in a Web build. For a trail use something else, such as a mesh strip, or on 4.8 the <a href="trail3d-godot-4-8.html">Trail3D node</a>.</li>
+<li>To find out whether the GPU particle path is the problem, <code>CPUParticles3D</code> is the other particle node, and its <code>convert_from_particles()</code> copies most settings over from a GPU node.</li>
 </ul>
+<p>This is the function I ran on 4.4.1 and 4.8. It replaces the node with a CPU one:</p>
+<pre><code>func swap_to_cpu(gpu: GPUParticles3D) -> CPUParticles3D:
+	var cpu := CPUParticles3D.new()
+	cpu.convert_from_particles(gpu)
+	cpu.transform = gpu.transform
+	cpu.material_override = gpu.material_override
+	gpu.add_sibling(cpu)
+	gpu.queue_free()
+	return cpu</code></pre>
+<p><code>material_override</code> was not copied by the conversion, so the function copies it. In my test the amount, lifetime, mesh, velocity, spread and gravity came across, and the particles showed in the Web build. Trails and sub-emitters do not come back this way.</p>
 <p>Compare the same trail particles in both renderers below. The right image is Compatibility.</p>
 <figure><img src="img/trouble_compare_2.png" alt="Trail ribbons in Forward+ (left) and Compatibility (right)" width="1290" height="360" loading="lazy"><figcaption>Same trail setup on Godot 4.7.2. Left: Forward+, a connected ribbon. Right: Compatibility, short separate pieces.</figcaption></figure>
 
 <h2>Cause 3: the texture was not exported for the Web</h2>
-<p>The Web export page says: "If you plan to use VRAM compression make sure that VRAM Texture Compression is enabled for the targeted platforms". In my test the preset with both targets off exported the .import file but no compressed texture data, and Godot printed nothing about it. Fix: in the Web export preset turn on <em>VRAM Texture Compression &gt; For Desktop</em>, or change the texture's import mode away from VRAM Compressed (for example to Lossless) and re-import. The doc also says that enabling both targets gives "a bigger, but more compatible export".</p>
-<p>I did not open a real Web build in a browser. As a stand-in I reproduced it by giving the particles a texture that failed to load (a null texture) on 4.7.2. Godot logs <code>Resource file not found</code> and the particles draw as crisp solid squares, not black and not hidden. Treat this as a reproduction of the missing-texture case, not as a capture of an actual Web export.</p>
+<p>The Web export page says: "If you plan to use VRAM compression make sure that VRAM Texture Compression is enabled for the targeted platforms". In my test the preset with both targets off exported the .import file but no compressed texture data, and the export printed nothing about it. Fix: in the Web export preset turn on <em>VRAM Texture Compression &gt; For Desktop</em>, or change the texture's import mode away from VRAM Compressed (for example to Lossless) and re-import. The doc also says that enabling both targets gives "a bigger, but more compatible export".</p>
+<p>In the browser, both 4.4.1 and 4.8 builds with both targets off still ran, and the particles drew as solid squares in the particle colour. The browser console did report it: <code>No loader found for resource</code> and <code>Failed loading resource: res://spark.png</code>. So the export is silent, but the console is not. Open it first when an effect turns into squares.</p>
 
 <h2>Cause 4: particles vanish when the emitter leaves the screen</h2>
 <p>The GPUParticles3D reference says: "Grow the box if particles suddenly appear/disappear when the node enters/exits the screen." The property is <code>visibility_aabb</code>, and it exists in both versions I tested.</p>
-<p>In my test, with a small <code>visibility_aabb</code> particles that come in from outside the screen did not appear at all. After enlarging the box they appeared.</p>
+<p>In my test, with a small <code>visibility_aabb</code> particles that come in from outside the screen did not appear at all. After enlarging the box they appeared. I got the same result in the 4.4.1 and 4.8 Web builds.</p>
 
 <h2>Cause 5: nothing renders at all</h2>
-<p>If the page loads but the project does not run, check the threads setting. The docs say a threaded export needs the headers <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code>, and that without them "the project will not run".</p>
+<p>If the page loads but the project does not run, check the threads setting. The docs say a threaded export needs the headers <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code>, and that without them "the project will not run". I tried it on 4.4.1 and 4.8: without the headers the page showed <code>Cross-Origin Isolation - Check that the web server configuration sends the correct headers</code>, with them it ran. An export without threads ran without the headers.</p>
 
 <h2>What does not apply to the Web</h2>
 <p>You may read that shader compilation hitches or "ubershaders" are the problem. The <a href="https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html">pipeline compilation page</a> says: "This page only applies to the Forward+ and Mobile renderers, not Compatibility." and, for the Web, "the shader baker is not supported on the web platform". For Compatibility the page's advice is the older one: show materials, shaders and particles on screen for at least one frame while the level loads.</p>
@@ -90,7 +125,8 @@
 <h2>A checklist before you ship a Web build</h2>
 <ul>
 <li>Run the scene with the Compatibility renderer in the editor first.</li>
-<li>Look for particle trails, SDF collision and <code>emit_particle()</code>.</li>
+<li>Look for particle trails, sub-emitters, SDF or height field collision and <code>emit_particle()</code>.</li>
+<li>Open the browser console and read the warnings and errors.</li>
 <li>In the export preset, enable a VRAM compression target, or avoid VRAM Compressed for textures the effect needs.</li>
 <li>Check <code>visibility_aabb</code> on emitters that move or sit near the screen edge.</li>
 <li>If you use threads, serve the two cross-origin headers.</li>

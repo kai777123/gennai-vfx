@@ -6,7 +6,7 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to make a water splash and ripples in Godot 4</title>
-<meta name="description" content="A Godot 4 water splash with one script and one shader: expanding rings, a crown of drops, variations for footsteps, belly flops and rain, and limits.">
+<meta name="description" content="A Godot 4 water splash with one script and one shader: rings, a crown of drops, ripples that follow moving waves, and limits. Tested on 4.4.1 and 4.8.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="How to make a water splash and ripples in Godot 4">
@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/water-splash-ripple-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_water_godot4.png",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {"@type": "Person", "name": "gennai", "url": "https://kai777123.github.io/gennai-vfx/about.html"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -36,8 +36,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a water splash and ripples in Godot 4</h1>
-<p class="meta">Updated 2026-12-15. Written for Godot 4.4 and newer. The code loads and runs with zero errors and zero warnings on 4.4.1 and 4.7.2.</p>
-<!-- PENDING CAPTURE: add the renderer line (Forward+ / Mobile / Compatibility) to the meta after the six run logs exist. -->
+<p class="meta">Updated 2026-12-28. Written for Godot 4.4 and newer. I ran the code below on Godot 4.4.1 and 4.8 in Forward+, Mobile and Compatibility (via ANGLE) on an RTX 4060 Ti, with no script or shader errors. On 4.4.1, Forward+ and Mobile also print one engine warning about pipeline caching in the Direct3D 12 driver.</p>
 
 <p>Short version: when something lands in water, three things happen. Rings run outward over the surface, a thin crown of water flies up and out around the spot, and loose drops go higher and fall back. The rings are a quad on the water with a shader that draws one expanding ring. The crown is a particle burst that starts from a ring-shaped area and is pushed outward as it rises. The drops are a second burst with a wider spread. Below is one script and one shader, the numbers that matter, and where it stops being enough. The pack I sell is at the end.</p>
 
@@ -197,8 +196,87 @@ func _emit(pos: Vector3, pm: ParticleProcessMaterial, mesh: Mesh, count: int, li
 <h2>Variations</h2>
 <p>For a footstep in a puddle, use <code>size = 0.3</code>, one ripple and no crown. A belly flop is a larger size with a lower, wider crown (less upward speed, more radial acceleration). A fish jumping is a ripple on its own with a few drops. For rain, call <code>splash()</code> at random points with a small size and one ripple. Tint the drops and the ring green for slime, or dark for oil.</p>
 
+<h2>On moving water</h2>
+<p><code>water.gd</code> assumes a flat surface. On waves, two things go wrong: the splash has to start at the height of the wave at that spot, and the flat ripple rings get cut off where the water rises above them. The fix for both is one height formula that the script and the shaders share. This <code>waves.gd</code> extends <code>water.gd</code>, draws its own wave plane, subdivides each ripple quad and lifts its vertices onto the waves. Put it on a <code>Node3D</code> instead of <code>water.gd</code> and call <code>splash_on_waves(x, z)</code>.</p>
+<p><code>waves.gd</code></p>
+<pre><code>extends "res://water.gd"
+# Waves for water.gd. The same height formula runs here and in both shaders.
+const WAVE := "float wave(vec2 p, float tm) { return 0.22 * sin(p.x * 1.6 + tm * 2.0) + 0.10 * sin(p.y * 2.3 + tm * 2.7); }\nuniform float wave_time = 0.0;\n"
+
+var _t := 0.0
+var _mats: Array[ShaderMaterial] = []
+
+func wave_height(p: Vector3, t: float) -&gt; float:
+	return global_position.y + 0.22 * sin(p.x * 1.6 + t * 2.0) + 0.10 * sin(p.z * 2.3 + t * 2.7)
+
+func _ready() -&gt; void:
+	autoplay = false   # the test ball in water.gd falls to a flat height
+	super()
+	var water := Shader.new()
+	water.code = "shader_type spatial;\n" + WAVE + """
+void vertex() {
+	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	VERTEX.y += wave(p, wave_time);
+	float dx = 0.352 * cos(p.x * 1.6 + wave_time * 2.0);
+	float dz = 0.23 * cos(p.y * 2.3 + wave_time * 2.7);
+	NORMAL = normalize(vec3(-dx, 1.0, -dz));
+}
+void fragment() {
+	ALBEDO = vec3(0.04, 0.12, 0.2);
+	METALLIC = 0.3;
+	ROUGHNESS = 0.15;
+}
+"""
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(14, 14)
+	plane.subdivide_width = 140
+	plane.subdivide_depth = 140
+	var mat := ShaderMaterial.new()
+	mat.shader = water
+	plane.material = mat
+	_mats.append(mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = plane
+	add_child(mi)
+	# ripple.gdshader plus a vertex() that puts every vertex of the ring on the water
+	var rs := Shader.new()
+	rs.code = _ripple_shader.code.replace("void fragment()", WAVE + """uniform float base_y = 0.0;
+void vertex() {
+	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	// the quad is turned -90 degrees around X, so its local +Z points up
+	VERTEX.z = base_y + wave(p, wave_time) + 0.02 - NODE_POSITION_WORLD.y;
+}
+void fragment()""")
+	_ripple_shader = rs
+
+func _process(delta: float) -&gt; void:
+	_t += delta
+	_mats = _mats.filter(func(m): return is_instance_valid(m))
+	for m in _mats:
+		m.set_shader_parameter("wave_time", _t)
+
+func _ripple(at: Vector3, size: float) -&gt; void:
+	super(at, size)
+	var m: MeshInstance3D = get_child(-1)
+	var q: QuadMesh = m.mesh
+	q.subdivide_width = 48
+	q.subdivide_depth = 48
+	m.extra_cull_margin = 1.0
+	var mat: ShaderMaterial = m.material_override
+	mat.set_shader_parameter("base_y", global_position.y)
+	mat.set_shader_parameter("wave_time", _t)
+	_mats.append(mat)
+
+func splash_on_waves(x: float, z: float) -&gt; void:
+	var p := Vector3(x, 0.0, z)
+	p.y = wave_height(p, _t)
+	splash(p)
+</code></pre>
+<figure><img src="img/water_splash_waves_48.jpg" alt="Three rows in Forward+, Mobile and Compatibility: the splash on flat water, flat ripple rings cut off by waves, and ripple rings that follow the waves" width="1200" height="727" loading="lazy"><figcaption>Godot 4.8. Top: the article script on a flat plane. Middle: waves with flat rings. Bottom: rings lifted onto the waves. The plane is my test scene, and Compatibility draws it darker.</figcaption></figure>
+<p>The formula is copied into GDScript (<code>wave_height</code>) and GLSL (<code>wave</code>), so change both if you change the waves. If your water comes from someone else's shader, you need its height function on the CPU side in the same way. The test ball is switched off here because it falls to a flat height.</p>
+
 <h2>Where this stops being enough</h2>
-<p>There is no water in this. The surface is a plane with a reflective material, and the splash shows up at the height you give it. If your water moves, such as waves or a river, you have to pass in the height of the surface at that point, and the ripples will still be flat rings that don't follow the waves.</p>
+<p>There is no water in this. The surface is a plane with a reflective material, and the splash shows up at the height you give it. For moving water you need its height on the CPU, as in the section above, and a river that flows would also have to carry the rings along, which this does not do.</p>
 <p>The drops don't land on anything. They fall through the surface and vanish, and they don't hit the character or the shore. And the ball doesn't push the water: nothing is displaced, nothing sloshes.</p>
 <p>It also doesn't make anything wet. A body that comes out of the water stays dry, and the water that ran off it and dripped back is missing.</p>
 
