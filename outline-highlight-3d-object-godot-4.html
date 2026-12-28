@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outline or highlight a 3D object in Godot 4: five ways compared</title>
+<meta name="description" content="Inverted hull, stencil outline, rim glow, depth post-process and Sprite3D outlines in Godot 4.4.1 and 4.8, tested on all three renderers, with hover code.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/outline-highlight-3d-object-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Outline or highlight a 3D object in Godot 4: five ways compared">
+<meta property="og:description" content="Inverted hull, stencil outline, rim glow, depth post-process and Sprite3D outlines in Godot 4.4.1 and 4.8, tested on all three renderers, with hover code.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/outline-highlight-3d-object-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/outline-inverted-hull.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Outline or highlight a 3D object in Godot 4: five ways compared",
+ "description": "Inverted hull, stencil outline, rim glow, depth post-process and Sprite3D outlines in Godot 4.4.1 and 4.8, tested on all three renderers, with hover code.",
+ "url": "https://kai777123.github.io/gennai-vfx/outline-highlight-3d-object-godot-4.html",
+ "image": "https://kai777123.github.io/gennai-vfx/img/outline-inverted-hull.png",
+ "datePublished": "2026-12-28",
+ "dateModified": "2026-12-28",
+ "author": {
+  "@type": "Person",
+  "name": "gennai",
+  "url": "https://kai777123.github.io/gennai-vfx/about.html"
+ },
+ "proficiencyLevel": "Beginner",
+ "dependencies": "Godot 4.4.1 or later"
+}
+</script>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json" data-crumbs>{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Godot 4 VFX Packs by gennai", "item": "https://kai777123.github.io/gennai-vfx/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://kai777123.github.io/gennai-vfx/#guides"}, {"@type": "ListItem", "position": 3, "name": "Outline or highlight a 3D object in Godot 4: five ways compared"}]}</script>
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › <a href="./#guides">Guides</a></p>
+<h1>Outline or highlight a 3D object in Godot 4: five ways compared</h1>
+<p class="meta">Updated 2026-12-28. Tested on Godot 4.4.1 and 4.8 (stable) with Forward+, Mobile and Compatibility, on Windows with an RTX 4060 Ti. Compatibility ran through ANGLE.</p>
+<p><strong>Short answer.</strong> For a hover or selection outline on a 3D mesh, I would use an inverted hull in <code>material_overlay</code> with smoothed normals. It worked in every setup I tried. On Godot 4.5 or later the built-in stencil outline is less code, but it splits at hard edges. If you only need "this one is selected", a rim glow is the shortest. For a flat <code>Sprite3D</code>, use an alpha outline shader.</p>
+<div class="t"><table>
+<tr><th>Method</th><th>Use it for</th><th>Godot</th><th>Box edges</th><th>Renderers</th></tr>
+<tr><td>Inverted hull</td><td>Round models</td><td>4.4.1, 4.8</td><td>Splits at corners</td><td>All three</td></tr>
+<tr><td>Inverted hull, smoothed normals</td><td>Hover and selection on any mesh</td><td>4.4.1, 4.8</td><td>Closed</td><td>All three</td></tr>
+<tr><td>Stencil outline</td><td>Quick setup on new versions</td><td>4.5.2, 4.8</td><td>Splits at corners</td><td>All three</td></tr>
+<tr><td>Rim glow</td><td>A soft highlight</td><td>4.4.1, 4.8</td><td>No line</td><td>All three, paler in Compatibility</td></tr>
+<tr><td>Depth post-process</td><td>Outlining the whole scene</td><td>4.4.1, 4.8</td><td>Closed</td><td>All three</td></tr>
+<tr><td>Sprite3D alpha outline</td><td>2D sprites in 3D</td><td>4.4.1, 4.8</td><td>Not a mesh</td><td>All three</td></tr>
+</table></div>
+<p>My test shapes were a box turned 35 degrees, a sphere, and a blocky figure made of a capsule, a sphere and four boxes. To check for gaps I counted how much of a thin ring just outside each silhouette was line color. The numbers were the same on all three renderers.</p>
+<div class="t"><table>
+<tr><th>Method</th><th>Box</th><th>Sphere</th><th>Figure</th></tr>
+<tr><td>Inverted hull</td><td>50.0%</td><td>100%</td><td>70.1%</td></tr>
+<tr><td>Smoothed normals</td><td>99.7%</td><td>100%</td><td>97.7%</td></tr>
+<tr><td>Stencil (4.5.2, 4.8)</td><td>70.3%</td><td>100%</td><td>70.9%</td></tr>
+</table></div>
+
+<h2>Inverted hull</h2>
+<p>The mesh is drawn a second time, pushed out along its normals, with front faces culled. Only the rim of that bigger copy stays visible around the object.</p>
+<p><code>outline_hull.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, cull_front;
+
+uniform vec4 outline_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
+uniform float thickness = 0.05; // in the mesh's own units
+uniform bool use_smooth_normals = false;
+
+void vertex() {
+	vec3 n = use_smooth_normals ? CUSTOM0.xyz : NORMAL;
+	VERTEX += n * thickness;
+}
+
+void fragment() {
+	ALBEDO = outline_color.rgb;
+}</code></pre>
+<p>Make a <code>ShaderMaterial</code> from it and put it in the <code>material_overlay</code> slot of a <code>MeshInstance3D</code>. It leaves the object's own materials alone, so removing it is one line.</p>
+<p>A box has three separate normals at each corner, one per face. Pushing the faces apart opens a gap there, and some edges come out thin. The fix is to average the normals that share a position and store the result in a spare vertex channel.</p>
+<p><code>smooth_normals.gd</code></p>
+<pre><code>class_name SmoothNormals
+
+## Returns a copy of the mesh with one averaged normal per position in CUSTOM0.
+## Lighting still uses the original normals.
+static func bake(source: Mesh) -&gt; ArrayMesh:
+	var result := ArrayMesh.new()
+	for s in source.get_surface_count():
+		var arrays := source.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var sums := {}
+		for i in verts.size():
+			var key := verts[i].snapped(Vector3.ONE * 0.001)
+			sums[key] = sums.get(key, Vector3.ZERO) + normals[i]
+		var custom := PackedFloat32Array()
+		for v in verts:
+			var n: Vector3 = sums[v.snapped(Vector3.ONE * 0.001)].normalized()
+			custom.append_array([n.x, n.y, n.z])
+		arrays[Mesh.ARRAY_CUSTOM0] = custom
+		var flags := Mesh.ARRAY_CUSTOM_RGB_FLOAT &lt;&lt; Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		result.surface_set_material(s, source.surface_get_material(s))
+	return result</code></pre>
+<p>Then bake once and switch the shader over:</p>
+<p><code>hull_usage.gd</code></p>
+<pre><code>extends Node3D
+
+@export var target: MeshInstance3D
+
+func _ready() -&gt; void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://outline_hull.gdshader")
+	target.mesh = SmoothNormals.bake(target.mesh)
+	mat.set_shader_parameter("use_smooth_normals", true)
+	target.material_overlay = mat</code></pre>
+<figure><img src="img/outline-inverted-hull.png" alt="Inverted hull outlines on a box, sphere and figure, with mesh normals and smoothed normals, in three renderers" loading="lazy" width="1208" height="336"><figcaption>Godot 4.8. Top row: mesh normals. Bottom row: smoothed normals.</figcaption></figure>
+<figure><img src="img/outline-box-corners.png" alt="Close view of box corners with inverted hull, smoothed hull and stencil outline" loading="lazy" width="1200" height="450"><figcaption>The box up close (Forward+). The plain hull and the stencil outline both break at corners.</figcaption></figure>
+<p>The <code>thickness</code> value is in the mesh's own units, so a scaled node scales the line too, and the line gets thinner on screen as the object moves away.</p>
+
+<h2>Stencil outline (Godot 4.5 and later)</h2>
+<p><code>StandardMaterial3D</code> has a <code>stencil_mode</code> property with an outline preset. It is set on the object's own material, so this helper copies the material and uses it as a surface override.</p>
+<p><code>stencil_outline.gd</code></p>
+<pre><code>class_name StencilOutline
+
+## Godot 4.5 and later. Turns the outline on a one-surface mesh on or off.
+static func set_outline(target: MeshInstance3D, on: bool) -&gt; void:
+	target.set_surface_override_material(0, null)
+	if not on:
+		return
+	var mat := target.get_active_material(0).duplicate() as StandardMaterial3D
+	mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_OUTLINE
+	mat.stencil_color = Color(1.0, 0.6, 0.1)
+	mat.stencil_outline_thickness = 0.05
+	target.set_surface_override_material(0, mat)</code></pre>
+<figure><img src="img/outline-stencil.png" alt="Stencil outline on a box, sphere and figure in three renderers" loading="lazy" width="1208" height="166"><figcaption>Godot 4.8. The 4.5.2 renders were pixel-identical.</figcaption></figure>
+<p>Godot 4.4.1 has no such property. Loading this script there fails with:</p>
+<pre><code>SCRIPT ERROR: Parse Error: Cannot find member "STENCIL_MODE_OUTLINE" in base "BaseMaterial3D".</code></pre>
+<p>The line is still built from the normals, so a box breaks at its corners, as in the plain hull.</p>
+
+<h2>Rim glow</h2>
+<p>This brightens surfaces that face away from the camera. It is not a line, but it reads well as a highlight on round shapes.</p>
+<p><code>rim_glow.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never;
+
+uniform vec4 rim_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
+uniform float power = 2.5; // higher = thinner band
+uniform float strength = 1.0;
+
+void fragment() {
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	ALBEDO = rim_color.rgb * pow(1.0 - facing, power) * strength;
+}</code></pre>
+<p>Use it the same way, in <code>material_overlay</code>.</p>
+<figure><img src="img/outline-rim-glow.png" alt="Fresnel rim glow on a box, sphere and figure in three renderers" loading="lazy" width="1208" height="166"><figcaption>Godot 4.8. Compatibility came out paler and more yellow than Forward+ and Mobile, which matched each other.</figcaption></figure>
+<p>Flat faces light up as whole faces, so on a box it does not look like an edge.</p>
+
+<h2>Screen-space depth outline</h2>
+<p>A full-screen quad reads the depth texture and draws where depth jumps. It outlines everything it sees.</p>
+<p><code>depth_outline.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, fog_disabled;
+
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec4 line_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
+uniform float line_px = 3.0;
+uniform float threshold = 0.25; // depth jump in metres
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+float view_depth(float d, vec2 uv, mat4 inv_projection) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(uv, d) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(uv * 2.0 - 1.0, d);
+#endif
+	vec4 view = inv_projection * vec4(ndc, 1.0);
+	return -view.z / view.w;
+}
+
+void fragment() {
+	vec2 px = line_px / VIEWPORT_SIZE;
+	vec2 uv_l = SCREEN_UV - vec2(px.x, 0.0);
+	vec2 uv_r = SCREEN_UV + vec2(px.x, 0.0);
+	vec2 uv_u = SCREEN_UV - vec2(0.0, px.y);
+	vec2 uv_d = SCREEN_UV + vec2(0.0, px.y);
+	// Sample here: on 4.4.1 Compatibility, reading the depth texture inside
+	// another function does not compile.
+	float c = view_depth(texture(depth_tex, SCREEN_UV).r, SCREEN_UV, INV_PROJECTION_MATRIX);
+	float l = view_depth(texture(depth_tex, uv_l).r, uv_l, INV_PROJECTION_MATRIX);
+	float r = view_depth(texture(depth_tex, uv_r).r, uv_r, INV_PROJECTION_MATRIX);
+	float u = view_depth(texture(depth_tex, uv_u).r, uv_u, INV_PROJECTION_MATRIX);
+	float d = view_depth(texture(depth_tex, uv_d).r, uv_d, INV_PROJECTION_MATRIX);
+	// Positive only on the near side of a jump, so flat slopes stay clean.
+	float jump = max(l + r - 2.0 * c, u + d - 2.0 * c);
+	if (jump &lt; threshold) {
+		discard;
+	}
+	ALBEDO = line_color.rgb;
+}</code></pre>
+<p><code>depth_outline_setup.gd</code></p>
+<pre><code>extends Camera3D
+## Put this on your Camera3D. It adds the full-screen quad.
+
+func _ready() -&gt; void:
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(2, 2)
+	quad.mesh = mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://depth_outline.gdshader")
+	quad.material_override = mat
+	quad.position.z = -1.0
+	quad.extra_cull_margin = 16384.0
+	add_child(quad)</code></pre>
+<figure><img src="img/outline-depth-postprocess.png" alt="Depth-based post-process outline on a box, sphere and figure in three renderers" loading="lazy" width="1208" height="166"><figcaption>Godot 4.8. The same shader runs on all three renderers.</figcaption></figure>
+<p>Two things caught me. First, the depth texture is sampled inside <code>fragment()</code> on purpose. My first version read it in a helper function, and on 4.4.1 Compatibility it failed with <code>'depth_buffer' : undeclared identifier</code>. Second, you might want normals to find creases, but <code>hint_normal_roughness_texture</code> fails on Mobile and Compatibility, in both versions:</p>
+<pre><code>SHADER ERROR: 'hint_normal_roughness_texture' is only available when using the Forward+ renderer.</code></pre>
+<p>That is why my shader uses depth only. To outline just one object you would need to render a mask for it. I did not build that.</p>
+
+<h2>Sprite3D</h2>
+<p>A sprite is a flat quad, so the hull has nothing useful to push: the overlay changed zero pixels in my test. Test the texture's alpha instead.</p>
+<p><code>sprite_outline.gdshader</code></p>
+<pre><code>shader_type spatial;
+render_mode unshaded, cull_disabled;
+
+uniform sampler2D sprite_tex : source_color, filter_nearest, repeat_disable;
+uniform vec4 line_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
+uniform float line_px = 2.0; // in texture pixels
+
+void fragment() {
+	vec4 c = texture(sprite_tex, UV);
+	if (c.a &gt;= 0.5) {
+		ALBEDO = c.rgb;
+	} else {
+		vec2 step_uv = line_px / vec2(textureSize(sprite_tex, 0));
+		float near_alpha = 0.0;
+		for (int x = -1; x &lt;= 1; x++) {
+			for (int y = -1; y &lt;= 1; y++) {
+				near_alpha = max(near_alpha, texture(sprite_tex, UV + vec2(float(x), float(y)) * step_uv).a);
+			}
+		}
+		if (near_alpha &lt; 0.5) {
+			discard;
+		}
+		ALBEDO = line_color.rgb;
+	}
+}</code></pre>
+<p><code>sprite_setup.gd</code></p>
+<pre><code>extends Sprite3D
+
+func set_outline(on: bool) -&gt; void:
+	if not on:
+		material_override = null
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://sprite_outline.gdshader")
+	mat.set_shader_parameter("sprite_tex", texture)
+	material_override = mat</code></pre>
+<figure><img src="img/outline-sprite3d.png" alt="Alpha outline around a Sprite3D character in three renderers" loading="lazy" width="1208" height="301"><figcaption>Godot 4.8. Identical in all three renderers and in 4.4.1.</figcaption></figure>
+<p>The texture needs a transparent margin at least as wide as the line, or the outline gets cut off. A custom material also replaces the <code>Sprite3D</code> drawing settings, such as billboard. I did not test billboard sprites.</p>
+
+<h2>Add it on mouse hover</h2>
+<p>Give a <code>StaticBody3D</code> or <code>Area3D</code> a collision shape, attach this script, and assign the mesh and the highlight material in the Inspector.</p>
+<p><code>hover_highlight.gd</code></p>
+<pre><code>extends CollisionObject3D
+## Put this on a StaticBody3D or Area3D that has a CollisionShape3D.
+
+@export var mesh: MeshInstance3D
+@export var highlight: Material
+
+func _ready() -&gt; void:
+	mouse_entered.connect(func() -&gt; void: mesh.material_overlay = highlight)
+	mouse_exited.connect(func() -&gt; void: mesh.material_overlay = null)</code></pre>
+<p>It depends on the body's <code>input_ray_pickable</code> being on (the default) and a current camera. A control node that covers the screen and takes the mouse can block it. I tested this by sending a mouse motion event from code, and the overlay went on and off in all six version and renderer combinations.</p>
+
+<h2>Behind a wall</h2>
+<p>I put a wall over the lower half of the three shapes. The hull, smoothed hull, stencil outline and rim glow drew zero line pixels on the wall: the wall hides them. The depth outline drew a line along the top of the wall too, because the wall is part of the scene.</p>
+<figure><img src="img/outline-behind-wall.png" alt="A wall covering the lower half of the objects, with hull outline and depth outline, in three renderers" loading="lazy" width="1208" height="316"><figcaption>Godot 4.8. Top row: smoothed hull. Bottom row: depth outline.</figcaption></figure>
+<p>If you need the outline to show through walls, none of the code here does that.</p>
+
+<h2>Cost with 200 objects</h2>
+<p>I put 200 copies of the figure on screen at 960x540 with vsync off and applied each method to all of them. These are the extra GPU milliseconds per frame over no highlight, as reported by Godot's viewport timer. I ran it twice and the two runs agreed within 0.01 ms.</p>
+<div class="t"><table>
+<tr><th>Method</th><th>Forward+ 4.4.1</th><th>Forward+ 4.8</th><th>Mobile 4.4.1</th><th>Mobile 4.8</th></tr>
+<tr><td>Inverted hull</td><td>0.25</td><td>0.27</td><td>0.13</td><td>0.14</td></tr>
+<tr><td>Hull, smoothed normals</td><td>0.26</td><td>0.27</td><td>0.13</td><td>0.14</td></tr>
+<tr><td>Stencil outline</td><td>n/a</td><td>0.13</td><td>n/a</td><td>0.14</td></tr>
+<tr><td>Rim glow</td><td>0.14</td><td>0.14</td><td>0.13</td><td>0.14</td></tr>
+<tr><td>Depth post-process</td><td>0.01</td><td>0.01</td><td>0.01</td><td>0.01</td></tr>
+</table></div>
+<p>The GPU timer returned zero on Compatibility, so there I only have total frame time. On 4.8 it rose by about 0.28 ms for the plain hull, 0.14 ms for rim glow and 0.12 to 0.13 ms for stencil. The smoothed hull and depth outline numbers moved too much between runs to report. All of this is small on this GPU, and I did not measure a weaker one. The depth outline cost depends on screen resolution, not on the number of objects. Sprite3D was not part of this test.</p>
+
+<h2>Web export</h2>
+<p>I exported the six visual setups with Godot 4.8 (threads off) and opened them in headless Chrome. All six rendered with no errors, and the screenshots matched desktop Compatibility pixel for pixel. I did not try phones, Firefox or Safari.</p>
+
+<h2>Limits</h2>
+<ul>
+<li>Skinned or animated meshes were not tested. Baking normals changes the mesh, so check it on your own character.</li>
+<li>The smoothed bake is for triangle meshes. It does not handle blend shapes.</li>
+<li>The stencil helper handles one surface and assumes a <code>StandardMaterial3D</code>.</li>
+<li>I did not test open shapes such as a single plane with the hull.</li>
+</ul>
+
+<section class="related">
+<h2>Related</h2>
+<ul>
+<li><a href="hit-flash-godot-4.html">Hit flash</a>: another per-object shader you switch on for a moment.</li>
+<li><a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>: background for the paler rim glow.</li>
+<li><a href="transparent-vfx-sorting-godot-4.html">Transparent effects in the wrong order</a>: useful if the highlight fights with other transparent things.</li>
+</ul>
+</section>
+<footer><p>I make effect packs for Godot 4; they are on <a href="https://gennai.itch.io/?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=outline">itch.io</a>. More guides: <a href="./">Godot 4 VFX Packs by gennai</a>.</p></footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="about.html">gennai</a></span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>

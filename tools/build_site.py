@@ -81,6 +81,8 @@ GUIDES_1223 = [
      'How to make a snow effect in Godot 4 (falling snow and snow on surfaces)',
      'Falling snow that follows the camera, plus a shader that settles snow on upward faces, with full code.'),
     ('trail3d-godot-4-8.html', 'Trail3D in Godot 4.8: a sword trail on Forward+, Mobile and Compatibility', 'A sword trail script for the new node, the alignment setting, colours on each renderer and the SDR limit.'),
+    ('outline-highlight-3d-object-godot-4.html', 'Outline or highlight a 3D object in Godot 4: five ways compared', 'Inverted hull, stencil, rim glow, a depth pass and Sprite3D, with code, the gaps each one leaves at box corners and a hover script.'),
+    ('particles-gaps-fast-moving-godot-4.html', 'Godot 4 particles leave gaps when moving fast: how to fill them', 'Why a fast emitter leaves holes between puffs, with measured gap sizes and code for four ways to fill them.'),
 ]
 # Troubleshooting and measurement pages.
 FIXES_1223 = [

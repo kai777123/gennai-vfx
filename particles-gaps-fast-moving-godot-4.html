@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-439CSY86RJ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot 4 particles leave gaps when moving fast: how to fill them</title>
+<meta name="description" content="Why GPUParticles3D leaves gaps behind fast bullets, dashes and swords in Godot 4, with measured gap sizes and code for four ways to fill them.">
+<link rel="canonical" href="https://kai777123.github.io/gennai-vfx/particles-gaps-fast-moving-godot-4.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Godot 4 particles leave gaps when moving fast: how to fill them">
+<meta property="og:description" content="Measured gap sizes for fast GPUParticles3D emitters in Godot 4.4.1 and 4.8, and code for four ways to fill them.">
+<meta property="og:url" content="https://kai777123.github.io/gennai-vfx/particles-gaps-fast-moving-godot-4.html">
+<meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/gaps-compare.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Godot 4 particles leave gaps when moving fast: how to fill them","description":"Why GPUParticles3D leaves gaps behind fast bullets, dashes and swords in Godot 4, with measured gap sizes and code for four ways to fill them.","url":"https://kai777123.github.io/gennai-vfx/particles-gaps-fast-moving-godot-4.html","image":"https://kai777123.github.io/gennai-vfx/img/gaps-compare.png","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@type":"Person","name":"gennai","url":"https://kai777123.github.io/gennai-vfx/about.html"},"proficiencyLevel":"Beginner","dependencies":"Godot 4.4.1 or 4.8","mentions":{"@type":"Product","name":"EDGEFLUX","url":"https://gennai.itch.io/edgeflux-melee-combat-vfx","brand":"gennai"}}
+</script>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json" data-crumbs>{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Godot 4 VFX Packs by gennai", "item": "https://kai777123.github.io/gennai-vfx/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://kai777123.github.io/gennai-vfx/#guides"}, {"@type": "ListItem", "position": 3, "name": "Godot 4 particles leave gaps when moving fast: how to fill them"}]}</script>
+</head>
+<body>
+<header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
+<main>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › <a href="./#guides">Guides</a></p>
+<h1>Godot 4 particles leave gaps when moving fast: how to fill them</h1>
+<p class="meta">Updated 2026-12-28. Tested on Godot 4.4.1 and 4.8, RTX 4060 Ti, Forward+, Mobile and Compatibility (through ANGLE).</p>
+
+<p>A bullet, a dash or a sword tip with a <code>GPUParticles3D</code> on it often leaves a row of separate dots. The short answer from my measurements:</p>
+<ul>
+<li><strong>Forward+ or Mobile:</strong> place the particles yourself with <code>emit_particle()</code> between the last position and the current one. No gaps in the straight line.</li>
+<li><strong>Compatibility:</strong> <code>emit_particle()</code> draws nothing. Stretch a box emission shape over the distance of one frame instead. Small uneven gaps remain.</li>
+<li><strong>Godot 4.8:</strong> if you want a solid ribbon and not particles, use <code>Trail3D</code>.</li>
+<li><strong><code>fixed_fps = 60</code></strong> alone only makes the gaps smaller.</li>
+</ul>
+
+<h2>Gap sizes I measured</h2>
+<p>Longest empty stretch along a straight path, in meters. The emitter has <code>local_coords</code> off, and each particle is a sphere 0.12 m wide. "60 fps" and "30 fps" are the render frame rate, held with <code>--fixed-fps</code>.</p>
+<div class="t"><table>
+<thead><tr><th>Method</th><th>20 m/s, 60 fps</th><th>60 m/s, 60 fps</th><th>20 m/s, 30 fps</th><th>60 m/s, 30 fps</th></tr></thead>
+<tbody>
+<tr><td>Default (<code>fixed_fps</code> 30)</td><td>0.50</td><td>1.83</td><td>0.50</td><td>1.83</td></tr>
+<tr><td><code>interpolate</code> off, or <code>fract_delta</code> off</td><td>0.50</td><td>1.83</td><td>0.50</td><td>1.83</td></tr>
+<tr><td><code>fixed_fps</code> 60, 120 or 0</td><td>0.17</td><td>0.83</td><td>0.50</td><td>1.83</td></tr>
+<tr><td><code>CPUParticles3D</code> (default, or <code>fixed_fps</code> 120)</td><td>0.17</td><td>0.83</td><td>0.50</td><td>1.83</td></tr>
+<tr><td>Stretched emission box</td><td>0 to 0.10</td><td>0.18 to 0.50</td><td>0 to 0.13</td><td>0.23 to 0.42</td></tr>
+<tr><td><code>emit_particle()</code>, Forward+ and Mobile</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><code>emit_particle()</code>, Compatibility</td><td colspan="4">nothing drawn</td></tr>
+<tr><td><code>Trail3D</code> (4.8 only)</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<p>Apart from the two <code>emit_particle()</code> rows, the three renderers gave the same numbers, or close ones for the box, which places particles at random. 4.4.1 and 4.8 also matched. I ran everything twice. The values are read from screenshots at 60 pixels per meter, so treat them as good to a few centimeters.</p>
+<figure><img src="img/gaps-compare.png" alt="Straight particle paths at 20 meters per second with default settings, fixed_fps 60, a stretched box, emit_particle and Trail3D on three renderers" width="1200" height="248" loading="lazy"><figcaption>A 5 m piece of the path at 20 m/s, 60 fps, Godot 4.8.</figcaption></figure>
+
+<h2>Why the gaps appear</h2>
+<p>A particle system moves in steps, and <code>GPUParticles3D</code> takes 30 steps per second by default (<code>fixed_fps = 30</code>). In my captures, all particles born in one step sit in one spot. So the spacing between clumps is:</p>
+<pre><code>spacing = speed / steps per second
+gap = spacing - particle size</code></pre>
+<p>At 20 m/s and 30 steps that is 0.67 m of spacing and a gap of about 0.55 m. At 60 m/s the spacing is 2 m. Raising <code>amount</code> does not change the step count, only how many particles share a spot.</p>
+<p><code>fixed_fps = 60</code> halves the spacing, but only if the game renders that fast. When I held the render rate at 30 fps, <code>fixed_fps</code> 60 and 120 gave the same gaps as the default. <code>interpolate</code> and <code>fract_delta</code> are on by default, and switching either off did not change the gap.</p>
+<p>By the same arithmetic, particles longer than <code>speed / steps</code> touch each other, and slow emitters may need nothing more. I did not test other particle sizes.</p>
+
+<h2>The test scene</h2>
+<p>Every method below plugs into this script. Save it as <code>demo.gd</code>, put it on the root of an empty <code>Node3D</code> scene and run. It moves an emitter around a circle at 20 m/s.</p>
+<pre><code>extends Node3D
+## Test scene: an emitter runs round a circle. Put this on an empty Node3D and run.
+
+const SPEED := 20.0   # meters per second
+const RADIUS := 3.5
+const FILL: Script = null   # or preload("res://fill_emit.gd") / preload("res://fill_box.gd")
+
+var mover := Node3D.new()
+var angle := PI
+
+
+func _ready() -&gt; void:
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 9.0
+	cam.position.z = 10.0
+	add_child(cam)
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+
+	var dot := SphereMesh.new()
+	dot.radius = 0.06
+	dot.height = 0.12
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dot.material = white
+
+	var process := ParticleProcessMaterial.new()
+	process.gravity = Vector3.ZERO
+
+	var particles := GPUParticles3D.new()
+	particles.set_script(FILL)
+	particles.amount = 600
+	particles.lifetime = 1.0
+	particles.local_coords = false
+	particles.visibility_aabb = AABB(Vector3(-20, -20, -5), Vector3(40, 40, 10))
+	particles.process_material = process
+	particles.draw_pass_1 = dot
+
+	mover.position = Vector3(cos(angle), sin(angle), 0.0) * RADIUS
+	mover.rotation.z = angle   # local +X points away from the circle centre
+	mover.add_child(particles)
+	add_child(mover)
+
+
+func _process(delta: float) -&gt; void:
+	angle -= SPEED / RADIUS * delta
+	mover.position = Vector3(cos(angle), sin(angle), 0.0) * RADIUS
+	mover.rotation.z = angle   # local +X points away from the circle centre</code></pre>
+<figure><img src="img/gaps-default.png" alt="The test circle with default particle settings, a dotted line on all three renderers" width="1200" height="424" loading="lazy"><figcaption>Godot 4.8, <code>FILL = null</code>. The open part of the circle is the end of the particle lifetime.</figcaption></figure>
+
+<h2>1. Raise fixed_fps</h2>
+<p>One line, works on every renderer. In <code>demo.gd</code>, add it under <code>particles.lifetime</code>:</p>
+<pre><code>	particles.fixed_fps = 60</code></pre>
+<figure><img src="img/gaps-fixed-fps.png" alt="The test circle with fixed_fps 60, dots about twice as close on all three renderers" width="1200" height="424" loading="lazy"><figcaption><code>fixed_fps = 60</code> at 60 fps.</figcaption></figure>
+<p><code>CPUParticles3D</code> has <code>fixed_fps = 0</code> by default, which steps once per frame. In my test it gave the same gaps as <code>GPUParticles3D</code> at 60, so switching node type is not a fix on its own.</p>
+
+<h2>2. emit_particle() along the path</h2>
+<p>Save this as <code>fill_emit.gd</code> and set <code>FILL</code> to <code>preload("res://fill_emit.gd")</code>.</p>
+<pre><code>extends GPUParticles3D
+## Put this on a GPUParticles3D that moves. It places the particles by hand
+## along the path since the last frame. Forward+ and Mobile only.
+
+var last := Vector3.ZERO
+var owed := 0.0
+
+
+func _ready() -&gt; void:
+	emitting = false       # emit_particle() does all the emitting
+	local_coords = false
+	last = global_position
+
+
+func _process(delta: float) -&gt; void:
+	var now := global_position
+	owed += amount / lifetime * delta
+	var count := int(owed)
+	owed -= count
+	for i in count:
+		var at := last.lerp(now, float(i + 1) / count)
+		emit_particle(Transform3D(Basis(), at), Vector3.ZERO,
+				Color.WHITE, Color.WHITE, EMIT_FLAG_POSITION)
+	last = now</code></pre>
+<figure><img src="img/gaps-emit.png" alt="emit_particle gives a solid circle on Forward+ and Mobile and nothing on Compatibility" width="1200" height="424" loading="lazy"><figcaption>Forward+ and Mobile draw a solid line. Compatibility draws nothing.</figcaption></figure>
+<p>Keep <code>emitting</code> off. I first tried <code>emitting = true</code> with <code>amount_ratio = 0</code>, and nothing appeared. The script keeps the node's own rate, <code>amount / lifetime</code>. I also stopped the emitter for two seconds and moved it again, and the particles came back.</p>
+<p>On Compatibility, Godot prints <code>WARNING: The Compatibility renderer does not support manually emitting particles.</code> Web exports use Compatibility, so use the next method there.</p>
+
+<h2>3. Stretch the emission box</h2>
+<p>Save this as <code>fill_box.gd</code> and set <code>FILL</code> to it. Each frame the box covers the ground the emitter just passed, and particles spawn at random points inside it.</p>
+<pre><code>extends GPUParticles3D
+## Put this on a GPUParticles3D that moves. It stretches the emission box
+## back over the distance covered since the last frame. Works on all renderers.
+## Needs a ParticleProcessMaterial. It turns this node to face the movement.
+
+var last := Vector3.ZERO
+var box: ParticleProcessMaterial
+
+
+func _ready() -&gt; void:
+	box = process_material.duplicate()
+	box.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	box.emission_box_extents = Vector3.ZERO
+	process_material = box
+	local_coords = false
+	fixed_fps = 0          # one particle step per rendered frame
+	last = global_position
+
+
+func _process(_delta: float) -&gt; void:
+	var move := global_position - last
+	last = global_position
+	var length := move.length()
+	if length &lt; 0.001:
+		box.emission_box_extents = Vector3.ZERO
+		box.emission_shape_offset = Vector3.ZERO
+		return
+	var x := move / length
+	var side := Vector3.UP if absf(x.y) &lt; 0.99 else Vector3.RIGHT
+	var y := x.cross(side).normalized()
+	global_basis = Basis(x, y, x.cross(y))
+	box.emission_box_extents = Vector3(length * 0.5, 0.0, 0.0)
+	box.emission_shape_offset = Vector3(-length * 0.5, 0.0, 0.0)</code></pre>
+<figure><img src="img/gaps-box.png" alt="A stretched emission box gives an almost solid circle with small uneven gaps on all three renderers" width="1200" height="424" loading="lazy"><figcaption>Nearly solid on all three. Random placement leaves a few small holes.</figcaption></figure>
+<p>The script rotates the particle node so that its X axis follows the movement. If your effect depends on the node's own rotation, put the particles on a child node that only this script turns. It also replaces your emission shape. More particles should fill the holes better, but I did not measure that.</p>
+
+<h2>4. Trail3D on Godot 4.8</h2>
+<p><code>Trail3D</code> draws a ribbon, so there is nothing to space out. Add these lines at the end of <code>_ready()</code> in <code>demo.gd</code>, with <code>FILL = null</code>. The default particles stay, under the ribbon.</p>
+<pre><code>	var trail := Trail3D.new()
+	trail.width = 0.12
+	trail.lifetime = 1.0
+	trail.min_section_length = 0.05
+	trail.mesh_alignment = Trail3D.MESH_ALIGNMENT_LOCAL   # width runs along local X
+	trail.material_mode = Trail3D.MATERIAL_MODE_ADD
+	mover.add_child(trail)</code></pre>
+<figure><img src="img/gaps-trail3d.png" alt="Trail3D draws a continuous ribbon over the dots on all three renderers" width="1200" height="424" loading="lazy"><figcaption>Godot 4.8 Trail3D on top of the default particles.</figcaption></figure>
+<p>Set the alignment. With the default billboard alignment and my straight line in front of a flat camera, almost nothing showed. More on that in <a href="trail3d-godot-4-8.html">the Trail3D article</a>.</p>
+
+<h2>Which one to use</h2>
+<ul>
+<li>Sparks or glow behind a bullet or dash, desktop or mobile renderer: <code>emit_particle()</code>.</li>
+<li>The same effect in a Web or Compatibility game: the stretched box.</li>
+<li>A slow projectile: try <code>fixed_fps = 60</code> first, and check it at your lowest frame rate.</li>
+<li>A sword arc or a ribbon behind a dash: <code>Trail3D</code> on 4.8, or a mesh trail on older versions.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>One PC, fixed frame times, sizes read from screenshots. A game with uneven frame times will have uneven spacing with methods 1 and 3.</li>
+<li>The <code>emit_particle()</code> script places particles on a straight segment between two frames. On a circle of 3.8 m radius at 60 m/s and 30 fps, each segment is 2 m long and cuts inside the curve. My measurement walks the true circle, so it counted up to 1.24 m of that as empty. <code>Trail3D</code> had 1.33 m there.</li>
+<li>The box is straight too. In the same fast circle its longest empty stretch was 1.84 m.</li>
+<li>All particles placed in one frame start with the same age, so fading ones may show faint bands. I did not measure this.</li>
+<li>I did not test <code>GPUParticles3D</code> particle trails (<code>trail_enabled</code>) or 2D particles.</li>
+</ul>
+
+<h2>The pack</h2>
+<p>For ready-made melee slashes and impacts in Godot 4, I sell <a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=gaps">EDGEFLUX</a>.</p>
+
+<section class="related">
+<h2>Related</h2>
+<ul>
+<li><a href="trail3d-godot-4-8.html">Trail3D in Godot 4.8</a>: alignment, colors and how the ribbon ends.</li>
+<li><a href="sword-trail-godot-4.html">Sword trail</a>: a mesh trail for versions before 4.8.</li>
+<li><a href="gpu-vs-cpu-particles-godot-4.html">GPUParticles vs CPUParticles</a>: the two nodes measured on three renderers.</li>
+</ul>
+</section>
+<footer>
+<p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>.</p>
+</footer>
+</main>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="about.html">gennai</a></span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+</body>
+</html>
