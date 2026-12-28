@@ -31,11 +31,12 @@
 }
 </script>
 <link rel="stylesheet" href="site.css">
+<script type="application/ld+json" data-crumbs>{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Godot 4 VFX Packs by gennai", "item": "https://kai777123.github.io/gennai-vfx/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://kai777123.github.io/gennai-vfx/#fixes"}, {"@type": "ListItem", "position": 3, "name": "Particles or shaders missing in a Godot 4 Web export"}]}</script>
 </head>
 <body>
 <header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
 <main>
-<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › <a href="./#fixes">Fixes</a></p>
 <h1>Particles or shaders missing in a Godot 4 Web export</h1>
 <p class="meta">Updated 2026-12-28. Web builds from Godot 4.4.1 and 4.8 stable opened in Chrome on Windows 11 with an RTX 4060 Ti. Some earlier checks below were run on 4.4.1 and 4.7.2.</p>
 <p>A Web export of a Godot 4 project does not use the renderer you work in. It uses Compatibility (WebGL 2.0), and some particle features and export settings behave differently there. This page lists the causes I could confirm, either by running a test project or from the Godot documentation, and what to change for each. Causes I could not back up are left out.</p>

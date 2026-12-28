@@ -20,7 +20,7 @@
  "description": "An index of 23 free Godot 4 VFX pages: each row has the itch.io link, contents, Godot version and renderers, license and the paid version it comes from.",
  "url": "https://kai777123.github.io/gennai-vfx/free-godot-4-vfx.html",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -177,13 +177,14 @@
 .facts{color:var(--muted);font-size:.9rem}
 .links{font-size:.95rem}
 </style>
+<script type="application/ld+json" data-crumbs>{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Godot 4 VFX Packs by gennai", "item": "https://kai777123.github.io/gennai-vfx/"}, {"@type": "ListItem", "position": 2, "name": "Free Godot 4 VFX: 23 free pages by effect type"}]}</script>
 </head>
 <body>
 <header class="site-head"><div class="in"><a class="brand" href="./">gennai<b>/</b>vfx-notes</a><nav><a href="./#guides">Guides</a><a href="./#fixes">Fixes</a><a href="./free-godot-4-vfx.html">Free</a><a href="https://gennai.itch.io/">Packs</a></nav></div></header>
 <main>
-<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> &rsaquo; Free index</p>
+<p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Free</p>
 <h1>Free Godot 4 VFX: 23 free pages by effect type</h1>
-<p class="meta">23 free pages. The columns come from each pack's listing text and the LICENSE file shipped in its download.</p>
+<p class="meta">23 free pages. The columns come from each pack's listing text and the LICENSE file shipped in its download. Updated 2026-12-28.</p>
 <p>These are free Godot 4 VFX pages, grouped by effect type. Each name links to its itch.io page. Where a title says Lite, this page keeps that name. The last column links to the paid pack each free page comes from; no prices are listed here.</p>
 
 <h2>Fire &amp; Explosions</h2>
@@ -257,6 +258,14 @@
 <tr><td><a href="https://gennai.itch.io/arcbit-lite?utm_source=github_pages&amp;utm_medium=catalog&amp;utm_campaign=free_index">Pixel Art Laser, Zap &amp; Orb VFX (ARCBIT)</a></td><td>A pixel-art laser beam of any length, a zap and an 8-way orb shot. PNG sheets and JSON, Godot ready.</td><td>Godot 4.4+ project (SpriteFrames, beam node, demo); tested on 4.4.1 and 4.7.2 with Forward+, Mobile and Compatibility</td><td>Custom free license: commercial and non-commercial use, no redistribution (LICENSE.txt)</td><td><a href="https://gennai.itch.io/arcbit-pixel-beams-lightning?utm_source=github_pages&amp;utm_medium=catalog&amp;utm_campaign=free_index">Pixel Art Laser Beam &amp; Lightning VFX (ARCBIT)</a></td></tr>
 </tbody>
 </table></div>
+
+<h2>Tested on Godot 4.8</h2>
+<p>I ran the public itch.io download of each of the 23 pages in a new project on an RTX 4060 Ti: Godot 4.8 with Forward+, Mobile and Compatibility, and Godot 4.4.1 with Compatibility only (Compatibility ran through ANGLE). Each preset was played on a plain stage and its frames were compared with the same stage without the effect, then I looked at the frames.</p>
+<p>All 73 presets drew on screen in all four setups, and I found no missing effect. The preset runs and the demo scenes logged no errors or warnings. Two demos (ARCFLUX Lite and Shockwave) printed engine glow buffer errors on Mobile in a 480x270 window; at 1152x648 they printed none. Some effects are small on screen, such as the bullet chips, the fireflies and the water bolt, so check their size at your camera distance.</p>
+<p>Most downloads hold 3 presets. ARCFLUX Lite, Ice Lance and ARCBIT Explosion Lite hold 2, Rain holds 1 and ARCBIT Lite holds 12.</p>
+<p>The two images below show six of the packs on Godot 4.8. In these frames Compatibility draws the magic circle and the smoke fainter than Forward+ and Mobile, and Forward+ puts the widest glow around the explosion. Particle shapes change from run to run.</p>
+<figure><img src="img/free-godot48-renderers-1.jpg" alt="PYROLUX Lite explosion, ARCFLUX Lite lightning and Shockwave EMP pulse in Godot 4.8 with Forward+, Mobile and Compatibility side by side" loading="lazy" width="1200" height="814"><figcaption>Explosion, lightning and EMP pulse on Godot 4.8.</figcaption></figure>
+<figure><img src="img/free-godot48-renderers-2.jpg" alt="Magic Circle, God Rays and Smoke presets in Godot 4.8 with Forward+, Mobile and Compatibility side by side" loading="lazy" width="1200" height="814"><figcaption>Magic circle, god rays and chimney smoke on Godot 4.8.</figcaption></figure>
 
 <h2>Frequently asked questions</h2>
 

@@ -261,6 +261,14 @@ def count_text(p):
     return f"{p['presets']} presets" if p["presets"] else ""
 
 
+def split_text(p):
+    """The small line under the count: how the presets split, or what the sprites ship with."""
+    if p["sprite"]:
+        eng = ["a Godot project"] * bool(p.get("godot_min")) + ["a Unity package"] * bool(p.get("unity"))
+        return "sprite sheets" + (", " + ", ".join(eng) if eng else "")
+    return f"{p['p3d']} in 3D, {p['p2d']} in 2D"
+
+
 def desc_lines(p):
     """Two fact lines per pack (the third line is the link line)."""
     if p["sprite"]:
@@ -394,16 +402,8 @@ def build():
     rows = ""
     for p in packs:
         free = f'<a href="{e(url(p["lite"]))}">Free version</a>' if p["lite"] else ""
-        rows += (f'<tr><td>{e(p["use"])}</td><td><a href="{e(url(p["slug"]))}">{e(p["name"])}</a></td>'
-                 f'<td>{e(count_text(p))}</td><td>{free}</td></tr>\n')
-    secs = ""
-    for p in packs:
-        lines = "".join(f"<p>{e(x)}</p>" for x in desc_lines(p))
-        if p["lite"]:
-            lines += f'<p><a href="{e(url(p["slug"]))}">Get the pack</a> or <a href="{e(url(p["lite"]))}">try the free version</a>.</p>'
-        else:
-            lines += f'<p><a href="{e(url(p["slug"]))}">Get the pack</a>.</p>'
-        secs += f'<section><h3 id="{e(p["slug"])}">{e(p["name"])}</h3>{lines}</section>\n'
+        rows += (f'<tr id="{e(p["slug"])}"><td>{e(p["use"])}</td><td><a href="{e(url(p["slug"]))}">{e(p["name"])}</a></td>'
+                 f'<td>{e(count_text(p))}<br><small>{e(split_text(p))}</small></td><td>{free}</td></tr>\n')
     faqh = "".join(f"<h3>{e(a)}</h3><p>{e(b)}</p>\n" for a, b in q)
     def _links(ss):
         a = [f'<a href="{e(u)}">{e(t)}</a>' for t, u in ss]
@@ -460,8 +460,7 @@ footer{{margin-top:2.5em;color:var(--muted)}}
 <tbody>
 {rows}</tbody>
 </table></div>
-{measured}<h2>The packs</h2>
-{secs}<h2>Free samples on GitHub</h2>
+{measured}<h2>Free samples on GitHub</h2>
 <p>The free versions of thirteen packs are also on GitHub under the MIT license: <a href="https://github.com/kai777123/godot-4-free-vfx">github.com/kai777123/godot-4-free-vfx</a>.</p>
 <!-- gs-links -->
 <h2 id="shaders">Single shaders on godotshaders.com</h2>
