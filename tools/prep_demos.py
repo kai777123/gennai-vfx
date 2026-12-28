@@ -1,12 +1,12 @@
 """Copy each pack's Web demo into site/demo/<name>/ and share the engine.
 
-Run:  python -I site/tools/prep_demos.py
+Run:  python -I site/tools/prep_demos.py [demo name ...]   (no name: all demos)
 Reads (never changes) <pack>/web/. Two Godot web engines exist (identical bytes in every
 pack of a group), so site/demo/_engine/a|b/ hold one copy each; every demo keeps only its
 own index.pck, its page and its loading-screen files. The page's GODOT_CONFIG is rewritten
 to load the engine from ../_engine/<group>/ (executable) and its own index.pck (mainPack).
 """
-import hashlib, json, re, shutil
+import hashlib, json, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +15,7 @@ DEMO = SITE / "demo"
 # demo name -> (pack web folder, engine group)
 DEMOS = {"pyrolux": ("set_a_1004", "a"), "blastlux": ("blast", "a"), "arcflux": ("volt", "a"),
          "glacilux": ("ice", "a"), "nimblux": ("weather", "a"), "cinelux": ("gemini/dissolve", "a"),
-         "edgeflux": ("set_b_1004", "b"), "noxalux": ("status", "b")}
+         "edgeflux": ("set_b_1004", "b"), "noxalux": ("status", "c")}
 ENGINE_FILES = ["index.js", "index.wasm", "index.audio.worklet.js", "index.audio.position.worklet.js"]
 
 
@@ -24,8 +24,9 @@ def md5(p):
 
 
 def main():
+    demos = {n: DEMOS[n] for n in sys.argv[1:]} or DEMOS
     groups = {}
-    for name, (pack, g) in DEMOS.items():
+    for name, (pack, g) in demos.items():
         web = ROOT / pack / "web"
         sig = tuple(md5(web / f) for f in ENGINE_FILES)
         if g in groups and groups[g][0] != sig:
@@ -38,7 +39,7 @@ def main():
             if not (out / f).exists() or md5(out / f) != md5(web / f):
                 shutil.copy2(web / f, out / f)
     report = {}
-    for name, (pack, g) in DEMOS.items():
+    for name, (pack, g) in demos.items():
         web = ROOT / pack / "web"
         out = DEMO / name
         out.mkdir(parents=True, exist_ok=True)
@@ -48,6 +49,9 @@ def main():
             if f.name == "index.html":
                 t = f.read_text(encoding="utf-8")
                 t = t.replace('<script src="index.js"></script>', f'<script src="../_engine/{g}/index.js"></script>')
+                # the fast shell preloads the engine by name: point those at the shared copy too
+                for n in ("index.wasm", "index.js"):
+                    t = t.replace(f'<link rel="preload" href="{n}"', f'<link rel="preload" href="../_engine/{g}/{n}"')
                 m = re.search(r"const GODOT_CONFIG = (\{.*?\});", t)
                 cfg = json.loads(m.group(1))
                 wasm = (web / "index.wasm").stat().st_size

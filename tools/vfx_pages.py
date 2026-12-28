@@ -15,7 +15,7 @@ SHOP = "https://gennai.itch.io"
 BUNDLE = "godot-4-vfx-complete-collection"
 DATE = "2026-11-16"
 PACK_DIR = {"dissolve": "gemini/dissolve", "cyberflux": "gemini/cyberflux"}          # packs whose folder is not <key>
-ENGINE_GROUP = {"a": 29226613, "b": 39514754}
+ENGINE_GROUP = {"a": 29226613, "b": 39514754, "c": 29225726}
 e = html.escape
 
 # slot = which scene of the pack's showcase the demo opens on (None = its first scene, with the
@@ -106,11 +106,13 @@ EFFECTS = [
          code_note="Cinelux.apply is the one-line form. Keep a CineluxDissolve3D node around if you want its dissolved signal or need to restore the mesh later.",
          more="There are also 2D sprite dissolves and a pixel-art mode. Rocks and crates burst into debris, souls lift off fallen bodies, and doom marks and miasma clouds fill out the set. I added a restore method so you can bring a mesh back."),
     dict(file="status-effects-godot-4", key="status", brand="NOXALUX", demo="noxalux", slot=1, nscenes=11,
+         date="2026-12-28", tested=["4.4.1", "4.7.2", "4.8"],   # as on the itch page
+         free="A free version with the shock aura and the shock hit burst is on the same itch.io page, under Download demo at the bottom.",
          scene="Five attributes", gif="noxalux_five_attributes.gif",
          alt="Burn, freeze, shock, poison and petrify each on its own figure in Godot 4",
          cap="Burn, Freeze, Shock, Poison and Petrify, each on its own target, named at its feet.",
          h1="Put burn, freeze, shock, poison and petrify on any mesh in Godot 4", short="Status effects that crawl over a mesh from the hit and stay on it as it moves.",
-         lead="Burning, freezing, shock, poison and petrify can crawl over a mesh from the point of impact in Godot 4. With NOXALUX you call Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0), and the effect spreads out from the hit for four seconds. If you want more control, add a NoxaluxStatus3D to the MeshInstance3D. apply() starts an effect or stacks it up to three times, and cleanse() removes one kind or all of them. The status stays on the mesh, which means a walking character carries it along. Effects also react to each other: a freeze bolt into a fire makes steam and puts it out. The pack has {presets} presets in 3D and 2D for Godot 4.4 and newer, with no textures. The code is below, plus a demo that runs in the page.",
+         lead="Burning, freezing, shock, poison and petrify can crawl over a mesh from the point of impact in Godot 4. With NOXALUX you call Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0), and the effect spreads out from the hit for four seconds. If you want more control, add a NoxaluxStatus3D to the MeshInstance3D. apply() starts an effect or stacks it up to three times, and cleanse() removes one kind or all of them. The status stays on the mesh, which means a walking character carries it along. Fire and ice react to each other: a freeze bolt into a fire makes steam and puts it out. The pack has {presets} presets in 3D and 2D for Godot 4.4 and newer, with no textures. The code is below, plus a demo that runs in the page.",
          code=['Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0)     # from the hit point, for four seconds',
                'var status := NoxaluxStatus3D.new()',
                '$Enemy/Body.add_child(status)                                # a MeshInstance3D',
@@ -185,7 +187,7 @@ def build(catalog, missing, live_only_nav=True):
     for ef in EFFECTS:
         info = pack_info(ef["key"], catalog)
         ef["info"] = info
-        ef["live"] = bool(info["c"].get("live")) and ef["key"] != "status"  # page and demo are gitignored (5d7972e); drop this once they are published
+        ef["live"] = bool(info["c"].get("live"))
         ef["url"] = f"{BASE}vfx/{ef['file']}.html"
     for ef in EFFECTS:
         info = ef["info"]
@@ -197,7 +199,7 @@ def build(catalog, missing, live_only_nav=True):
         ef["lead_text"] = lead
         name = c["name"]
         itch = utm(c["slug"], ef["file"])
-        engine = "a" if ef["demo"] not in ("edgeflux", "noxalux") else "b"
+        engine = {"edgeflux": "b", "noxalux": "c"}.get(ef["demo"], "a")
         demo_dir = SITE / "demo" / ef["demo"]
         pck_mb = gz_mb(demo_dir / "index.pck")
         wasm_mb = gz_mb(SITE / "demo" / "_engine" / engine / "index.wasm")
@@ -208,7 +210,9 @@ def build(catalog, missing, live_only_nav=True):
             where = f"opens on scene {ef['slot'] + 1} of {ef['nscenes']}, “{ef['scene']}”"
         else:
             where = f"opens on its first scene, “{ef['scene']}”"
-        tv = info["tested"]
+        tv = ef.get("tested") or info["tested"]
+        date = ef.get("date", DATE)
+        free = f"<p>{e(ef['free'])}</p>\n" if ef.get("free") else ""
         tested = tv[0] if len(tv) == 1 else ", ".join(tv[:-1]) + " and " + tv[-1]
         rend = {"forward_plus": "Forward+", "mobile": "Mobile", "gl_compatibility": "Compatibility"}
         rends = ", ".join(rend.get(r, r) for r in info["renderers"])
@@ -222,7 +226,7 @@ def build(catalog, missing, live_only_nav=True):
         desc = desc if len(desc) <= 165 else desc.replace(" for Godot 4.4+.", ".")
         desc = desc if len(desc) <= 165 else desc[:152] + "..."
         ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": title, "description": desc,
-              "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": DATE, "dateModified": DATE,
+              "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": date, "dateModified": date,
               "author": {"@type": "Person", "name": "gennai", "url": SHOP + "/"}, "dependencies": "Godot 4.4 or newer",
               "mentions": {"@type": "CreativeWork", "name": name, "url": f"{SHOP}/{c['slug']}", "creator": {"@type": "Person", "name": "gennai"}}}
         robots = "" if ef["live"] else '<meta name="robots" content="noindex">\n'
@@ -252,7 +256,7 @@ def build(catalog, missing, live_only_nav=True):
 <main>
 <p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › <a href="./">Try the effects</a></p>
 <h1>{e(title)}</h1>
-<p class="meta">Updated {DATE}. Tested on Godot {e(tested)}, Forward+ and Compatibility.</p>
+<p class="meta">Updated {date}. Tested on Godot {e(tested)}, Forward+ and Compatibility.</p>
 
 <p>{e(lead)}</p>
 
@@ -288,7 +292,7 @@ d.textContent='';d.appendChild(f);if(window.gtag)gtag('event','demo_start',{{pag
 
 <div class="cta">
 <p><a href="{e(itch)}">Get {e(name)} on itch.io</a></p>
-<p>There's also a bundle of my Godot 4 packs: <a href="{e(utm(BUNDLE, ef['file']))}">the complete collection</a>.</p>
+{free}<p>There's also a bundle of my Godot 4 packs: <a href="{e(utm(BUNDLE, ef['file']))}">the complete collection</a>.</p>
 </div>
 
 <h2>More effects to try</h2>

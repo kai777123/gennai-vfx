@@ -251,6 +251,7 @@ One page per effect, with the code and a demo that runs in the page: [all effect
 [Add rain, snow and storms to a Godot 4 scene](https://kai777123.github.io/gennai-vfx/vfx/rain-and-weather-godot-4.html). Rain that follows the camera, and weather you can blend from code.
 [Add sword trails and slashes to any weapon in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html). A trail that follows the blade, slash arcs and hit sparks.
 [Dissolve any mesh to ash or stone in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/dissolve-to-ash-godot-4.html). Turn a mesh to ash, stone, acid or dust from the point it was hit.
+[Put burn, freeze, shock, poison and petrify on any mesh in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/status-effects-godot-4.html). Status effects that crawl over a mesh from the hit and stay on it as it moves.
 
 ## FAQ
 
