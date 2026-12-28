@@ -20,11 +20,11 @@
  "description": "Overlapping transparent effects sort wrongly in Godot 4: render_priority, sorting_offset, depth draw mode and transparency modes. Checked on 4.4.1, 4.7.2.",
  "url": "https://kai777123.github.io/gennai-vfx/transparent-vfx-sorting-godot-4.html",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
-  "url": "https://gennai.itch.io/"
+  "url": "https://kai777123.github.io/gennai-vfx/about.html"
  },
  "proficiencyLevel": "Intermediate",
  "dependencies": "Godot 4.4 or newer"
@@ -37,7 +37,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Transparent VFX drawn in the wrong order in Godot 4</h1>
-<p class="meta">Updated 2026-12-15. Property names, defaults and shader render modes checked on Godot 4.4.1 and 4.7.2 in headless mode. The visual results are not checked on this page; they are marked in the page source for a later look.</p>
+<p class="meta">Updated 2026-12-28. Property names, defaults and shader render modes checked on Godot 4.4.1 and 4.7.2 in headless mode. The on-screen results come from small test scenes and are described with each fix; the Alpha Hash comparison was run on 4.7.2.</p>
 <p>Two transparent effects that overlap, such as a smoke sheet and a glow quad, can be drawn in the wrong order, so the far one covers the near one. This page lists the settings Godot has for that, with the numbers I could check and the places where I only have the docs.</p>
 
 <h2>What the Godot docs say</h2>
@@ -56,7 +56,7 @@
 <tr><td>Shader render modes <code>depth_draw_opaque</code>, <code>depth_draw_always</code>, <code>depth_draw_never</code>, <code>depth_prepass_alpha</code>, <code>depth_test_disabled</code>, <code>blend_add</code>, <code>blend_mix</code>, <code>blend_premul_alpha</code>, <code>cull_disabled</code>, with <code>ALPHA</code> written</td><td>compile</td><td>compile</td></tr>
 </tbody>
 </table></div>
-<p>Nothing differs between the two versions, so the advice below holds on both. My test scene has a large quad far from the camera and a small quad near it, both alpha-blended and unshaded. It is the starting point for the visual checks.</p>
+<p>Nothing differs between the two versions, so the advice below holds on both. My test scene has a large quad far from the camera and a small quad near it, both alpha-blended and unshaded. The on-screen results under fixes 1 to 3 come from scenes like it.</p>
 
 <h2>Fix 1: render priority on the material</h2>
 <p>Give the material that must be in front a higher <code>render_priority</code> than the one behind it. The range is -128 to 127. A value outside it is rejected: the log shows an error and the property stays at its old value, so a priority of 500 leaves the material at 0.</p>
@@ -94,10 +94,18 @@ back_material.render_priority = 0</code></pre>
 <h2>The packs</h2>
 <p>My Godot 4 VFX packs are written as code and checked on Forward+, Mobile and Compatibility, with Web demos. The list is in the <a href="./">catalog</a>, and the whole set is in the <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=trouble_4">Godot 4 VFX complete collection</a>.</p>
 
+<section class="related">
+<h2>Related</h2>
+<ul>
+<li><a href="smoke-effect-godot-4.html">Smoke</a>: soft smoke that has this problem often.</li>
+<li><a href="shockwave-heat-distortion-godot-4.html">Shockwave and heat distortion</a>: what a screen-reading quad can and can't see.</li>
+<li><a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>: other renderer differences.</li>
+</ul>
+</section>
 <footer>
 <p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="compatibility-renderer-vfx-godot-4.html">Compatibility renderer differences</a>, <a href="explosion-effect-godot-4.html">explosions</a></p>
 </footer>
 </main>
-<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="about.html">gennai</a></span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 </body>
 </html>

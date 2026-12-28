@@ -20,11 +20,11 @@
  "description": "Where Unity VFX features live in Godot 4: ParticleSystem, VFX Graph, Shader Graph, Trail and Line Renderer, Decals and Bloom, with short code examples.",
  "url": "https://kai777123.github.io/gennai-vfx/unity-to-godot-4-vfx.html",
  "datePublished": "2026-12-15",
- "dateModified": "2026-12-15",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
-  "url": "https://gennai.itch.io/"
+  "url": "https://kai777123.github.io/gennai-vfx/about.html"
  },
  "proficiencyLevel": "Intermediate",
  "dependencies": "Godot 4.4 or newer"
@@ -37,7 +37,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>Unity to Godot 4 VFX map</h1>
-<p class="meta">Updated 2026-12-15. Code examples checked on Godot 4.4.1 and 4.7.2 as described under Notes.</p>
+<p class="meta">Updated 2026-12-28. Code examples checked on Godot 4.4.1 and 4.7.2 as described under Notes.</p>
 <p>A feature-by-feature reference for moving Shuriken, VFX Graph, Shader Graph and URP post-processing work to Godot 4.</p>
 
 <h2>Table</h2>
@@ -517,11 +517,20 @@ void process() {
 <p>Feature parity depends on the renderer. The Compatibility renderer has no particle trails and no CompositorEffects, and its glow exposes fewer properties. Check the renderer before porting an effect that relies on any of them.</p>
 <p><code>ParticleProcessMaterial</code> covers most Shuriken modules. Anything it does not express goes into a <code>shader_type particles</code> shader on the same <code>process_material</code> slot, which keeps its output between frames.</p>
 <p>Shader Graph projects can become either a <code>VisualShader</code> resource or a text shader. When a graph uses a node with no direct counterpart, port the maths into <code>void fragment()</code>.</p>
-<p>What was checked: each GDScript example passed <code>--check-only</code> on Godot 4.4.1 and 4.7.2 without errors, and the example project imported on 4.4.1 and 4.7.2 with no errors in the log. The two shaders were loaded on 4.7.2. I did not run the examples in a scene or look at their output.</p>
+<p>What was checked: each GDScript example passed <code>--check-only</code> on Godot 4.4.1 and 4.7.2 without errors, and the example project imported on 4.4.1 and 4.7.2 with no errors in the log. The two shaders were loaded on 4.7.2. I ran the ribbon trail example in a scene on 4.7.2, in Forward+ and Compatibility; the result is noted next to it. I haven't looked at the other examples on screen.</p>
+<section class="related">
+<h2>Related</h2>
+<ul>
+<li><a href="trail3d-godot-4-8.html">Trail3D in Godot 4.8</a>: the closest thing to Unity's Trail Renderer.</li>
+<li><a href="tool/godot-particle-preset-builder.html">Particle preset builder</a>: build a ParticleProcessMaterial in the browser.</li>
+<li><a href="gpu-vs-cpu-particles-godot-4.html">GPUParticles vs CPUParticles</a>: which particle node to use.</li>
+<li><a href="tool/godot-shader-error-lookup.html">Shader error lookup</a>: for compile errors while porting shaders.</li>
+</ul>
+</section>
 <footer>
 <p>More guides and the full list of packs: <a href="./">Godot 4 VFX Packs by gennai</a>. Related: <a href="https://gennai.itch.io/pyrolux-fire-explosion-vfx?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=unity_map">PYROLUX fire and explosion VFX</a></p>
 </footer>
 </main>
-<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="about.html">gennai</a></span><a href="./">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 </body>
 </html>

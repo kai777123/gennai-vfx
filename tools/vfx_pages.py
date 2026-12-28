@@ -15,13 +15,12 @@ SHOP = "https://gennai.itch.io"
 BUNDLE = "godot-4-vfx-complete-collection"
 DATE = "2026-11-16"
 PACK_DIR = {"dissolve": "gemini/dissolve", "cyberflux": "gemini/cyberflux"}          # packs whose folder is not <key>
-ENGINE_GROUP = {"a": 29226613, "b": 39514754, "c": 29225726}
 e = html.escape
 
 # slot = which scene of the pack's showcase the demo opens on (None = its first scene, with the
 # demo's own loading screen). "scene" is what the visitor sees there.
 EFFECTS = [
-    dict(file="burn-any-mesh-godot-4", key="set_a_1004", brand="PYROLUX", demo="pyrolux", slot=10, nscenes=15,
+    dict(file="burn-any-mesh-godot-4", key="set_a_1004", brand="PYROLUX", demo="pyrolux", slot=10, nscenes=18,
          scene="Set anything on fire", gif="pyrolux_burning_objects.gif",
          alt="PyroluxBurn3D spreading fire over crates and barrels in Godot 4, charring the surface",
          cap="Fire spreads from the hit point over a crate, a barrel and a figure, chars the surface, and the small crate burns away.",
@@ -199,11 +198,12 @@ def build(catalog, missing, live_only_nav=True):
         ef["lead_text"] = lead
         name = c["name"]
         itch = utm(c["slug"], ef["file"])
-        engine = {"edgeflux": "b", "noxalux": "c"}.get(ef["demo"], "a")
+        engine = "c"                                                    # every demo shares demo/_engine/c (prep_demos.py)
         demo_dir = SITE / "demo" / ef["demo"]
-        pck_mb = gz_mb(demo_dir / "index.pck")
-        wasm_mb = gz_mb(SITE / "demo" / "_engine" / engine / "index.wasm")
-        total_mb = max(1, round(wasm_mb + pck_mb + 0.65))
+        # what the browser fetches on the first visit, gzipped (checked against the requests in headless Chrome)
+        got = [SITE / "demo" / "_engine" / engine / n for n in ("index.wasm", "index.js")]
+        got += [demo_dir / n for n in ("index.html", "index.pck", "index.png", "prelink.js", "preview.jpg", "preview.mp4")]
+        total_mb = max(1, round(sum(gz_mb(f) for f in got if f.exists())))
         q = f"?slot={ef['slot']}" if ef["slot"] is not None else ""
         demo_url = f"../demo/{ef['demo']}/index.html{q}"
         if ef["slot"] is not None:
@@ -273,7 +273,7 @@ def build(catalog, missing, live_only_nav=True):
 <h2>Try it in your browser</h2>
 <div class="demo" id="demo" data-src="{e(demo_url)}">
 <button type="button" id="demo-go">Try it in your browser</button>
-<p class="note">It loads the pack's own demo, about {total_mb} MB the first time, and it {where}. Left and right arrow keys, or the on-screen buttons, move to other scenes. A desktop browser works best; the first start can take up to a minute while the shaders compile.</p>
+<p class="note">It loads the pack's own demo, about {total_mb} MB the first time, and it {where}. Left and right arrow keys, or the on-screen buttons, move to other scenes. A desktop browser works best; after the download, the first start takes a few seconds on a desktop PC and longer on a slow one.</p>
 </div>
 <noscript><p><a href="{e(demo_url)}">Open the demo in its own page</a>.</p></noscript>
 <script>

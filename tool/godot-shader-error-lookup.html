@@ -29,10 +29,10 @@
  "author": {
   "@type": "Person",
   "name": "gennai",
-  "url": "https://gennai.itch.io/"
+  "url": "https://kai777123.github.io/gennai-vfx/about.html"
  },
  "datePublished": "2026-12-22",
- "dateModified": "2026-12-22"
+ "dateModified": "2026-12-28"
 }
 </script>
 <link rel="stylesheet" href="../site.css">
@@ -42,7 +42,7 @@
 <main>
 <p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › Tools</p>
 <h1>Godot 4 shader error lookup</h1>
-<p class="meta">Updated 2026-12-22. Output tested on Godot 4.4.1 and 4.8.</p>
+<p class="meta">Updated 2026-12-28. Output tested on Godot 4.4.1 and 4.8.</p>
 <p>Paste the red message from the shader editor and get the cause, a fix and working code. I made it because I kept searching the same forty messages. It runs in your browser and uploads nothing.</p>
 
 <div class="demo" id="tool">
@@ -62,6 +62,538 @@
 <h2>Using the fix in Godot 4</h2>
 <p>Open the shader in the editor and change the line. The error clears once the shader compiles.</p>
 
+<section id="all-messages">
+<h2>All 40 messages, with the cause and a fix</h2>
+<p>The same entries as in the lookup, written out so you can search the page. Every fixed version compiled on Godot 4.4.1 and 4.8.</p>
+<p><a href="#syntax">Syntax (3)</a> | <a href="#names">Names (4)</a> | <a href="#particles">Particles (2)</a> | <a href="#types">Types (8)</a> | <a href="#functions">Functions (4)</a> | <a href="#read-only-built-ins">Read-only built-ins (3)</a> | <a href="#uniforms">Uniforms (7)</a> | <a href="#render-modes">Render modes (1)</a> | <a href="#godot-3-leftovers">Godot 3 leftovers (8)</a></p>
+<h3 id="syntax">Syntax</h3>
+<h4 id="e01"><code>Expected a ';'.</code></h4>
+<p>A statement is missing its closing semicolon. The editor usually marks the line after the real mistake. Add the semicolon at the end of the line above the one the editor underlines.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0)
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="e33"><code>Expected expression, found: ''.</code></h4>
+<p>On 4.4.1 the message is <code>Expected expression, found: 'EOF'.</code></p>
+<p>A function body is never closed, so the parser reaches the end of the file while it still expects code. Count the braces. Every { needs a }, and the last function is the usual place one goes missing.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0);
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="e34"><code>Expected expression, found: 'UNIFORM'.</code></h4>
+<p>A uniform was declared inside a function. Uniforms only exist at file level. Move the uniform line above all functions. Use a plain local variable if you don't need to set it from outside.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	uniform float k = 1.0;
+	ALBEDO = vec3(k);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform float k = 1.0;
+void fragment() {
+	ALBEDO = vec3(k);
+}
+</pre></details>
+<h3 id="names">Names</h3>
+<h4 id="e02"><code>Unknown identifier in expression: 'strength'.</code></h4>
+<p>The name isn't declared anywhere, or it's misspelled. Built-ins are case sensitive. Declare it as a uniform or a local, or fix the spelling.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(strength);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform float strength = 1.0;
+void fragment() {
+	ALBEDO = vec3(strength);
+}
+</pre></details>
+<h4 id="e10"><code>Unknown identifier in expression: 'ALBEDO'.</code></h4>
+<p>ALBEDO exists only in fragment(). Each processor function has its own built-ins. Write the value to a varying in vertex() and read the varying in fragment().</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void vertex() {
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+varying vec3 tint;
+void vertex() {
+	tint = vec3(1.0);
+}
+void fragment() {
+	ALBEDO = tint;
+}
+</pre></details>
+<h4 id="e31"><code>Unknown identifier in expression: 'VELOCITY'.</code></h4>
+<p>VELOCITY belongs to particle shaders. A spatial shader doesn't have it. Use a built-in of the shader type you're in, or move the logic into a particles shader.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void vertex() {
+	VELOCITY = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void vertex() {
+	VERTEX.y += 1.0;
+}
+</pre></details>
+<h4 id="e23"><code>No matching function found for: 'noise'.</code></h4>
+<p>There's no built-in noise() in Godot shaders. The error also appears for a function that's declared below its first call. Write your own function above the call, or sample a NoiseTexture2D.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(noise(UV));
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void fragment() {
+	ALBEDO = vec3(hash(UV));
+}
+</pre></details>
+<h3 id="particles">Particles</h3>
+<h4 id="e30"><code>Unknown identifier in expression: 'ALBEDO'.</code></h4>
+<p>A particles shader writes COLOR, VELOCITY, TRANSFORM and CUSTOM. The look (ALBEDO) belongs to the draw material. Set COLOR in process() and read COLOR in the material's fragment() through the vertex colour.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type particles;
+void process() {
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type particles;
+void process() {
+	COLOR = vec4(1.0);
+}
+</pre></details>
+<h4 id="e29"><code>Unknown identifier in expression: 'COLOR'.</code></h4>
+<p>A particles shader has start() and process(), and no fragment(). The compiler then sees COLOR outside any function it knows. Rename the function to process() (or start() for the spawn step).</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type particles;
+void fragment() {
+	COLOR = vec4(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type particles;
+void process() {
+	COLOR = vec4(1.0);
+}
+</pre></details>
+<h3 id="types">Types</h3>
+<h4 id="e05"><code>Invalid assignment of 'vec4' to 'vec3'.</code></h4>
+<p>The sizes don't match. Shaders never convert vec4 to vec3 on their own. Take the components you need with .rgb or .xyz.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	vec3 c = vec4(1.0);
+	ALBEDO = c;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	vec3 c = vec4(1.0).rgb;
+	ALBEDO = c;
+}
+</pre></details>
+<h4 id="e25"><code>Invalid assignment of 'vec4' to 'float'.</code></h4>
+<p>texture() always returns a vec4. Pick a channel: texture(tex, UV).r.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform sampler2D tex;
+void fragment() {
+	float a = texture(tex, UV);
+	ALBEDO = vec3(a);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D tex;
+void fragment() {
+	float a = texture(tex, UV).r;
+	ALBEDO = vec3(a);
+}
+</pre></details>
+<h4 id="e06"><code>Invalid assignment of 'int' to 'float'.</code></h4>
+<p>A whole number literal is an int. Godot shaders don't convert int to float implicitly. Write 1.0, or cast with float(1).</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	float a = 1;
+	ALBEDO = vec3(a);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	float a = 1.0;
+	ALBEDO = vec3(a);
+}
+</pre></details>
+<h4 id="e35"><code>Invalid arguments to operator '*': 'vec3, int'.</code></h4>
+<p>An int can't be multiplied with a vector. Cast with float(i).</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	int i = 2;
+	ALBEDO = vec3(1.0) * i;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	int i = 2;
+	ALBEDO = vec3(1.0) * float(i);
+}
+</pre></details>
+<h4 id="e08"><code>Invalid arguments to operator '*': 'vec3, vec2'.</code></h4>
+<p>vec3 times vec2 has no meaning. Only same-size vectors, or a vector and a float, can be multiplied. Make both sides the same size, or build the vec3 with a constructor.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0) * vec2(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0) * vec3(vec2(1.0), 1.0);
+}
+</pre></details>
+<h4 id="e07"><code>Invalid arguments for the built-in function: "vec3(float,float)".</code></h4>
+<p>The vec3 constructor got two floats. It needs one, three, or a mix that adds up to three. Give it three values, or a vec2 plus a float.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0, 0.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0, 0.0, 0.0);
+}
+</pre></details>
+<h4 id="e09"><code>Invalid arguments for the built-in function: "texture(sampler2D,vec3)".</code></h4>
+<p>A sampler2D takes a vec2 coordinate. A vec3 is for sampler3D or a cube map. Pass a vec2, or declare the uniform as sampler3D.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform sampler2D tex;
+void fragment() {
+	ALBEDO = texture(tex, vec3(UV, 0.0)).rgb;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D tex;
+void fragment() {
+	ALBEDO = texture(tex, UV).rgb;
+}
+</pre></details>
+<h4 id="e24"><code>Invalid arguments for the built-in function: "mix(vec3,vec2,float)".</code></h4>
+<p>mix() needs both value arguments to be the same type. Make the two vectors the same size.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = mix(vec3(0.0), vec2(1.0), 0.5);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = mix(vec3(0.0), vec3(1.0), 0.5);
+}
+</pre></details>
+<h3 id="functions">Functions</h3>
+<h4 id="e21"><code>Expected return with an expression of type 'float'.</code></h4>
+<p>The function returns something other than its declared type. Change the return type or the returned value.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+float f(float x) {
+	return vec3(x);
+}
+void fragment() {
+	ALBEDO = vec3(f(1.0));
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+float f(float x) {
+	return x * 2.0;
+}
+void fragment() {
+	ALBEDO = vec3(f(1.0));
+}
+</pre></details>
+<h4 id="e22"><code>Expected at least one 'return' statement in a non-void function.</code></h4>
+<p>A function that isn't void needs a return on every path. Add return, or make the function void.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+float f(float x) {
+	x += 1.0;
+}
+void fragment() {
+	ALBEDO = vec3(f(1.0));
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+float f(float x) {
+	x += 1.0;
+	return x;
+}
+void fragment() {
+	ALBEDO = vec3(f(1.0));
+}
+</pre></details>
+<h4 id="e26"><code>'discard' cannot be used within the 'vertex' processor function.</code></h4>
+<p>discard is a fragment-stage keyword. Move the discard into fragment(). To hide a vertex, push it far away or scale it to zero.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void vertex() {
+	discard;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void vertex() {
+	VERTEX.y += 0.0;
+}
+void fragment() {
+	if (UV.x &gt; 0.5) discard;
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="e38"><code>Invalid number of arguments when calling stage function 'texture_sdf', which expects 1 argument(s).</code></h4>
+<p>On 4.4.1 the message is <code>Invalid number of arguments when calling stage function 'texture_sdf', which expects 1 arguments.</code></p>
+<p>Stage functions have fixed argument counts. texture_sdf takes just the coordinate. Pass one argument. Check the shader reference for the stage function's signature.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type canvas_item;
+void fragment() {
+	COLOR = vec4(texture_sdf(UV, 1.0));
+}
+</pre><p class="meta">Fixed</p><pre>shader_type canvas_item;
+void fragment() {
+	COLOR = vec4(texture_sdf(UV));
+}
+</pre></details>
+<h3 id="read-only-built-ins">Read-only built-ins</h3>
+<h4 id="e11"><code>Constants cannot be modified.</code></h4>
+<p>TIME is read-only, and so are other constants of the stage. This error is reported for any write to them, such as COLOR in a spatial fragment() or FRAGCOORD. Copy the value to a local variable and change the copy. Write to the built-in output of the stage (ALBEDO in 3D, COLOR in 2D).</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	TIME = 1.0;
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	float t = TIME;
+	ALBEDO = vec3(t);
+}
+</pre></details>
+<h4 id="e27"><code>Constants cannot be modified.</code></h4>
+<p>In a spatial fragment() COLOR is the vertex colour, so it's read-only. COLOR is writable in canvas_item. Write ALBEDO and ALPHA in 3D.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	COLOR = vec4(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="e13"><code>Constants cannot be modified.</code></h4>
+<p>A const can't be assigned after its declaration. Remove const, or copy it to a local variable.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+const float A = 1.0;
+void fragment() {
+	A = 2.0;
+	ALBEDO = vec3(A);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+const float A = 1.0;
+void fragment() {
+	float a = A;
+	a = 2.0;
+	ALBEDO = vec3(a);
+}
+</pre></details>
+<h3 id="uniforms">Uniforms</h3>
+<h4 id="e14"><code>Redefinition of 'k'.</code></h4>
+<p>Two declarations share one name. This also happens when a snippet you pasted already declares the same uniform. Delete one, or rename it.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform float k;
+uniform float k;
+void fragment() {
+	ALBEDO = vec3(k);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform float k;
+void fragment() {
+	ALBEDO = vec3(k);
+}
+</pre></details>
+<h4 id="e15"><code>Can't convert constant to 'float'.</code></h4>
+<p>The default value isn't the uniform's type. Match the type: float 1.0, vec3 vec3(1.0).</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform float k = vec3(1.0);
+void fragment() {
+	ALBEDO = vec3(k);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform float k = 1.0;
+void fragment() {
+	ALBEDO = vec3(k);
+}
+</pre></details>
+<h4 id="e16"><code>Range hint is for 'float' and 'int' only.</code></h4>
+<p>hint_range works only on float and int uniforms. Use a float, or give a vec3 source_color for a colour picker.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform vec3 k : hint_range(0.0, 1.0);
+void fragment() {
+	ALBEDO = k;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform vec3 k : source_color;
+void fragment() {
+	ALBEDO = k;
+}
+</pre></details>
+<h4 id="e17"><code>This hint is only for sampler types.</code></h4>
+<p>hint_screen_texture and the other texture hints go on a sampler2D. Declare a sampler2D and sample it.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform vec4 s : hint_screen_texture;
+void fragment() {
+	ALBEDO = s.rgb;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D s : hint_screen_texture;
+void fragment() {
+	ALBEDO = texture(s, SCREEN_UV).rgb;
+}
+</pre></details>
+<h4 id="e18"><code>'hint_normal_roughness_texture' is not supported in 'canvas_item' shaders.</code></h4>
+<p>The normal-roughness texture is a 3D renderer feature. canvas_item shaders don't have it. Use it in a spatial shader. In 2D, draw the data you need into a SubViewport.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type canvas_item;
+uniform sampler2D nr : hint_normal_roughness_texture;
+void fragment() {
+	COLOR = texture(nr, UV);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D nr : hint_normal_roughness_texture;
+void fragment() {
+	ALBEDO = texture(nr, SCREEN_UV).rgb;
+}
+</pre></details>
+<h4 id="e20"><code>Invalid variable type (samplers are not allowed).</code></h4>
+<p>A sampler can only be a uniform or a function parameter, not a local variable. Declare it as a uniform at file level.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	sampler2D t;
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="e40"><code>Unknown array size is forbidden in that context.</code></h4>
+<p>An array needs a size when it's declared this way. Give the length: a[4].</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform float a[];
+void fragment() {
+	ALBEDO = vec3(a[0]);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform float a[4];
+void fragment() {
+	ALBEDO = vec3(a[0]);
+}
+</pre></details>
+<h3 id="render-modes">Render modes</h3>
+<h4 id="e28"><code>Redefinition of render mode: 'blend_add'. The 'blend' mode has already been set to 'blend_mix'.</code></h4>
+<p>Two blend modes are listed in one render_mode line, and only one of them can be set. Keep a single blend_ mode.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+render_mode blend_mix, blend_add;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+render_mode blend_add;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h3 id="godot-3-leftovers">Godot 3 leftovers</h3>
+<h4 id="x01"><code>Unknown identifier in expression: 'WORLD_MATRIX'.</code></h4>
+<p>WORLD_MATRIX is the Godot 3 name. Use MODEL_MATRIX. CAMERA_MATRIX is now INV_VIEW_MATRIX and INV_CAMERA_MATRIX is VIEW_MATRIX.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void vertex() {
+	VERTEX = (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void vertex() {
+	VERTEX = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+</pre></details>
+<h4 id="x02"><code>Unknown identifier in expression: 'CAMERA_MATRIX'.</code></h4>
+<p>CAMERA_MATRIX was renamed. Use INV_VIEW_MATRIX for the camera's world transform.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void vertex() {
+	vec3 c = CAMERA_MATRIX[3].xyz;
+	VERTEX += c * 0.0;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+void vertex() {
+	vec3 c = INV_VIEW_MATRIX[3].xyz;
+	VERTEX += c * 0.0;
+}
+</pre></details>
+<h4 id="x03"><code>SCREEN_TEXTURE has been removed in favor of using hint_screen_texture with a uniform.</code></h4>
+<p>SCREEN_TEXTURE was removed in Godot 4. The message tells you what replaces it. Add a sampler2D uniform with hint_screen_texture and read that.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	ALBEDO = texture(SCREEN_TEXTURE, SCREEN_UV).rgb;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
+void fragment() {
+	ALBEDO = texture(screen_texture, SCREEN_UV).rgb;
+}
+</pre></details>
+<h4 id="x04"><code>DEPTH_TEXTURE has been removed in favor of using hint_depth_texture with a uniform.</code></h4>
+<p>DEPTH_TEXTURE was removed the same way. Use a hint_depth_texture uniform. The depth is already 0 to 1, so drop any *2.0-1.0 from the old code.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+void fragment() {
+	float d = texture(DEPTH_TEXTURE, SCREEN_UV).r;
+	ALBEDO = vec3(d);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+void fragment() {
+	float d = texture(depth_texture, SCREEN_UV).r;
+	ALBEDO = vec3(d);
+}
+</pre></details>
+<h4 id="x05"><code>Expected valid type hint after ':'.</code></h4>
+<p>hint_color, hint_albedo, hint_white, hint_black and hint_aniso are Godot 3 hints. hint_color and hint_albedo become source_color, hint_white becomes hint_default_white, hint_black becomes hint_default_black.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform vec4 c : hint_color;
+void fragment() {
+	ALBEDO = c.rgb;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform vec4 c : source_color;
+void fragment() {
+	ALBEDO = c.rgb;
+}
+</pre></details>
+<h4 id="x06"><code>Invalid render mode: 'depth_draw_alpha_prepass'.</code></h4>
+<p>The render mode was renamed. depth_test_disable became depth_test_disabled in the same way. Use depth_prepass_alpha.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+render_mode depth_draw_alpha_prepass;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+render_mode depth_prepass_alpha;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="x07"><code>Invalid render mode: 'diffuse_oren_nayar'.</code></h4>
+<p>Godot 4 has no Oren-Nayar mode. specular_phong, specular_blinn, async_visible and async_hidden are gone too. Use diffuse_burley and specular_schlick_ggx, and delete the async modes.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+render_mode diffuse_oren_nayar;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+render_mode diffuse_burley;
+void fragment() {
+	ALBEDO = vec3(1.0);
+}
+</pre></details>
+<h4 id="x08"><code>Unknown identifier in expression: 'NORMALMAP'.</code></h4>
+<p>NORMALMAP and NORMALMAP_DEPTH were renamed. Use NORMAL_MAP and NORMAL_MAP_DEPTH. ALPHA_SCISSOR is ALPHA_SCISSOR_THRESHOLD and TRANSMISSION is BACKLIGHT.</p>
+<details><summary>Broken and fixed code</summary><p class="meta">Broken</p><pre>shader_type spatial;
+uniform sampler2D n : hint_normal;
+void fragment() {
+	NORMALMAP = texture(n, UV).xyz;
+}
+</pre><p class="meta">Fixed</p><pre>shader_type spatial;
+uniform sampler2D n : hint_normal;
+void fragment() {
+	NORMAL_MAP = texture(n, UV).xyz;
+}
+</pre></details>
+</section>
+
 <h2>Where it stops</h2>
 <p>I made 40 broken shaders, ran them through Godot 4.4.1 and 4.8, and kept the real message of each. Every fix compiled with no errors or warnings on both versions. Messages that differ between the two versions are shown for each.</p>
 <p>The logs I ran have no line numbers, so I can't tell you which line failed. The editor shows that. A few mistakes don't fail the dummy renderer I tested with, such as a global uniform that doesn't exist, so they aren't listed. Matching is by wording, and one message like "Constants cannot be modified." can have several causes, so I list them all.</p>
@@ -70,11 +602,18 @@
 <h2>What comes next, in the pack</h2>
 <p>If you'd rather start from shaders that already compile, <a href="https://gennai.itch.io/ice-frost-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-shader-error-lookup">Ice and Frost VFX for Godot 4</a> and <a href="https://gennai.itch.io/blood-hit-vfx-godot-4?utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=godot-shader-error-lookup">Blood and Hit VFX</a> are written for Godot 4 and checked on both versions.</p>
 
+<section class="related">
+<h2>Related</h2>
+<ul>
+<li><a href="../godot-4-4-to-4-7-shader-errors.html">gdshader errors between versions</a>: what compiles on 4.7 and fails on 4.4.</li>
+<li><a href="../shader-works-in-editor-not-export-godot-4.html">Shader missing after export</a>: when there is no error but nothing shows.</li>
+</ul>
+</section>
 <footer>
 <p>More guides and the full list of packs: <a href="../">Godot 4 VFX Packs by gennai</a>. The free versions of every pack are on <a href="https://github.com/kai777123/godot-4-free-vfx">GitHub</a> under the MIT license.</p>
 </footer>
 </main>
-<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
+<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="../about.html">gennai</a></span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 <script>
 (function(){
 var DB=[{"id": "e01", "cat": "Syntax", "cause": "A statement is missing its closing semicolon. The editor usually marks the line after the real mistake.", "fix": "Add the semicolon at the end of the line above the one the editor underlines.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0)\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Expected a ';'.", "msg48": "Expected a ';'.", "good_ok": true}, {"id": "e33", "cat": "Syntax", "cause": "A function body is never closed, so the parser reaches the end of the file while it still expects code.", "fix": "Count the braces. Every { needs a }, and the last function is the usual place one goes missing.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Expected expression, found: 'EOF'.", "msg48": "Expected expression, found: ''.", "good_ok": true}, {"id": "e34", "cat": "Syntax", "cause": "A uniform was declared inside a function. Uniforms only exist at file level.", "fix": "Move the uniform line above all functions. Use a plain local variable if you don't need to set it from outside.", "bad": "shader_type spatial;\nvoid fragment() {\n\tuniform float k = 1.0;\n\tALBEDO = vec3(k);\n}\n", "good": "shader_type spatial;\nuniform float k = 1.0;\nvoid fragment() {\n\tALBEDO = vec3(k);\n}\n", "msg441": "Expected expression, found: 'UNIFORM'.", "msg48": "Expected expression, found: 'UNIFORM'.", "good_ok": true}, {"id": "e02", "cat": "Names", "cause": "The name isn't declared anywhere, or it's misspelled. Built-ins are case sensitive.", "fix": "Declare it as a uniform or a local, or fix the spelling.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(strength);\n}\n", "good": "shader_type spatial;\nuniform float strength = 1.0;\nvoid fragment() {\n\tALBEDO = vec3(strength);\n}\n", "msg441": "Unknown identifier in expression: 'strength'.", "msg48": "Unknown identifier in expression: 'strength'.", "good_ok": true}, {"id": "e10", "cat": "Names", "cause": "ALBEDO exists only in fragment(). Each processor function has its own built-ins.", "fix": "Write the value to a varying in vertex() and read the varying in fragment().", "bad": "shader_type spatial;\nvoid vertex() {\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nvarying vec3 tint;\nvoid vertex() {\n\ttint = vec3(1.0);\n}\nvoid fragment() {\n\tALBEDO = tint;\n}\n", "msg441": "Unknown identifier in expression: 'ALBEDO'.", "msg48": "Unknown identifier in expression: 'ALBEDO'.", "good_ok": true}, {"id": "e31", "cat": "Names", "cause": "VELOCITY belongs to particle shaders. A spatial shader doesn't have it.", "fix": "Use a built-in of the shader type you're in, or move the logic into a particles shader.", "bad": "shader_type spatial;\nvoid vertex() {\n\tVELOCITY = vec3(1.0);\n}\n", "good": "shader_type spatial;\nvoid vertex() {\n\tVERTEX.y += 1.0;\n}\n", "msg441": "Unknown identifier in expression: 'VELOCITY'.", "msg48": "Unknown identifier in expression: 'VELOCITY'.", "good_ok": true}, {"id": "e30", "cat": "Particles", "cause": "A particles shader writes COLOR, VELOCITY, TRANSFORM and CUSTOM. The look (ALBEDO) belongs to the draw material.", "fix": "Set COLOR in process() and read COLOR in the material's fragment() through the vertex colour.", "bad": "shader_type particles;\nvoid process() {\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type particles;\nvoid process() {\n\tCOLOR = vec4(1.0);\n}\n", "msg441": "Unknown identifier in expression: 'ALBEDO'.", "msg48": "Unknown identifier in expression: 'ALBEDO'.", "good_ok": true}, {"id": "e29", "cat": "Particles", "cause": "A particles shader has start() and process(), and no fragment(). The compiler then sees COLOR outside any function it knows.", "fix": "Rename the function to process() (or start() for the spawn step).", "bad": "shader_type particles;\nvoid fragment() {\n\tCOLOR = vec4(1.0);\n}\n", "good": "shader_type particles;\nvoid process() {\n\tCOLOR = vec4(1.0);\n}\n", "msg441": "Unknown identifier in expression: 'COLOR'.", "msg48": "Unknown identifier in expression: 'COLOR'.", "good_ok": true}, {"id": "e23", "cat": "Names", "cause": "There's no built-in noise() in Godot shaders. The error also appears for a function that's declared below its first call.", "fix": "Write your own function above the call, or sample a NoiseTexture2D.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(noise(UV));\n}\n", "good": "shader_type spatial;\nfloat hash(vec2 p) {\n\treturn fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);\n}\nvoid fragment() {\n\tALBEDO = vec3(hash(UV));\n}\n", "msg441": "No matching function found for: 'noise'.", "msg48": "No matching function found for: 'noise'.", "good_ok": true}, {"id": "e05", "cat": "Types", "cause": "The sizes don't match. Shaders never convert vec4 to vec3 on their own.", "fix": "Take the components you need with .rgb or .xyz.", "bad": "shader_type spatial;\nvoid fragment() {\n\tvec3 c = vec4(1.0);\n\tALBEDO = c;\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tvec3 c = vec4(1.0).rgb;\n\tALBEDO = c;\n}\n", "msg441": "Invalid assignment of 'vec4' to 'vec3'.", "msg48": "Invalid assignment of 'vec4' to 'vec3'.", "good_ok": true}, {"id": "e25", "cat": "Types", "cause": "texture() always returns a vec4.", "fix": "Pick a channel: texture(tex, UV).r.", "bad": "shader_type spatial;\nuniform sampler2D tex;\nvoid fragment() {\n\tfloat a = texture(tex, UV);\n\tALBEDO = vec3(a);\n}\n", "good": "shader_type spatial;\nuniform sampler2D tex;\nvoid fragment() {\n\tfloat a = texture(tex, UV).r;\n\tALBEDO = vec3(a);\n}\n", "msg441": "Invalid assignment of 'vec4' to 'float'.", "msg48": "Invalid assignment of 'vec4' to 'float'.", "good_ok": true}, {"id": "e06", "cat": "Types", "cause": "A whole number literal is an int. Godot shaders don't convert int to float implicitly.", "fix": "Write 1.0, or cast with float(1).", "bad": "shader_type spatial;\nvoid fragment() {\n\tfloat a = 1;\n\tALBEDO = vec3(a);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tfloat a = 1.0;\n\tALBEDO = vec3(a);\n}\n", "msg441": "Invalid assignment of 'int' to 'float'.", "msg48": "Invalid assignment of 'int' to 'float'.", "good_ok": true}, {"id": "e35", "cat": "Types", "cause": "An int can't be multiplied with a vector.", "fix": "Cast with float(i).", "bad": "shader_type spatial;\nvoid fragment() {\n\tint i = 2;\n\tALBEDO = vec3(1.0) * i;\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tint i = 2;\n\tALBEDO = vec3(1.0) * float(i);\n}\n", "msg441": "Invalid arguments to operator '*': 'vec3, int'.", "msg48": "Invalid arguments to operator '*': 'vec3, int'.", "good_ok": true}, {"id": "e08", "cat": "Types", "cause": "vec3 times vec2 has no meaning. Only same-size vectors, or a vector and a float, can be multiplied.", "fix": "Make both sides the same size, or build the vec3 with a constructor.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0) * vec2(1.0);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0) * vec3(vec2(1.0), 1.0);\n}\n", "msg441": "Invalid arguments to operator '*': 'vec3, vec2'.", "msg48": "Invalid arguments to operator '*': 'vec3, vec2'.", "good_ok": true}, {"id": "e07", "cat": "Types", "cause": "The vec3 constructor got two floats. It needs one, three, or a mix that adds up to three.", "fix": "Give it three values, or a vec2 plus a float.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0, 0.0);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0, 0.0, 0.0);\n}\n", "msg441": "Invalid arguments for the built-in function: \"vec3(float,float)\".", "msg48": "Invalid arguments for the built-in function: \"vec3(float,float)\".", "good_ok": true}, {"id": "e09", "cat": "Types", "cause": "A sampler2D takes a vec2 coordinate. A vec3 is for sampler3D or a cube map.", "fix": "Pass a vec2, or declare the uniform as sampler3D.", "bad": "shader_type spatial;\nuniform sampler2D tex;\nvoid fragment() {\n\tALBEDO = texture(tex, vec3(UV, 0.0)).rgb;\n}\n", "good": "shader_type spatial;\nuniform sampler2D tex;\nvoid fragment() {\n\tALBEDO = texture(tex, UV).rgb;\n}\n", "msg441": "Invalid arguments for the built-in function: \"texture(sampler2D,vec3)\".", "msg48": "Invalid arguments for the built-in function: \"texture(sampler2D,vec3)\".", "good_ok": true}, {"id": "e24", "cat": "Types", "cause": "mix() needs both value arguments to be the same type.", "fix": "Make the two vectors the same size.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = mix(vec3(0.0), vec2(1.0), 0.5);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = mix(vec3(0.0), vec3(1.0), 0.5);\n}\n", "msg441": "Invalid arguments for the built-in function: \"mix(vec3,vec2,float)\".", "msg48": "Invalid arguments for the built-in function: \"mix(vec3,vec2,float)\".", "good_ok": true}, {"id": "e21", "cat": "Functions", "cause": "The function returns something other than its declared type.", "fix": "Change the return type or the returned value.", "bad": "shader_type spatial;\nfloat f(float x) {\n\treturn vec3(x);\n}\nvoid fragment() {\n\tALBEDO = vec3(f(1.0));\n}\n", "good": "shader_type spatial;\nfloat f(float x) {\n\treturn x * 2.0;\n}\nvoid fragment() {\n\tALBEDO = vec3(f(1.0));\n}\n", "msg441": "Expected return with an expression of type 'float'.", "msg48": "Expected return with an expression of type 'float'.", "good_ok": true}, {"id": "e22", "cat": "Functions", "cause": "A function that isn't void needs a return on every path.", "fix": "Add return, or make the function void.", "bad": "shader_type spatial;\nfloat f(float x) {\n\tx += 1.0;\n}\nvoid fragment() {\n\tALBEDO = vec3(f(1.0));\n}\n", "good": "shader_type spatial;\nfloat f(float x) {\n\tx += 1.0;\n\treturn x;\n}\nvoid fragment() {\n\tALBEDO = vec3(f(1.0));\n}\n", "msg441": "Expected at least one 'return' statement in a non-void function.", "msg48": "Expected at least one 'return' statement in a non-void function.", "good_ok": true}, {"id": "e26", "cat": "Functions", "cause": "discard is a fragment-stage keyword.", "fix": "Move the discard into fragment(). To hide a vertex, push it far away or scale it to zero.", "bad": "shader_type spatial;\nvoid vertex() {\n\tdiscard;\n}\n", "good": "shader_type spatial;\nvoid vertex() {\n\tVERTEX.y += 0.0;\n}\nvoid fragment() {\n\tif (UV.x > 0.5) discard;\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "'discard' cannot be used within the 'vertex' processor function.", "msg48": "'discard' cannot be used within the 'vertex' processor function.", "good_ok": true}, {"id": "e11", "cat": "Read-only built-ins", "cause": "TIME is read-only, and so are other constants of the stage. This error is reported for any write to them, such as COLOR in a spatial fragment() or FRAGCOORD.", "fix": "Copy the value to a local variable and change the copy. Write to the built-in output of the stage (ALBEDO in 3D, COLOR in 2D).", "bad": "shader_type spatial;\nvoid fragment() {\n\tTIME = 1.0;\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tfloat t = TIME;\n\tALBEDO = vec3(t);\n}\n", "msg441": "Constants cannot be modified.", "msg48": "Constants cannot be modified.", "good_ok": true}, {"id": "e27", "cat": "Read-only built-ins", "cause": "In a spatial fragment() COLOR is the vertex colour, so it's read-only. COLOR is writable in canvas_item.", "fix": "Write ALBEDO and ALPHA in 3D.", "bad": "shader_type spatial;\nvoid fragment() {\n\tCOLOR = vec4(1.0);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Constants cannot be modified.", "msg48": "Constants cannot be modified.", "good_ok": true}, {"id": "e13", "cat": "Read-only built-ins", "cause": "A const can't be assigned after its declaration.", "fix": "Remove const, or copy it to a local variable.", "bad": "shader_type spatial;\nconst float A = 1.0;\nvoid fragment() {\n\tA = 2.0;\n\tALBEDO = vec3(A);\n}\n", "good": "shader_type spatial;\nconst float A = 1.0;\nvoid fragment() {\n\tfloat a = A;\n\ta = 2.0;\n\tALBEDO = vec3(a);\n}\n", "msg441": "Constants cannot be modified.", "msg48": "Constants cannot be modified.", "good_ok": true}, {"id": "e14", "cat": "Uniforms", "cause": "Two declarations share one name. This also happens when a snippet you pasted already declares the same uniform.", "fix": "Delete one, or rename it.", "bad": "shader_type spatial;\nuniform float k;\nuniform float k;\nvoid fragment() {\n\tALBEDO = vec3(k);\n}\n", "good": "shader_type spatial;\nuniform float k;\nvoid fragment() {\n\tALBEDO = vec3(k);\n}\n", "msg441": "Redefinition of 'k'.", "msg48": "Redefinition of 'k'.", "good_ok": true}, {"id": "e15", "cat": "Uniforms", "cause": "The default value isn't the uniform's type.", "fix": "Match the type: float 1.0, vec3 vec3(1.0).", "bad": "shader_type spatial;\nuniform float k = vec3(1.0);\nvoid fragment() {\n\tALBEDO = vec3(k);\n}\n", "good": "shader_type spatial;\nuniform float k = 1.0;\nvoid fragment() {\n\tALBEDO = vec3(k);\n}\n", "msg441": "Can't convert constant to 'float'.", "msg48": "Can't convert constant to 'float'.", "good_ok": true}, {"id": "e16", "cat": "Uniforms", "cause": "hint_range works only on float and int uniforms.", "fix": "Use a float, or give a vec3 source_color for a colour picker.", "bad": "shader_type spatial;\nuniform vec3 k : hint_range(0.0, 1.0);\nvoid fragment() {\n\tALBEDO = k;\n}\n", "good": "shader_type spatial;\nuniform vec3 k : source_color;\nvoid fragment() {\n\tALBEDO = k;\n}\n", "msg441": "Range hint is for 'float' and 'int' only.", "msg48": "Range hint is for 'float' and 'int' only.", "good_ok": true}, {"id": "e17", "cat": "Uniforms", "cause": "hint_screen_texture and the other texture hints go on a sampler2D.", "fix": "Declare a sampler2D and sample it.", "bad": "shader_type spatial;\nuniform vec4 s : hint_screen_texture;\nvoid fragment() {\n\tALBEDO = s.rgb;\n}\n", "good": "shader_type spatial;\nuniform sampler2D s : hint_screen_texture;\nvoid fragment() {\n\tALBEDO = texture(s, SCREEN_UV).rgb;\n}\n", "msg441": "This hint is only for sampler types.", "msg48": "This hint is only for sampler types.", "good_ok": true}, {"id": "e18", "cat": "Uniforms", "cause": "The normal-roughness texture is a 3D renderer feature. canvas_item shaders don't have it.", "fix": "Use it in a spatial shader. In 2D, draw the data you need into a SubViewport.", "bad": "shader_type canvas_item;\nuniform sampler2D nr : hint_normal_roughness_texture;\nvoid fragment() {\n\tCOLOR = texture(nr, UV);\n}\n", "good": "shader_type spatial;\nuniform sampler2D nr : hint_normal_roughness_texture;\nvoid fragment() {\n\tALBEDO = texture(nr, SCREEN_UV).rgb;\n}\n", "msg441": "'hint_normal_roughness_texture' is not supported in 'canvas_item' shaders.", "msg48": "'hint_normal_roughness_texture' is not supported in 'canvas_item' shaders.", "good_ok": true}, {"id": "e20", "cat": "Uniforms", "cause": "A sampler can only be a uniform or a function parameter, not a local variable.", "fix": "Declare it as a uniform at file level.", "bad": "shader_type spatial;\nvoid fragment() {\n\tsampler2D t;\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Invalid variable type (samplers are not allowed).", "msg48": "Invalid variable type (samplers are not allowed).", "good_ok": true}, {"id": "e40", "cat": "Uniforms", "cause": "An array needs a size when it's declared this way.", "fix": "Give the length: a[4].", "bad": "shader_type spatial;\nuniform float a[];\nvoid fragment() {\n\tALBEDO = vec3(a[0]);\n}\n", "good": "shader_type spatial;\nuniform float a[4];\nvoid fragment() {\n\tALBEDO = vec3(a[0]);\n}\n", "msg441": "Unknown array size is forbidden in that context.", "msg48": "Unknown array size is forbidden in that context.", "good_ok": true}, {"id": "e28", "cat": "Render modes", "cause": "Two blend modes are listed in one render_mode line, and only one of them can be set.", "fix": "Keep a single blend_ mode.", "bad": "shader_type spatial;\nrender_mode blend_mix, blend_add;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nrender_mode blend_add;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Redefinition of render mode: 'blend_add'. The 'blend' mode has already been set to 'blend_mix'.", "msg48": "Redefinition of render mode: 'blend_add'. The 'blend' mode has already been set to 'blend_mix'.", "good_ok": true}, {"id": "e38", "cat": "Functions", "cause": "Stage functions have fixed argument counts. texture_sdf takes just the coordinate.", "fix": "Pass one argument. Check the shader reference for the stage function's signature.", "bad": "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = vec4(texture_sdf(UV, 1.0));\n}\n", "good": "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = vec4(texture_sdf(UV));\n}\n", "msg441": "Invalid number of arguments when calling stage function 'texture_sdf', which expects 1 arguments.", "msg48": "Invalid number of arguments when calling stage function 'texture_sdf', which expects 1 argument(s).", "good_ok": true}, {"id": "x01", "cat": "Godot 3 leftovers", "cause": "WORLD_MATRIX is the Godot 3 name.", "fix": "Use MODEL_MATRIX. CAMERA_MATRIX is now INV_VIEW_MATRIX and INV_CAMERA_MATRIX is VIEW_MATRIX.", "bad": "shader_type spatial;\nvoid vertex() {\n\tVERTEX = (WORLD_MATRIX * vec4(VERTEX, 1.0)).xyz;\n}\n", "good": "shader_type spatial;\nvoid vertex() {\n\tVERTEX = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n}\n", "msg441": "Unknown identifier in expression: 'WORLD_MATRIX'.", "msg48": "Unknown identifier in expression: 'WORLD_MATRIX'.", "good_ok": true}, {"id": "x02", "cat": "Godot 3 leftovers", "cause": "CAMERA_MATRIX was renamed.", "fix": "Use INV_VIEW_MATRIX for the camera's world transform.", "bad": "shader_type spatial;\nvoid vertex() {\n\tvec3 c = CAMERA_MATRIX[3].xyz;\n\tVERTEX += c * 0.0;\n}\n", "good": "shader_type spatial;\nvoid vertex() {\n\tvec3 c = INV_VIEW_MATRIX[3].xyz;\n\tVERTEX += c * 0.0;\n}\n", "msg441": "Unknown identifier in expression: 'CAMERA_MATRIX'.", "msg48": "Unknown identifier in expression: 'CAMERA_MATRIX'.", "good_ok": true}, {"id": "x03", "cat": "Godot 3 leftovers", "cause": "SCREEN_TEXTURE was removed in Godot 4. The message tells you what replaces it.", "fix": "Add a sampler2D uniform with hint_screen_texture and read that.", "bad": "shader_type spatial;\nvoid fragment() {\n\tALBEDO = texture(SCREEN_TEXTURE, SCREEN_UV).rgb;\n}\n", "good": "shader_type spatial;\nuniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;\nvoid fragment() {\n\tALBEDO = texture(screen_texture, SCREEN_UV).rgb;\n}\n", "msg441": "SCREEN_TEXTURE has been removed in favor of using hint_screen_texture with a uniform.", "msg48": "SCREEN_TEXTURE has been removed in favor of using hint_screen_texture with a uniform.", "good_ok": true}, {"id": "x04", "cat": "Godot 3 leftovers", "cause": "DEPTH_TEXTURE was removed the same way.", "fix": "Use a hint_depth_texture uniform. The depth is already 0 to 1, so drop any *2.0-1.0 from the old code.", "bad": "shader_type spatial;\nvoid fragment() {\n\tfloat d = texture(DEPTH_TEXTURE, SCREEN_UV).r;\n\tALBEDO = vec3(d);\n}\n", "good": "shader_type spatial;\nuniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;\nvoid fragment() {\n\tfloat d = texture(depth_texture, SCREEN_UV).r;\n\tALBEDO = vec3(d);\n}\n", "msg441": "DEPTH_TEXTURE has been removed in favor of using hint_depth_texture with a uniform.", "msg48": "DEPTH_TEXTURE has been removed in favor of using hint_depth_texture with a uniform.", "good_ok": true}, {"id": "x05", "cat": "Godot 3 leftovers", "cause": "hint_color, hint_albedo, hint_white, hint_black and hint_aniso are Godot 3 hints.", "fix": "hint_color and hint_albedo become source_color, hint_white becomes hint_default_white, hint_black becomes hint_default_black.", "bad": "shader_type spatial;\nuniform vec4 c : hint_color;\nvoid fragment() {\n\tALBEDO = c.rgb;\n}\n", "good": "shader_type spatial;\nuniform vec4 c : source_color;\nvoid fragment() {\n\tALBEDO = c.rgb;\n}\n", "msg441": "Expected valid type hint after ':'.", "msg48": "Expected valid type hint after ':'.", "good_ok": true}, {"id": "x06", "cat": "Godot 3 leftovers", "cause": "The render mode was renamed. depth_test_disable became depth_test_disabled in the same way.", "fix": "Use depth_prepass_alpha.", "bad": "shader_type spatial;\nrender_mode depth_draw_alpha_prepass;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nrender_mode depth_prepass_alpha;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Invalid render mode: 'depth_draw_alpha_prepass'.", "msg48": "Invalid render mode: 'depth_draw_alpha_prepass'.", "good_ok": true}, {"id": "x07", "cat": "Godot 3 leftovers", "cause": "Godot 4 has no Oren-Nayar mode. specular_phong, specular_blinn, async_visible and async_hidden are gone too.", "fix": "Use diffuse_burley and specular_schlick_ggx, and delete the async modes.", "bad": "shader_type spatial;\nrender_mode diffuse_oren_nayar;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "good": "shader_type spatial;\nrender_mode diffuse_burley;\nvoid fragment() {\n\tALBEDO = vec3(1.0);\n}\n", "msg441": "Invalid render mode: 'diffuse_oren_nayar'.", "msg48": "Invalid render mode: 'diffuse_oren_nayar'.", "good_ok": true}, {"id": "x08", "cat": "Godot 3 leftovers", "cause": "NORMALMAP and NORMALMAP_DEPTH were renamed.", "fix": "Use NORMAL_MAP and NORMAL_MAP_DEPTH. ALPHA_SCISSOR is ALPHA_SCISSOR_THRESHOLD and TRANSMISSION is BACKLIGHT.", "bad": "shader_type spatial;\nuniform sampler2D n : hint_normal;\nvoid fragment() {\n\tNORMALMAP = texture(n, UV).xyz;\n}\n", "good": "shader_type spatial;\nuniform sampler2D n : hint_normal;\nvoid fragment() {\n\tNORMAL_MAP = texture(n, UV).xyz;\n}\n", "msg441": "Unknown identifier in expression: 'NORMALMAP'.", "msg48": "Unknown identifier in expression: 'NORMALMAP'.", "good_ok": true}];

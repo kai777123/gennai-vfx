@@ -1,9 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+		<meta name="robots" content="noindex">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>EDGEFLUX Demo</title>
+		<!-- prelink --><link rel="preload" href="../_engine/c/index.wasm" as="fetch" crossorigin><link rel="preload" href="index.pck" as="fetch" crossorigin><link rel="preload" href="../_engine/c/index.js" as="script"><!-- /prelink -->
+		<!--
+		Godot 4.7.2's default web shell plus a loading screen that moves (WS/shared/web_shell, used by
+		tools/vfxpack/web_export.sh when pack.json has web.shell = "preview").
+		From the first second the visitor watches a recorded loop of the effect (preview.mp4 next to
+		this page, poster preview.jpg) with one thin progress bar under it, instead of an empty frame.
+		The bar covers the download (to 70 %), the engine start, and then the demo's own warm-up of
+		what its first scene needs (window.fxLoad(done, total), demo UI v5). The demo calls
+		window.fxPreviewDone() once its first effect is on screen and the clip fades away. An older demo
+		UI calls window.fxNoteDone() when its start card is up, which does the same. If neither comes,
+		the clip goes 75 s after the engine started (the demo UI gives up holding at 60 s). Godot's own #status stays (tests wait for it to
+		be removed) but only its error notice is ever seen.
+		-->
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -38,45 +52,21 @@ body {
 }
 
 #status {
-	background-color: #242424;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
 	visibility: hidden;
+	z-index: 6;
+	pointer-events: none;
 }
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
+#status-splash, #status-progress {
+	display: none !important;
 }
 
 #status-notice {
+	display: none;
 	background-color: #5b3943;
 	border-radius: 0.5rem;
 	border: 1px solid #9b3943;
@@ -87,21 +77,90 @@ body {
 	overflow: hidden;
 	padding: 1rem;
 	text-align: center;
-	z-index: 1;
+	pointer-events: auto;
+}
+
+#fx-preview {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	background: #242424;
+	pointer-events: none;
+	transition: opacity 0.6s ease;
+}
+
+#fx-preview.gone {
+	opacity: 0;
+}
+
+#fx-preview video, #fx-preview .poster {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+#fx-band {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 28px 20px 14px;
+	background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
+	font: 600 15px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	color: #eee;
+	text-shadow: 0 1px 3px #000;
+}
+
+#fx-line {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 7px;
+}
+
+#fx-pct {
+	color: #bbb;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+#fx-track {
+	height: 3px;
+	border-radius: 2px;
+	background: rgba(255, 255, 255, 0.22);
+	overflow: hidden;
+}
+
+#fx-fill {
+	height: 100%;
+	width: 0;
+	background: rgba(255, 255, 255, 0.9);
+	transition: width 0.3s linear;
 }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<script src="web_note.js"></script>
+
 	</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
+		<!-- prelink --><script src="prelink.js"></script><!-- /prelink -->
 
 		<noscript>
 			Your browser does not support JavaScript.
 		</noscript>
+
+		<div id="fx-preview">
+			<img class="poster" src="preview.jpg" alt="" onerror="this.remove()">
+			<video id="fx-video" src="preview.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture onerror="this.remove()"></video>
+			<div id="fx-band">
+				<div id="fx-line"><span>Live demo loading&hellip;</span><span id="fx-pct">0%</span></div>
+				<div id="fx-track"><div id="fx-fill"></div></div>
+			</div>
+		</div>
 
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
@@ -109,10 +168,58 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="../_engine/b/index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../_engine/b/index","experimentalVK":false,"fileSizes":{"index.pck":521896,"../_engine/b/index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"index.pck"};
-(function(){var q=new URLSearchParams(location.search),s=q.get('slot');if(s!==null&&/^\d+$/.test(s)){var a=['--','--slot='+s];if(q.get('hold'))a.push('--hold');GODOT_CONFIG.args=a;}})();if(GODOT_CONFIG.args.length)window.addEventListener('load',function(){setTimeout(function(){window.fxNoteDone&&window.fxNoteDone();},15000);});
+// The loading screen. Defined before the engine script, so it works however early the demo calls it.
+(function () {
+	const box = document.getElementById('fx-preview');
+	const fill = document.getElementById('fx-fill');
+	const pct = document.getElementById('fx-pct');
+	const video = document.getElementById('fx-video');
+	let shown = 0;
+	let done = false;
+	window.fxProgress = function (f) {
+		if (done) {
+			return;
+		}
+		f = Math.max(shown, Math.min(1, f));
+		shown = f;
+		fill.style.width = (f * 100).toFixed(1) + '%';
+		pct.textContent = Math.round(f * 100) + '%';
+	};
+	// The demo's warm-up of what its first scene needs: the last 25 % of the bar.
+	window.fxLoad = function (n, total) {
+		if (total > 0) {
+			window.fxProgress(0.75 + 0.25 * n / total);
+		}
+	};
+	window.fxPreviewDone = function () {
+		if (done) {
+			return;
+		}
+		window.fxProgress(1);
+		done = true;
+		box.classList.add('gone');
+		setTimeout(function () {
+			if (video) {
+				video.pause();
+			}
+			box.remove();
+		}, 700);
+	};
+	window.fxNoteDone = window.fxPreviewDone;
+	// Some browsers refuse autoplay until the page is touched; the poster stays then.
+	if (video && video.play) {
+		const p = video.play();
+		if (p && p.catch) {
+			p.catch(function () {});
+		}
+	}
+}());
+		</script>
+		<script src="../_engine/c/index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../_engine/c/index","experimentalVK":false,"fileSizes":{"index.pck":506980,"../_engine/c/index.wasm":29225726},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"index.pck"};
+(function(){var q=new URLSearchParams(location.search),s=q.get('slot');if(s!==null&&/^\d+$/.test(s)){var a=['--','--slot='+s];if(q.get('hold'))a.push('--hold');GODOT_CONFIG.args=a;}})();
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -161,6 +268,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		setStatusMode('notice');
 		initializing = false;
+		window.fxPreviewDone();
 	}
 
 	const missing = Engine.getMissingFeatures({
@@ -205,6 +313,7 @@ const engine = new Engine(GODOT_CONFIG);
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
 					statusProgress.max = total;
+					window.fxProgress(0.7 * current / total);
 				} else {
 					statusProgress.removeAttribute('value');
 					statusProgress.removeAttribute('max');
@@ -212,6 +321,8 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
+			window.fxProgress(0.75);
+			setTimeout(window.fxPreviewDone, GODOT_CONFIG.args.length ? 4000 : 75000);
 		}, displayFailureNotice);
 	}
 }());

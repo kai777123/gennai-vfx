@@ -22,7 +22,7 @@ UPDATED = "2026-12-28"
 # pack.json can be ahead of what is on sale. These are the figures on the public itch page.
 PUBLIC = {"gun": {"presets": 58, "p3d": 48, "p2d": 10}}
 # Hand-written section of the catalog, inserted before "The packs".
-MEASURED = Path(__file__).with_name("index_measured.html")
+MEASURED = Path(__file__).with_name("index_measured.inc")
 # Guide pages (file, title, one line). Added by hand when a page is written.
 GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
            "A campfire in about 60 lines of GDScript, variations, where particles stop being enough, and the pack."),
@@ -39,7 +39,7 @@ GUIDES = [("fire-effect-godot-4.html", "How to make a fire effect in Godot 4",
           ("sword-trail-godot-4.html", "How to make a sword trail and slash effect in Godot 4",
            "A fading ribbon from the blade's base and tip in about 45 lines, smoothing, slashes and hits, and the pack."),
           ("compatibility-renderer-vfx-godot-4.html", "Why effects look different in Godot 4's Compatibility renderer and Web exports",
-           "sRGB and no HDR: measured differences on 4.4.1 and 4.7.2 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match."),
+           "sRGB and no HDR: measured differences on 4.4.1, 4.7.2 and 4.8 (vertex colours, shadowed lights, glow, stacked particles) and the shader code that makes them match."),
           ("best-godot-4-vfx-packs.html", "Best Godot 4 VFX packs in 2026 (free and paid)",
            "23 packs from 12 authors compared by use: price, 2D or 3D, Godot version, free versions and browser demos. Mine are in the list, said up front.")]
 # How-to pages added 2026-12-23 (file, title, one line).
@@ -339,7 +339,7 @@ def apply_design(rel):
     head = (f'<header class="site-head"><div class="in"><a class="brand" href="{root}">gennai<b>/</b>vfx-notes</a>'
             f'<nav><a href="{root}#guides">Guides</a><a href="{root}#fixes">Fixes</a>'
             f'<a href="{root}free-godot-4-vfx.html">Free</a><a href="{SHOP}/">Packs</a></nav></div></header>')
-    foot = (f'<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by gennai</span>'
+    foot = (f'<footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="{up}about.html">gennai</a></span>'
             f'<a href="{root}">All pages</a><a href="{SHOP}/">itch.io</a>'
             f'<a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>')
     h = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + head, h, count=1)

@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+		<meta name="robots" content="noindex">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Explosion VFX Demo</title>
+		<!-- prelink --><link rel="preload" href="../_engine/c/index.wasm" as="fetch" crossorigin><link rel="preload" href="index.pck" as="fetch" crossorigin><link rel="preload" href="../_engine/c/index.js" as="script"><!-- /prelink -->
 		<!--
 		Godot 4.7.2's default web shell plus a loading screen that moves (WS/shared/web_shell, used by
 		tools/vfxpack/web_export.sh when pack.json has web.shell = "preview").
@@ -145,6 +147,7 @@ body {
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
+		<!-- prelink --><script src="prelink.js"></script><!-- /prelink -->
 
 		<noscript>
 			Your browser does not support JavaScript.
@@ -213,9 +216,9 @@ body {
 	}
 }());
 		</script>
-		<script src="../_engine/a/index.js"></script>
+		<script src="../_engine/c/index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../_engine/a/index","experimentalVK":false,"fileSizes":{"index.pck":871064,"../_engine/a/index.wasm":29226613},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"index.pck"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../_engine/c/index","experimentalVK":false,"fileSizes":{"index.pck":1788092,"../_engine/c/index.wasm":29225726},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"index.pck"};
 (function(){var q=new URLSearchParams(location.search),s=q.get('slot');if(s!==null&&/^\d+$/.test(s)){var a=['--','--slot='+s];if(q.get('hold'))a.push('--hold');GODOT_CONFIG.args=a;}})();
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);

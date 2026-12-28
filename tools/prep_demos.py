@@ -1,10 +1,13 @@
 """Copy each pack's Web demo into site/demo/<name>/ and share the engine.
 
 Run:  python -I site/tools/prep_demos.py [demo name ...]   (no name: all demos)
-Reads (never changes) <pack>/web/. Two Godot web engines exist (identical bytes in every
-pack of a group), so site/demo/_engine/a|b/ hold one copy each; every demo keeps only its
-own index.pck, its page and its loading-screen files. The page's GODOT_CONFIG is rewritten
-to load the engine from ../_engine/<group>/ (executable) and its own index.pck (mainPack).
+Reads (never changes) the source folder listed in DEMOS. Only put here what is already public
+on the pack's itch.io html5 channel. Where <pack>/web/ holds newer, unreleased content, the
+source is a copy of the public build (butler fetch gennai/<slug>:html5 _dev/published_web/<name>);
+point it back at <pack>/web once that version is released. All demos share one Godot web engine
+(identical bytes), so site/demo/_engine/c/ holds one copy; every demo keeps only its own
+index.pck, its page and its loading-screen files. The page's GODOT_CONFIG is rewritten to load
+the engine from ../_engine/c/ (executable) and its own index.pck (mainPack).
 """
 import hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -12,10 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 DEMO = SITE / "demo"
-# demo name -> (pack web folder, engine group)
-DEMOS = {"pyrolux": ("set_a_1004", "a"), "blastlux": ("blast", "a"), "arcflux": ("volt", "a"),
-         "glacilux": ("ice", "a"), "nimblux": ("weather", "a"), "cinelux": ("gemini/dissolve", "a"),
-         "edgeflux": ("set_b_1004", "b"), "noxalux": ("status", "c")}
+# demo name -> (web export folder, engine group)
+PUB = "_dev/published_web/"
+DEMOS = {"pyrolux": ("set_a_1004/web", "c"), "blastlux": ("blast/web", "c"), "arcflux": ("volt/web", "c"),
+         "glacilux": (PUB + "glacilux", "c"), "nimblux": (PUB + "nimblux", "c"), "cinelux": ("gemini/dissolve/web", "c"),
+         "edgeflux": (PUB + "edgeflux", "c"), "noxalux": ("status/web", "c")}
 ENGINE_FILES = ["index.js", "index.wasm", "index.audio.worklet.js", "index.audio.position.worklet.js"]
 
 
@@ -27,7 +31,7 @@ def main():
     demos = {n: DEMOS[n] for n in sys.argv[1:]} or DEMOS
     groups = {}
     for name, (pack, g) in demos.items():
-        web = ROOT / pack / "web"
+        web = ROOT / pack
         sig = tuple(md5(web / f) for f in ENGINE_FILES)
         if g in groups and groups[g][0] != sig:
             raise SystemExit(f"engine of {pack} differs from group {g}: not sharing")
@@ -40,7 +44,7 @@ def main():
                 shutil.copy2(web / f, out / f)
     report = {}
     for name, (pack, g) in demos.items():
-        web = ROOT / pack / "web"
+        web = ROOT / pack
         out = DEMO / name
         out.mkdir(parents=True, exist_ok=True)
         for f in web.iterdir():
@@ -66,10 +70,9 @@ def main():
                        "}})();")
                 # --slot skips the demo's own 'ready' call: lift the loading clip 4 s after the engine is up
                 t = t.replace("setTimeout(window.fxPreviewDone, 75000);", "setTimeout(window.fxPreviewDone, GODOT_CONFIG.args.length ? 4000 : 75000);")
-
-                if "web_note.js" in t:  # demos without the loading clip: drop the start note when --slot skips the demo's own call
-                    pre += "if(GODOT_CONFIG.args.length)window.addEventListener('load',function(){setTimeout(function(){window.fxNoteDone&&window.fxNoteDone();},15000);});"
                 t = t.replace(m.group(0), "const GODOT_CONFIG = " + json.dumps(cfg, separators=(",", ":")) + ";\n" + pre)
+                # the bare game canvas has no text of its own: keep it out of search, the vfx/ page is the entry
+                t = t.replace("<head>", '<head>\n\t\t<meta name="robots" content="noindex">', 1)
                 (out / "index.html").write_text(t, encoding="utf-8", newline="\n")
             else:
                 shutil.copy2(f, out / f.name)
