@@ -213,7 +213,10 @@ Glacilux.spawn(self, "impact_shards", hit.position)
 
 <p>There's a <a href="https://gennai.itch.io/free-ice-lance-vfx-godot-4?utm_source=github_pages&amp;utm_medium=guide&amp;utm_campaign=ice">free version</a>: an ice lance that flies, leaves a trail of cold mist, hits and shatters into a crown of ice, shards and a patch of frost. One projectile node, one impact node, two presets. The full pack's itch page has a browser demo of every preset.</p>
 
-<p>Want to see the pack's version run? <a href="vfx/freeze-and-shatter-godot-4.html">Freeze and shatter any mesh in Godot 4</a> has the call and a demo in the page.</p>
+<h2 id="pack-freeze">Resetting and animated characters</h2>
+<p>The same freeze node also has reset(), which puts the mesh back exactly as it started. Give it a shatter_delay and it breaks by itself that many seconds after it is fully frozen. To freeze an animated character, point the node's animation_node at its AnimationPlayer or AnimationTree. <a href="demo/glacilux/index.html">Try the pack's demo in your browser</a>.</p>
+<pre><code>$Crate/Freeze.reset()                       # back to exactly how it started
+</code></pre>
 
 <!-- gs-links -->
 <p>If you only want a single shader to start from, I posted this one on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/frost-overlay-for-any-mesh/">Frost Shader Overlay for Any Mesh</a>. The full list is on the <a href="./#shaders">main page</a>.</p>

@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/dissolve-shader-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_dissolve_godot4.png",
  "datePublished": "2026-12-22",
- "dateModified": "2026-12-22",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -48,7 +48,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make a dissolve shader in Godot 4 (3D and 2D)</h1>
-<p class="meta">Updated 2026-12-22. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
+<p class="meta">Updated 2026-12-28. Tested on Godot 4.4.1 and 4.8, Forward+, Mobile and Compatibility.</p>
 
 <p>The short version is that a dissolve shader is a noise value per pixel compared against a threshold that you slide from 0 to 1. Pixels where the noise is below the threshold get <code>discard</code>ed in 3D, or get their alpha set to zero in 2D, and the pixels just above the threshold get an emissive colour, which is the burning edge. Below are both shaders and the numbers I settled on, with a note at the end on where they fall short.</p>
 
@@ -181,6 +181,15 @@ tw.tween_callback($Enemy.queue_free)</code></pre>
 <figcaption>A dissolve into ash and embers from the pack.</figcaption>
 </figure>
 <p>There is a separate free dissolve repo on <a href="https://github.com/kai777123/godot-4-free-dissolve-vfx">GitHub</a>, and the dissolve folder of the <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/dissolve">free pack repo</a> holds just a Death Bolt Lite and nothing about this shader.</p>
+<h2 id="pack-dissolve">Turning a mesh to ash or stone with CINELUX</h2>
+<p>Cinelux.apply is the one-line form: give it a MeshInstance3D, a style and the hit point, and the effect starts from that point. "petrify" turns the mesh to stone and then shatters it, "acid" melts it into a puddle and "dust" crumbles it to sand. Keep a CineluxDissolve3D node instead if you want its dissolved signal or need the original materials back. It works on a walking character as well. <a href="demo/cinelux/index.html">Try the pack's demo in your browser</a>.</p>
+<pre><code>Cinelux.apply($Enemy/Mesh, "ash", hit_point)         # or "petrify", "acid", "dust"
+
+var fx := CineluxDissolve3D.new()
+$Statue/Mesh.add_child(fx)
+fx.dissolve(hit_point)
+fx.restore()                                         # puts the original materials back
+</code></pre>
 <section class="related">
 <h2>Related</h2>
 <ul>

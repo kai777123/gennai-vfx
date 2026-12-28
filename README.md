@@ -245,12 +245,9 @@ Weather and scenery: [Rain Ripples Shader for Wet Floors](https://godotshaders.c
 
 One page per effect, with the code and a demo that runs in the page: [all effects](https://kai777123.github.io/gennai-vfx/vfx/).
 [Burn any mesh in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/burn-any-mesh-godot-4.html). Set a crate, barrel or character on fire from the point it was hit.
-[Blow up anything in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/blow-up-anything-godot-4.html). One call detonates a blast and every mesh in range reacts.
 [Strike lightning between any two points in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/lightning-bolt-godot-4.html). Draw a branching bolt, a chain or a laser from code.
-[Freeze and shatter any mesh in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/freeze-and-shatter-godot-4.html). Frost that spreads from the hit point, then thaws or breaks into shards.
 [Add rain, snow and storms to a Godot 4 scene](https://kai777123.github.io/gennai-vfx/vfx/rain-and-weather-godot-4.html). Rain that follows the camera, and weather you can blend from code.
 [Add sword trails and slashes to any weapon in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html). A trail that follows the blade, slash arcs and hit sparks.
-[Dissolve any mesh to ash or stone in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/dissolve-to-ash-godot-4.html). Turn a mesh to ash, stone, acid or dust from the point it was hit.
 [Put burn, freeze, shock, poison and petrify on any mesh in Godot 4](https://kai777123.github.io/gennai-vfx/vfx/status-effects-godot-4.html). Status effects that crawl over a mesh from the hit and stay on it as it moves.
 
 ## FAQ

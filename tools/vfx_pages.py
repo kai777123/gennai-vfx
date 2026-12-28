@@ -14,96 +14,123 @@ BASE = "https://kai777123.github.io/gennai-vfx/"
 SHOP = "https://gennai.itch.io"
 BUNDLE = "godot-4-vfx-complete-collection"
 DATE = "2026-11-16"
+MODIFIED = "2026-12-28"
 PACK_DIR = {"dissolve": "gemini/dissolve", "cyberflux": "gemini/cyberflux"}          # packs whose folder is not <key>
 e = html.escape
 
 # slot = which scene of the pack's showcase the demo opens on (None = its first scene, with the
 # demo's own loading screen). "scene" is what the visitor sees there.
+# "to" = the effect now lives inside that article; the old address only forwards there.
+# Each effect page carries its own wording on purpose: shared boilerplate made the pages read alike.
 EFFECTS = [
     dict(file="burn-any-mesh-godot-4", key="set_a_1004", brand="PYROLUX", demo="pyrolux", slot=10, nscenes=18,
          scene="Set anything on fire", gif="pyrolux_burning_objects.gif",
          alt="PyroluxBurn3D spreading fire over crates and barrels in Godot 4, charring the surface",
-         cap="Fire spreads from the hit point over a crate, a barrel and a figure, chars the surface, and the small crate burns away.",
+         cap="From the pack's demo: fire spreads over a crate, a barrel and a figure, and the small crate burns away.",
          h1="Burn any mesh in Godot 4", short="Set a crate, barrel or character on fire from the point it was hit.",
-         lead="If you want a crate, a barrel or a character to catch fire in Godot 4, you don't have to park a particle emitter on top of it. Add a PyroluxBurn3D node under the MeshInstance3D and call ignite() with the hit position. The fire starts at that point and spreads across the surface. It chars whatever it covers, and it can burn the object away, with a burned_out signal when it's finished. I built it to work on any mesh you give it. It's part of PYROLUX, which has {presets} fire, explosion, smoke and lava presets for Godot 4.4 and newer. It makes its look in code and needs no texture files, and it runs in a Web export. Read the code below, then press the button to run the demo right here.",
+         desc="Set a mesh on fire from the hit point with one PyroluxBurn3D node. The three lines I ran, with renderer captures and a demo.",
+         lead="Setting a crate on fire in Godot 4 does not require placing an emitter on top of it by hand. PYROLUX has a PyroluxBurn3D node that you put under a MeshInstance3D. You call ignite() with the point that was hit, flames start there and crawl across the surface, and burned_out fires once it is over. This page is for trying that single node and reading the calls I ran myself. If you would sooner make a fire of your own from particles and a shader, the tutorial linked under this paragraph builds one from zero. PYROLUX carries {presets} fire, explosion, smoke and lava presets, {p3d} for 3D and {p2d} for 2D, with no texture files to import.",
+         howto=('../fire-effect-godot-4.html', "Build it yourself instead: how to make a fire effect in Godot 4"),
+         meta="Updated 2026-12-28. I ran these lines on Godot 4.8 in all three renderers and on 4.4.1 in Compatibility, on an RTX 4060 Ti.",
+         code_h="The three lines",
          code=['$Crate/PyroluxBurn3D.ignite(hit.position)          # fire spreads over the mesh from the hit point',
                '$Crate/PyroluxBurn3D.burned_out.connect(_on_crate_burned)',
                'Pyrolux.wind = Vector3(2, 0, 0)                    # flames, smoke and embers lean with it'],
-         code_note="PyroluxBurn3D sits under the MeshInstance3D you want to burn. The wind line is global: every flame, smoke column and ember in the scene leans the same way.",
-         more="The pack also has campfires, torches, walls of fire, explosions, smoke, sparks, lava, a flamethrower and a meteor strike, in 3D with a 2D side-view set and a pixel-art mode. I made the hit position the only thing you have to pass in."),
-    dict(file="blow-up-anything-godot-4", key="blast", brand="BLASTLUX", demo="blastlux", slot=None, nscenes=None,
-         scene="Everything in range reacts", gif="blastlux_everything_reacts.gif",
-         alt="A grenade going off between crates, barrels and a figure in Godot 4: the crates scorch and one breaks apart",
-         cap="A grenade goes off between barrels, crates and a figure: the meshes buckle and scorch on the blast side and the near crate breaks apart.",
-         h1="Blow up anything in Godot 4", short="One call detonates a blast and every mesh in range reacts.",
-         lead="One call sets off an explosion in Godot 4, and everything near it reacts. Blastlux.detonate(self, \"blast_frag_medium\", hit_point) draws a flash, a fireball, dust, a shock ring, sparks and debris, then leaves a crater in the floor. Meshes inside the blast radius get a pressure wave that runs through their vertices and springs back. The side facing the blast turns sooty and glows for a moment. A RigidBody3D gets pushed. If you've marked a mesh as breakable and it's close, it flies apart into pieces of itself. This is BLASTLUX, which has {presets} presets in 20 blast families for Godot 4.4 and newer, built without textures or imported meshes. Below are the call itself and a demo you can run in the page.",
-         code=['Blastlux.detonate(self, "blast_frag_medium", hit_point)',
-               '$Crate/Mesh.add_to_group("blastlux_targets")     # reacts even without a collider',
-               '$Crate/Mesh.add_to_group("blastlux_breakable")   # flies apart when the blast is close'],
-         code_note="detonate() returns the BlastluxBlast3D and frees it when it's done. Connect its detonated and shocked signals if you want to know what it hit.",
-         more="The pack has 20 blast families, from grenades, fuel, barrels and vehicles to plasma, electric, cryo, flashbangs, mushroom clouds, cluster bombs and flak. Craters, smoke columns and debris can also be spawned on their own."),
+         code_note="The node burns its parent mesh unless you set its target property. burn_duration is 7 seconds by default. burn_away is off by default, so in my test the box stayed standing and charred. Pyrolux.wind is global, so one line leans every flame and smoke column together.",
+         img="vfx_burn_three_renderers.jpg", img_w=1198, img_h=520, img_h2="My test box in each renderer",
+         img_alt="A burning box in Forward+, Mobile and Compatibility, with the charred box underneath",
+         img_cap="Top row while burning, bottom row after burned_out. Godot 4.8.",
+         diff="The test was a 1.2 m box on a flat floor, ignited on one side. With the default duration, burned_out arrived about 14 seconds later in all four runs. Compatibility drew the flames a deeper red, and the scorched box ended close to black there, while Forward+ and Mobile left it brown. The smoke looked much the same.",
+         demo_h="Light it in the page", btn="Start the fire demo",
+         demo_note="About {mb} MB downloads on the first click. The demo {where}; arrow keys step through the rest. Give the first start a few seconds, longer on an older computer. Web builds always draw with Compatibility, the right-hand column above.",
+         pack_h="Also in PYROLUX",
+         pack="Campfires, torches, fire walls, a flamethrower, a meteor strike, explosions, smoke, sparks and lava come with it, plus a side-view 2D set and a pixel-art mode. It needs Godot 4.4 or later.",
+         nxt='Other things to run: <a href="lightning-bolt-godot-4.html">a bolt between two points</a> and <a href="status-effects-godot-4.html">burn or shock on a body</a>.',
+         bundle='PYROLUX is also part of <a href="{url}">the complete collection</a> of my Godot 4 packs.'),
+    dict(file="blow-up-anything-godot-4", key="blast", brand="BLASTLUX", to="explosion-effect-godot-4.html",
+         h1="Blow up anything in Godot 4"),
     dict(file="lightning-bolt-godot-4", key="volt", brand="ARCFLUX", demo="arcflux", slot=None, nscenes=None,
          scene="Lightning Bolt", gif="arcflux_bolt.gif",
          alt="A branching lightning bolt striking between two points in Godot 4 with a flash",
          cap="Three bolt presets in blue, purple and gold. Every strike has a new shape.",
          h1="Strike lightning between any two points in Godot 4", short="Draw a branching bolt, a chain or a laser from code.",
-         lead="Lightning in Godot 4 doesn't need a texture or an animated sprite. With ARCFLUX you create an ArcfluxBolt3D, add it to the scene and call strike(from, to). A branching bolt appears between the two points, flashes and fades, and each strike gets a new shape. Lasers and other continuous effects take set_active() instead, which turns a held button into one line. The pack has {presets} presets, {p3d} in 3D and {p2d} in 2D: bolts, sky strikes, chain lightning, arcs that stay attached to moving points, auras that crawl over a mesh, tesla coils, beams and an EMP ring, in six colour palettes. It's all generated at runtime in code and needs Godot 4.4 or newer. The code is below, along with a demo that runs in the page.",
+         desc="Strike a branching bolt between two points with ArcfluxBolt3D. Tested calls, a fix for leftover nodes, renderer captures and a demo.",
+         lead="ARCFLUX draws a bolt between any two positions you hand it. Create an ArcfluxBolt3D, add it to the tree and call strike(from, to): a jagged arc flashes, fades and takes a different path next time. A continuous beam works through set_active(), so a held fire button turns into a single line. My longer tutorial shows how to make an arc yourself with a mesh and a shader, which suits you if one look is all you need. The pack is the quicker route when you also want chain hits, sky strikes, tesla coils, an EMP ring and auras that crawl over a mesh. It holds {presets} presets, {p3d} of them 3D and {p2d} 2D, in six colour palettes.",
+         howto=('../lightning-effect-godot-4.html', "Write your own arc: how to make a lightning effect in Godot 4"),
+         meta="Updated 2026-12-28. Checked by running the snippet below: Godot 4.8 (Forward+, Mobile, Compatibility) and 4.4.1 (Compatibility), RTX 4060 Ti.",
+         code_h="Bolt and laser calls",
          code=['var bolt := ArcfluxBolt3D.new()',
+               'bolt.free_on_finish = true                           # remove the node once the strike fades',
                'add_child(bolt)',
                'bolt.strike($Hand.global_position, $Enemy.global_position)',
-               '$Laser.set_active(Input.is_action_pressed("fire"))     # a continuous beam'],
-         code_note="Glow in a WorldEnvironment makes bolts look better, but each effect draws its own soft halo and reads fine without it.",
-         more="Scaling a node scales everything in it: the geometry, the glow, the sparks and the light."),
-    dict(file="freeze-and-shatter-godot-4", key="ice", brand="GLACILUX", demo="glacilux", slot=None, nscenes=None,
-         scene="Freeze anything", gif="ice_freeze_and_thaw.gif",
-         alt="A mesh freezing from the hit point, thawing and dripping in Godot 4",
-         cap="Frost spreads from the hit point, then the ice melts, drips and leaves a wet sheen.",
-         h1="Freeze and shatter any mesh in Godot 4", short="Frost that spreads from the hit point, then thaws or breaks into shards.",
-         lead="To freeze a mesh in Godot 4, put a GlaciluxFreeze3D under the MeshInstance3D and call freeze() with the hit position. Frost spreads over the surface from that point. After that you have three ways out. thaw() melts the ice with drips and leaves a wet sheen. shatter() breaks it into shards of the mesh itself. reset() puts everything back exactly as it was. It also follows an animated character once you point the node at the AnimationPlayer. This is GLACILUX, which has {presets} ice and frost presets for Godot 4.4 and newer and uses no textures. The code is below, and the demo runs in the page when you press the button.",
-         code=['$Crate/Freeze.freeze(hit.position)                 # frost spreads from the hit point',
-               '$Crate/Freeze.thaw()                              # melts, drips, leaves a wet sheen',
-               '$Crate/Freeze.shatter(hit.position, 1.4)          # breaks into shards of itself',
-               '$Crate/Freeze.reset()                             # back to exactly how it started'],
-         code_note="Freeze is a GlaciluxFreeze3D under the MeshInstance3D. Give it a shatter_delay and it breaks by itself that many seconds after it's fully frozen.",
-         more="The rest of the pack covers ice spikes, frost novas, freeze rays, blizzards, walls of ice, ice projectiles and frozen ground. I kept the main calls for one mesh to those four."),
+               '$Laser.set_active(Input.is_action_pressed("fire"))     # $Laser is an ArcfluxLaser3D'],
+         code_note="A bolt plays once, because one_shot is on by default, but the node stays in the tree unless free_on_finish is true. With that line it freed itself about 0.8 seconds after the strike in my run. A WorldEnvironment with glow helps bolts, though each one draws its own soft halo and reads fine without it.",
+         img="vfx_lightning_three_renderers.jpg", img_w=1198, img_h=229, img_h2="One strike, three renderers",
+         img_alt="A lightning bolt and a laser beam in Forward+, Mobile and Compatibility",
+         img_cap="Captured just after the strike, Godot 4.8.",
+         diff="I struck from a small box to a tall one, with a laser running underneath. The jagged path is random on every call, so ignore its shape when comparing. Forward+ gave the widest white bloom in this capture, Mobile the tightest, and Compatibility a bluer halo. The beam looked about the same in all three, with a slightly whiter core under Compatibility.",
+         demo_h="Press it and watch", btn="Load the lightning demo",
+         demo_note="The first press fetches roughly {mb} MB. Playback {where}; its on-screen buttons reach the chains and coils. Browser builds run on Compatibility.",
+         pack_h="Sizing and requirements",
+         pack="Scaling an effect node scales its geometry, glow, sparks and light together. Godot 4.4 is the minimum, and everything is generated at runtime, so there is no sprite sheet to manage.",
+         nxt='Related pages you can run: <a href="sword-trail-and-slash-godot-4.html">blade trails and hit sparks</a> and <a href="rain-and-weather-godot-4.html">storm weather</a>.',
+         bundle='The same bolts ship inside <a href="{url}">the complete collection</a>.'),
+    dict(file="freeze-and-shatter-godot-4", key="ice", brand="GLACILUX", to="ice-effect-godot-4.html",
+         h1="Freeze and shatter any mesh in Godot 4"),
     dict(file="rain-and-weather-godot-4", key="weather", brand="NIMBLUX", demo="nimblux", slot=None, nscenes=None,
          scene="Rain", gif="nimblux_rain.gif",
          alt="Rain falling in a Godot 4 scene, with ripples and splash crowns on the ground",
-         cap="Rain whose drops stay put in the world while the camera moves, with ripples and splashes on the ground.",
+         cap="The pack's rain: ripples and splash crowns where drops land.",
          h1="Add rain, snow and storms to a Godot 4 scene", short="Rain that follows the camera, and weather you can blend from code.",
-         lead="Rain that stays put in the world while the camera moves takes one node in Godot 4. Create a NimbluxRain3D, add it to the scene and call set_amount_smooth(1.0, 5.0), and a drizzle becomes a downpour over five seconds. For a whole sky there's NimbluxWeather3D, which blends between weather profiles with transition_to(profile, seconds). The pack ships twelve profiles, from drizzle and downpour to thunderstorm, blizzard and sandstorm. Rain makes ripples and splash crowns on the ground, and roofs and tunnels can shelter whatever is under them. Snow, fog and wind work the same way. This is NIMBLUX: {presets} weather presets for Godot 4.4 and newer, 3D and 2D, with no textures. The code is below, and so is a demo that runs in the page.",
+         desc="Fade rain in and blend into a blizzard with NIMBLUX nodes. Note the amount = 0 step. Tested calls, renderer captures and a demo.",
+         lead="Weather that stays fixed in the world while your camera moves takes one NIMBLUX node. NimbluxRain3D handles drops, ripples and splash crowns, and NimbluxWeather3D blends a whole sky from one profile into another over however many seconds you choose. One detail matters: a new rain node already has amount at 1, so ramping to 1 shows no change. Set it to 0 first, as below, and the shower builds from nothing. If you want to write your own drops with GPUParticles3D, the rain tutorial covers that, while this page only drives the pack. It offers {presets} weather presets ({p3d} in 3D, {p2d} in 2D), covering snow, fog, wind and sandstorms too.",
+         howto=('../rain-effect-godot-4.html', "Particles of your own: how to make rain in Godot 4"),
+         meta="Updated 2026-12-28. Both calls were run in Godot 4.8 under three renderers, plus 4.4.1 under Compatibility (RTX 4060 Ti).",
+         code_h="Fade in a shower, then change the sky",
          code=['var rain := NimbluxRain3D.new()',
+               'rain.amount = 0.0                                  # it starts at 1.0, so lower it first',
                'add_child(rain)',
-               'rain.set_amount_smooth(1.0, 5.0)                   # drizzle to downpour over 5 seconds',
+               'rain.set_amount_smooth(1.0, 5.0)                   # build up to full rain over 5 seconds',
                '$Weather.transition_to(load("res://addons/nimblux_fx/profiles/blizzard.tres"), 20.0)   # $Weather is a NimbluxWeather3D'],
-         code_note="Profiles are resources in addons/nimblux_fx/profiles. transition_to() takes any of them.",
-         more="Beyond rain there's snow, fog banks, ground fog, wind with leaves and petals, sandstorms, cloud shadows, thunderstorms and drops on the camera lens. I made the drops live in the world, not on the screen."),
+         code_note="The folder addons/nimblux_fx/profiles holds fourteen weather profiles, such as drizzle, thunderstorm, blizzard and sandstorm, and transition_to() takes any of them. It emits transition_finished when the blend ends.",
+         img="vfx_rain_weather_three_renderers.jpg", img_w=1198, img_h=480, img_h2="Rain and the blizzard blend side by side",
+         img_alt="Rain and a half-finished blizzard transition in Forward+, Mobile and Compatibility",
+         img_cap="Upper row is rain at full amount, lower row the blizzard blend about halfway.",
+         diff="The amount read 0 right after add_child, about 0.5 midway and 1.0 at the end of the ramp, identical in all four runs, and the 20 second blend finished on time everywhere. Under Compatibility the streaks and ripples were a little fainter, and a thin line showed along the horizon partway through the blizzard change. Forward+ drew a few larger soft flakes near the camera that Compatibility did not.",
+         demo_h="Stand in the rain", btn="Run the weather demo",
+         demo_note="Expect a download of about {mb} MB. The scene player {where}, and arrows cycle onward to the other skies. On slow machines the first launch takes longer.",
+         pack_h="What else falls from the sky",
+         pack="Roofs and tunnels can shelter what is under them, and the set includes fog banks, ground fog, leaves and petals on the wind, cloud shadows and drops on a camera lens. Nothing in it relies on a texture, and it asks for Godot 4.4 or later.",
+         nxt='You can also try <a href="lightning-bolt-godot-4.html">ARCFLUX strikes for a storm</a> or <a href="burn-any-mesh-godot-4.html">setting props alight</a>.',
+         bundle='NIMBLUX comes bundled in <a href="{url}">the complete collection</a> as well.'),
     dict(file="sword-trail-and-slash-godot-4", key="set_b_1004", brand="EDGEFLUX", demo="edgeflux", slot=None, nscenes=None,
          scene="Weapon Trails", gif="edgeflux_weapon_trails.gif",
          alt="Sword trails in five looks following a swinging blade in Godot 4",
          cap="A trail that follows the blade, in five looks, and stays smooth on fast swings.",
          h1="Add sword trails and slashes to any weapon in Godot 4", short="A trail that follows the blade, slash arcs and hit sparks.",
-         lead="A sword trail in Godot 4 is a ribbon that follows two points on the blade and fades out behind them. With EDGEFLUX you add an EdgefluxWeaponTrail3D under the weapon and set base_offset and tip_offset. After that it draws itself. Set auto_emit_speed and it only draws while the blade is moving fast. A slash arc is one call, slash(), and slash(true) sweeps the other way for combo strings. hit() puts sparks where the blade lands. The pack has {presets} presets, {p3d} in 3D and {p2d} in 2D: trails, slashes, thrusts, claws, parries, energy shields, ground slams and dashes. It's for Godot 4.4 and newer and uses no textures. The code and a demo that runs in the page follow.",
+         desc="Trail, slash arc and hit spark for a Godot 4 weapon using EDGEFLUX nodes. Settings I ran, a renderer comparison and a demo.",
+         lead="EDGEFLUX adds the streak behind a swinging blade, the arc of a slash and the spark where it lands. The weapon trail follows two points on your sword, one near the guard and one at the tip, and begins emitting on its own once the blade moves faster than the speed you give it. slash() and hit() are separate one-off calls that you trigger from an attack animation. Building one ribbon by hand is a good exercise, and my sword trail tutorial walks through it with ImmediateMesh. Stay here if you would rather use finished nodes: {presets} presets, {p3d} for 3D and {p2d} for 2D, among them five different trail looks.",
+         howto=('../sword-trail-godot-4.html', "Do it by hand: how to make a sword trail and slash effect in Godot 4"),
+         meta="Updated 2026-12-28. I swung a test blade with these settings on Godot 4.8 and 4.4.1 (an RTX 4060 Ti).",
+         code_h="Settings for a blade",
          code=['$Sword/WeaponTrail.base_offset = Vector3(0, 0.2, 0)',
                '$Sword/WeaponTrail.tip_offset = Vector3(0, 1.1, 0)',
-               '$Sword/WeaponTrail.auto_emit_speed = 4.0           # only draws while the blade moves fast',
-               '$Slash.slash()                                     # slash(true) sweeps the other way',
-               '$Hit.hit(point, normal)'],
-         code_note="The trail node goes under the blade. Slash and hit nodes can stay in the scene, or you can spawn a preset that frees itself when it's done.",
-         more="You also get four hit styles, parry and clash flashes, shields that ripple where they're hit, and a cel-shaded look. I set it up so an idle sword leaves nothing behind."),
-    dict(file="dissolve-to-ash-godot-4", key="dissolve", brand="CINELUX", demo="cinelux", slot=None, nscenes=None,
-         scene="Ash from where it was hit", gif="cinelux_ash_and_ember_dissolve.gif",
-         alt="A walking figure turning to ash in Godot 4, with cracks glowing red and the ash blowing downwind",
-         cap="A cinder bolt hits a walking figure's chest: cracks glow red, the body chars, and the ash blows downwind and heaps up at its feet.",
-         h1="Dissolve any mesh to ash or stone in Godot 4", short="Turn a mesh to ash, stone, acid or dust from the point it was hit.",
-         lead="Turning a mesh to ash in Godot 4 is one call to Cinelux.apply, passing the mesh and the style \"ash\". Change the style to \"petrify\" and the mesh turns to stone, then shatters. \"acid\" melts it into a puddle, and \"dust\" crumbles it to sand that blows away on the wind. The effect starts at the point you pass in. A hit on the chest makes the ash spread from the chest. The restore method on the CineluxDissolve3D node puts the original materials back. It works on any MeshInstance3D, including a walking character. This is CINELUX: {presets} presets for death, dissolve and petrify effects, with shatter bursts, rising souls and reaper slashes, for Godot 4.4 and newer, without textures. The code and a demo you can run in the page are below.",
-         code=['Cinelux.apply($Enemy/Mesh, "ash", hit_point)         # or "petrify", "acid", "dust"',
-               'var fx := CineluxDissolve3D.new()',
-               '$Statue/Mesh.add_child(fx)',
-               'fx.dissolve(hit_point)',
-               'fx.restore()                                        # puts the original materials back'],
-         code_note="Cinelux.apply is the one-line form. Keep a CineluxDissolve3D node around if you want its dissolved signal or need to restore the mesh later.",
-         more="There are also 2D sprite dissolves and a pixel-art mode. Rocks and crates burst into debris, souls lift off fallen bodies, and doom marks and miasma clouds fill out the set. I added a restore method so you can bring a mesh back."),
+               '$Sword/WeaponTrail.auto_emit_speed = 4.0            # draws by itself while you swing',
+               '$Slash.slash()                                      # slash(true) sweeps the other way',
+               '$Hit.hit(point, normal)                             # spark and flash where the blade lands'],
+         code_note="WeaponTrail is an EdgefluxWeaponTrail3D parented to the sword, so both offsets are measured from it and move with your model. $Slash and $Hit are EdgefluxSlash3D and EdgefluxHit3D. hit() takes the contact point and the surface normal.",
+         img="vfx_sword_three_renderers.jpg", img_w=1198, img_h=229, img_h2="Swing, slash and hit in one frame",
+         img_alt="A sword trail, slash arc and hit spark in Forward+, Mobile and Compatibility",
+         img_cap="Mid-swing, with the slash and hit fired together. Godot 4.8.",
+         diff="The blade moved at about 7 m/s during the swing, past the 4.0 gate, and stayed near zero at rest, so the trail came and went on its own. I could not see a difference between Forward+, Mobile and Compatibility in the trail, the arc or the spark.",
+         demo_h="Swing it", btn="Open the trail demo",
+         demo_note="Clicking brings in around {mb} MB. It {where}, and the remaining scenes are an arrow press away. A desktop browser handles it best.",
+         pack_h="Beyond the ribbon",
+         pack="Four hit styles, parry and clash flashes, shields and a cel-shaded option are in there as well. Every shape comes from code, and the minimum engine version is 4.4.",
+         nxt='Combine it with <a href="lightning-bolt-godot-4.html">electric strikes</a> or <a href="status-effects-godot-4.html">afflictions on the target</a>.',
+         bundle='Sword effects from this pack are included in <a href="{url}">the complete collection</a>.'),
+    dict(file="dissolve-to-ash-godot-4", key="dissolve", brand="CINELUX", to="dissolve-shader-godot-4.html",
+         h1="Dissolve any mesh to ash or stone in Godot 4"),
     dict(file="status-effects-godot-4", key="status", brand="NOXALUX", demo="noxalux", slot=1, nscenes=11,
          date="2026-12-28", tested=["4.4.1", "4.7.2", "4.8"],   # as on the itch page
          free="A free version with the shock aura and the shock hit burst is on the same itch.io page, under Download demo at the bottom.",
@@ -111,14 +138,25 @@ EFFECTS = [
          alt="Burn, freeze, shock, poison and petrify each on its own figure in Godot 4",
          cap="Burn, Freeze, Shock, Poison and Petrify, each on its own target, named at its feet.",
          h1="Put burn, freeze, shock, poison and petrify on any mesh in Godot 4", short="Status effects that crawl over a mesh from the hit and stay on it as it moves.",
-         lead="Burning, freezing, shock, poison and petrify can crawl over a mesh from the point of impact in Godot 4. With NOXALUX you call Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0), and the effect spreads out from the hit for four seconds. If you want more control, add a NoxaluxStatus3D to the MeshInstance3D. apply() starts an effect or stacks it up to three times, and cleanse() removes one kind or all of them. The status stays on the mesh, which means a walking character carries it along. Fire and ice react to each other: a freeze bolt into a fire makes steam and puts it out. The pack has {presets} presets in 3D and 2D for Godot 4.4 and newer, with no textures. The code is below, plus a demo that runs in the page.",
-         code=['Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0)     # from the hit point, for four seconds',
-               'var status := NoxaluxStatus3D.new()',
-               '$Enemy/Body.add_child(status)                                # a MeshInstance3D',
+         desc="Apply, stack and cleanse status effects on a mesh with NOXALUX. Corrected calls, renderer captures and an in-page demo.",
+         lead="NOXALUX puts burn, freeze, shock, poison or petrify onto a mesh so it creeps outward from the point of impact and rides along as the character moves. Noxalux.afflict() is the short form, and it hands back the status nodes it used. Keep one of those and you can stack another kind on top or cleanse it later. Use that returned node, because a second one made by hand would not clear the first burn. Stacks go up to three, and a freeze landing on a fire turns into steam and puts it out. This is a ready-made system to try instead of a tutorial to copy: {presets} presets, {p3d} in 3D and {p2d} in 2D, for Godot 4.4 or later.",
+         howto=('../hit-flash-godot-4.html', "Only need damage feedback? How to make a hit flash in Godot 4"),
+         meta="Updated 2026-12-28. Run on a capsule in Godot 4.8 with each renderer, and in 4.4.1 Compatibility, using an RTX 4060 Ti.",
+         code_h="Afflict, stack, cleanse",
+         code=['var status: NoxaluxStatus3D = Noxalux.afflict($Enemy, Noxalux.Kind.BURN, hit_point, 4.0)[0]',
                'status.apply(Noxalux.Kind.SHOCK, hit_point, 5.0, 2)           # crawls out from the hit; 2 = a second stack',
-               'status.cleanse(Noxalux.Kind.ALL)                              # or one kind, or let it expire'],
-         code_note="Stacks go from 1 to 3. The ticked signal reports the kind and the stack count on each tick, and the health you take off is up to you.",
-         more="You get two palettes per kind and a 2D version. Bolts carry a status to a target, arcs jump from one body to the next, and burning patches sit on the floor. I kept a one-line form for the common case."),
+               'status.cleanse(Noxalux.Kind.ALL)                              # later, or one kind, or let it expire'],
+         code_note="The array from afflict() has one entry per mesh found under $Enemy. The ticked signal reports the kind and stack count about once a second, and the health you take off is up to you.",
+         img="vfx_status_three_renderers.jpg", img_w=1198, img_h=668, img_h2="Two statuses, then the cure",
+         img_alt="A capsule with burn and shock in Forward+, Mobile and Compatibility, and the marks left after cleanse",
+         img_cap="Above: burn and shock together. Below: what remains after cleanse().",
+         diff="I hit a capsule with burn and then two stacks of shock, and cleansed after about three seconds. Shock cleared within a second, while the burn left soot behind for about six more in all four runs. Under Compatibility that crust was darker, with thinner deep-red cracks where Forward+ and Mobile showed orange cracks and grey patches. The crack pattern itself differs from run to run.",
+         demo_h="See all five", btn="Load the status demo",
+         demo_note="Around {mb} MB the first time. The player {where}, five targets side by side, and keys or buttons move on.",
+         pack_h="Two palettes and a 2D set",
+         pack="Each kind comes in two colour schemes. Bolts can carry a status to a target, arcs jump between bodies and burning patches sit on the floor. No image files are involved.",
+         nxt='Pair it with <a href="burn-any-mesh-godot-4.html">fire that spreads over a prop</a> or <a href="sword-trail-and-slash-godot-4.html">a weapon that lands the hit</a>.',
+         bundle='It is one of the packs in <a href="{url}">the complete collection</a>.'),
 ]
 CSS = """:root{--bg:#fff;--fg:#1c1c20;--muted:#5b5b66;--link:#0b5cd5;--line:#d9d9e0;--head:#f2f2f6;--code:#f5f5f8;--btn:#0b5cd5;--btnfg:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#e8e8ee;--muted:#a0a0ad;--link:#7db2ff;--line:#34343c;--head:#22222a;--code:#1f1f26;--btn:#3d7fe0;--btnfg:#fff}}
@@ -142,6 +180,7 @@ th{background:var(--head)}
 .meta{color:var(--muted);font-size:.9rem;margin:0 0 1.5em}
 .demo{position:relative;width:100%;aspect-ratio:16/9;background:#101014;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.6rem;padding:12px;text-align:center}
 .demo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.demo:has(button){aspect-ratio:auto;min-height:14rem}
 .demo button{font:600 1.05rem system-ui,sans-serif;background:var(--btn);color:var(--btnfg);border:0;border-radius:8px;padding:.8rem 1.4rem;cursor:pointer}
 .demo button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .demo .note{color:#b8b8c4;font-size:.85rem;margin:0;max-width:30rem}
@@ -179,6 +218,25 @@ def words(s):
     return len(re.findall(r"[A-Za-z0-9_$.()'\"-]+", s))
 
 
+def redirect_page(ef):
+    """The old address of a page that was folded into an article (GitHub Pages has no 301)."""
+    to, url = f"../{ef['to']}", f"{BASE}{ef['to']}"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0; url={to}">
+<title>{e(ef['h1'])}</title>
+<link rel="canonical" href="{url}">
+</head>
+<body>
+<p><a href="{to}">{e(ef['h1'])} now lives in this article</a>.</p>
+</body>
+</html>
+"""
+
+
 def build(catalog, missing, live_only_nav=True):
     out = SITE / "vfx"
     out.mkdir(exist_ok=True)
@@ -189,6 +247,9 @@ def build(catalog, missing, live_only_nav=True):
         ef["live"] = bool(info["c"].get("live"))
         ef["url"] = f"{BASE}vfx/{ef['file']}.html"
     for ef in EFFECTS:
+        if ef.get("to"):
+            (out / f"{ef['file']}.html").write_text(redirect_page(ef), encoding="utf-8", newline="\n")
+            continue
         info = ef["info"]
         c = info["c"]
         lead = ef["lead"].format(presets=info["presets"], p3d=info["p3d"], p2d=info["p2d"])
@@ -213,24 +274,16 @@ def build(catalog, missing, live_only_nav=True):
         tv = ef.get("tested") or info["tested"]
         date = ef.get("date", DATE)
         free = f"<p>{e(ef['free'])}</p>\n" if ef.get("free") else ""
-        tested = tv[0] if len(tv) == 1 else ", ".join(tv[:-1]) + " and " + tv[-1]
-        rend = {"forward_plus": "Forward+", "mobile": "Mobile", "gl_compatibility": "Compatibility"}
-        rends = ", ".join(rend.get(r, r) for r in info["renderers"])
-        facts = [("Pack", f'<a href="{e(itch)}">{e(name)}</a>'), ("Presets", f"{info['presets']} ({info['p3d']} 3D, {info['p2d']} 2D)"),
-                 ("Godot", f"4.4 or newer, tested on {e(tested)}"), ("Renderers", e(rends) + " (Web exports use Compatibility)"),
-                 ("Textures", "none: everything is made in code")]
-        frows = "".join(f"<tr><th>{a}</th><td>{b}</td></tr>" for a, b in facts)
         code = "\n".join(ef["code"])
         title = ef["h1"]
-        desc = f"{ef['short']} {len(ef['code'])} lines of GDScript, a demo that runs in the page, and the {ef['brand']} pack for Godot 4.4+."
-        desc = desc if len(desc) <= 165 else desc.replace(" for Godot 4.4+.", ".")
-        desc = desc if len(desc) <= 165 else desc[:152] + "..."
+        desc = ef["desc"]
         ld = {"@context": "https://schema.org", "@type": "TechArticle", "headline": title, "description": desc,
-              "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": date, "dateModified": date,
+              "url": ef["url"], "image": f"{BASE}img/{ef['gif']}", "datePublished": date, "dateModified": MODIFIED,
               "author": {"@type": "Person", "name": "gennai", "url": SHOP + "/"}, "dependencies": "Godot 4.4 or newer",
               "mentions": {"@type": "CreativeWork", "name": name, "url": f"{SHOP}/{c['slug']}", "creator": {"@type": "Person", "name": "gennai"}}}
         robots = "" if ef["live"] else '<meta name="robots" content="noindex">\n'
-        others = "".join(f'<li><a href="{o["file"]}.html">{e(o["h1"])}</a></li>' for o in EFFECTS if o is not ef and o["live"])
+        note = ef["demo_note"].format(mb=total_mb, where=where)
+        bundle = ef["bundle"].format(url=e(utm(BUNDLE, ef["file"])))
         page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -256,26 +309,34 @@ def build(catalog, missing, live_only_nav=True):
 <main>
 <p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › <a href="./">Try the effects</a></p>
 <h1>{e(title)}</h1>
-<p class="meta">Updated {date}. Tested on Godot {e(tested)}, Forward+ and Compatibility.</p>
+<p class="meta">{e(ef['meta'])}</p>
 
 <p>{e(lead)}</p>
+<p><strong><a href="{ef['howto'][0]}">{e(ef['howto'][1])}</a></strong></p>
 
 <figure>
 <img src="../img/{e(ef['gif'])}" alt="{e(ef['alt'])}" width="960" height="540">
 <figcaption>{e(ef['cap'])}</figcaption>
 </figure>
 
-<h2>The code</h2>
+<h2>{e(ef['code_h'])}</h2>
 <pre><code>{e(code)}
 </code></pre>
 <p>{e(ef['code_note'])}</p>
 
-<h2>Try it in your browser</h2>
+<h2>{e(ef['img_h2'])}</h2>
+<figure>
+<img src="../img/{ef['img']}" alt="{e(ef['img_alt'])}" loading="lazy" width="{ef['img_w']}" height="{ef['img_h']}">
+<figcaption>{e(ef['img_cap'])}</figcaption>
+</figure>
+<p>{e(ef['diff'])}</p>
+
+<h2>{e(ef['demo_h'])}</h2>
 <div class="demo" id="demo" data-src="{e(demo_url)}">
-<button type="button" id="demo-go">Try it in your browser</button>
-<p class="note">It loads the pack's own demo, about {total_mb} MB the first time, and it {where}. Left and right arrow keys, or the on-screen buttons, move to other scenes. A desktop browser works best; after the download, the first start takes a few seconds on a desktop PC and longer on a slow one.</p>
+<button type="button" id="demo-go">{e(ef['btn'])}</button>
+<p class="note">{e(note)}</p>
 </div>
-<noscript><p><a href="{e(demo_url)}">Open the demo in its own page</a>.</p></noscript>
+<noscript><p><a href="{e(demo_url)}">{e(ef['brand'])} demo on its own page</a>.</p></noscript>
 <script>
 (function(){{var b=document.getElementById('demo-go'),d=document.getElementById('demo');
 b.addEventListener('click',function(){{var f=document.createElement('iframe');f.src=d.getAttribute('data-src');
@@ -283,25 +344,14 @@ f.title='{e(ef["brand"])} demo';f.allow='autoplay; fullscreen';f.setAttribute('a
 d.textContent='';d.appendChild(f);if(window.gtag)gtag('event','demo_start',{{page:'{e(ef['file'])}'}});}});}})();
 </script>
 
-<h2>What is in the pack</h2>
-<p>{e(ef['more'])}</p>
-<div class="t"><table>
-<tbody>
-{frows}</tbody>
-</table></div>
+<h2>{e(ef['pack_h'])}</h2>
+<p>{e(ef['pack'])}</p>
+<p>{ef['nxt']}</p>
 
 <div class="cta">
 <p><a href="{e(itch)}">Get {e(name)} on itch.io</a></p>
-{free}<p>There's also a bundle of my Godot 4 packs: <a href="{e(utm(BUNDLE, ef['file']))}">the complete collection</a>.</p>
+{free}<p>{bundle}</p>
 </div>
-
-<h2>More effects to try</h2>
-<ul class="list">
-{others}</ul>
-
-<footer>
-<p>All packs and guides: <a href="../">Godot 4 VFX Packs by gennai</a>. <a href="{SHOP}/?utm_source=github_pages&amp;utm_medium=vfx">itch.io author page</a></p>
-</footer>
 </main>
 </body>
 </html>
@@ -309,13 +359,13 @@ d.textContent='';d.appendChild(f);if(window.gtag)gtag('event','demo_start',{{pag
         (out / f"{ef['file']}.html").write_text(page, encoding="utf-8", newline="\n")
         pages.append(ef)
     # list page
-    live = [ef for ef in EFFECTS if ef["live"]]
+    live = [ef for ef in EFFECTS if ef["live"] and not ef.get("to")]
     items = "".join(f'<li><a href="{ef["file"]}.html">{e(ef["h1"])}</a>. {e(ef["short"])} ({e(ef["brand"])})</li>\n' for ef in live)
     ldl = {"@context": "https://schema.org", "@type": "ItemList", "name": "Godot 4 VFX you can try in your browser",
            "url": f"{BASE}vfx/", "itemListElement": [{"@type": "ListItem", "position": i, "url": ef["url"], "name": ef["h1"]}
                                                       for i, ef in enumerate(live, 1)]}
     lt = "Godot 4 VFX you can try in your browser"
-    ld_desc = (f"{len(live)} effects for Godot 4 (fire, explosions, lightning, ice, weather, sword trails, dissolve, status effects), "
+    ld_desc = (f"{len(live)} effects for Godot 4 (fire, lightning, weather, sword trails, status effects), "
                "each with GDScript and an in-page demo.")
     page = f"""<!doctype html>
 <html lang="en">

@@ -6,11 +6,11 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-439CSY86RJ');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Add sword trails and slashes to any weapon in Godot 4</title>
-<meta name="description" content="A trail that follows the blade, slash arcs and hit sparks. 5 lines of GDScript, a demo that runs in the page, and the EDGEFLUX pack for Godot 4.4+.">
+<meta name="description" content="Trail, slash arc and hit spark for a Godot 4 weapon using EDGEFLUX nodes. Settings I ran, a renderer comparison and a demo.">
 <link rel="canonical" href="https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Add sword trails and slashes to any weapon in Godot 4">
-<meta property="og:description" content="A trail that follows the blade, slash arcs and hit sparks. 5 lines of GDScript, a demo that runs in the page, and the EDGEFLUX pack for Godot 4.4+.">
+<meta property="og:description" content="Trail, slash arc and hit spark for a Godot 4 weapon using EDGEFLUX nodes. Settings I ran, a renderer comparison and a demo.">
 <meta property="og:url" content="https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html">
 <meta property="og:image" content="https://kai777123.github.io/gennai-vfx/img/edgeflux_weapon_trails.gif">
 <script type="application/ld+json">
@@ -18,11 +18,11 @@
  "@context": "https://schema.org",
  "@type": "TechArticle",
  "headline": "Add sword trails and slashes to any weapon in Godot 4",
- "description": "A trail that follows the blade, slash arcs and hit sparks. 5 lines of GDScript, a demo that runs in the page, and the EDGEFLUX pack for Godot 4.4+.",
+ "description": "Trail, slash arc and hit spark for a Godot 4 weapon using EDGEFLUX nodes. Settings I ran, a renderer comparison and a demo.",
  "url": "https://kai777123.github.io/gennai-vfx/vfx/sword-trail-and-slash-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/edgeflux_weapon_trails.gif",
  "datePublished": "2026-11-16",
- "dateModified": "2026-11-16",
+ "dateModified": "2026-12-28",
  "author": {
   "@type": "Person",
   "name": "gennai",
@@ -45,6 +45,7 @@
 :root{--btn:#0b5cd5;--btnfg:#fff;--head:var(--panel)}@media (prefers-color-scheme:dark){:root{--btn:#3d7fe0}}
 .demo{position:relative;width:100%;aspect-ratio:16/9;background:#101014;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.6rem;padding:12px;text-align:center}
 .demo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.demo:has(button){aspect-ratio:auto;min-height:14rem}
 .demo button{font:600 1.05rem system-ui,sans-serif;background:var(--btn);color:var(--btnfg);border:0;border-radius:8px;padding:.8rem 1.4rem;cursor:pointer}
 .demo button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .demo .note{color:#b8b8c4;font-size:.85rem;margin:0;max-width:30rem}
@@ -59,30 +60,38 @@ ul.list li{margin:.5em 0}
 <main>
 <p class="meta"><a href="../">Godot 4 VFX Packs by gennai</a> › <a href="./">Try the effects</a></p>
 <h1>Add sword trails and slashes to any weapon in Godot 4</h1>
-<p class="meta">Updated 2026-11-16. Tested on Godot 4.4.1 and 4.7.2, Forward+ and Compatibility.</p>
+<p class="meta">Updated 2026-12-28. I swung a test blade with these settings on Godot 4.8 and 4.4.1 (an RTX 4060 Ti).</p>
 
-<p>A sword trail in Godot 4 is a ribbon that follows two points on the blade and fades out behind them. With EDGEFLUX you add an EdgefluxWeaponTrail3D under the weapon and set base_offset and tip_offset. After that it draws itself. Set auto_emit_speed and it only draws while the blade is moving fast. A slash arc is one call, slash(), and slash(true) sweeps the other way for combo strings. hit() puts sparks where the blade lands. The pack has 33 presets, 26 in 3D and 7 in 2D: trails, slashes, thrusts, claws, parries, energy shields, ground slams and dashes. It&#x27;s for Godot 4.4 and newer and uses no textures. The code and a demo that runs in the page follow.</p>
+<p>EDGEFLUX adds the streak behind a swinging blade, the arc of a slash and the spark where it lands. The weapon trail follows two points on your sword, one near the guard and one at the tip, and begins emitting on its own once the blade moves faster than the speed you give it. slash() and hit() are separate one-off calls that you trigger from an attack animation. Building one ribbon by hand is a good exercise, and my sword trail tutorial walks through it with ImmediateMesh. Stay here if you would rather use finished nodes: 33 presets, 26 for 3D and 7 for 2D, among them five different trail looks.</p>
+<p><strong><a href="../sword-trail-godot-4.html">Do it by hand: how to make a sword trail and slash effect in Godot 4</a></strong></p>
 
 <figure>
 <img src="../img/edgeflux_weapon_trails.gif" alt="Sword trails in five looks following a swinging blade in Godot 4" width="960" height="540">
 <figcaption>A trail that follows the blade, in five looks, and stays smooth on fast swings.</figcaption>
 </figure>
 
-<h2>The code</h2>
+<h2>Settings for a blade</h2>
 <pre><code>$Sword/WeaponTrail.base_offset = Vector3(0, 0.2, 0)
 $Sword/WeaponTrail.tip_offset = Vector3(0, 1.1, 0)
-$Sword/WeaponTrail.auto_emit_speed = 4.0           # only draws while the blade moves fast
-$Slash.slash()                                     # slash(true) sweeps the other way
-$Hit.hit(point, normal)
+$Sword/WeaponTrail.auto_emit_speed = 4.0            # draws by itself while you swing
+$Slash.slash()                                      # slash(true) sweeps the other way
+$Hit.hit(point, normal)                             # spark and flash where the blade lands
 </code></pre>
-<p>The trail node goes under the blade. Slash and hit nodes can stay in the scene, or you can spawn a preset that frees itself when it&#x27;s done.</p>
+<p>WeaponTrail is an EdgefluxWeaponTrail3D parented to the sword, so both offsets are measured from it and move with your model. $Slash and $Hit are EdgefluxSlash3D and EdgefluxHit3D. hit() takes the contact point and the surface normal.</p>
 
-<h2>Try it in your browser</h2>
+<h2>Swing, slash and hit in one frame</h2>
+<figure>
+<img src="../img/vfx_sword_three_renderers.jpg" alt="A sword trail, slash arc and hit spark in Forward+, Mobile and Compatibility" loading="lazy" width="1198" height="229">
+<figcaption>Mid-swing, with the slash and hit fired together. Godot 4.8.</figcaption>
+</figure>
+<p>The blade moved at about 7 m/s during the swing, past the 4.0 gate, and stayed near zero at rest, so the trail came and went on its own. I could not see a difference between Forward+, Mobile and Compatibility in the trail, the arc or the spark.</p>
+
+<h2>Swing it</h2>
 <div class="demo" id="demo" data-src="../demo/edgeflux/index.html">
-<button type="button" id="demo-go">Try it in your browser</button>
-<p class="note">It loads the pack's own demo, about 8 MB the first time, and it opens on its first scene, “Weapon Trails”. Left and right arrow keys, or the on-screen buttons, move to other scenes. A desktop browser works best; after the download, the first start takes a few seconds on a desktop PC and longer on a slow one.</p>
+<button type="button" id="demo-go">Open the trail demo</button>
+<p class="note">Clicking brings in around 8 MB. It opens on its first scene, “Weapon Trails”, and the remaining scenes are an arrow press away. A desktop browser handles it best.</p>
 </div>
-<noscript><p><a href="../demo/edgeflux/index.html">Open the demo in its own page</a>.</p></noscript>
+<noscript><p><a href="../demo/edgeflux/index.html">EDGEFLUX demo on its own page</a>.</p></noscript>
 <script>
 (function(){var b=document.getElementById('demo-go'),d=document.getElementById('demo');
 b.addEventListener('click',function(){var f=document.createElement('iframe');f.src=d.getAttribute('data-src');
@@ -90,25 +99,14 @@ f.title='EDGEFLUX demo';f.allow='autoplay; fullscreen';f.setAttribute('allowfull
 d.textContent='';d.appendChild(f);if(window.gtag)gtag('event','demo_start',{page:'sword-trail-and-slash-godot-4'});});})();
 </script>
 
-<h2>What is in the pack</h2>
-<p>You also get four hit styles, parry and clash flashes, shields that ripple where they&#x27;re hit, and a cel-shaded look. I set it up so an idle sword leaves nothing behind.</p>
-<div class="t"><table>
-<tbody>
-<tr><th>Pack</th><td><a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=vfx&amp;utm_campaign=sword-trail-and-slash-godot-4">Sword Trail &amp; Slash VFX for Godot 4 (EDGEFLUX)</a></td></tr><tr><th>Presets</th><td>33 (26 3D, 7 2D)</td></tr><tr><th>Godot</th><td>4.4 or newer, tested on 4.4.1 and 4.7.2</td></tr><tr><th>Renderers</th><td>Forward+, Mobile, Compatibility (Web exports use Compatibility)</td></tr><tr><th>Textures</th><td>none: everything is made in code</td></tr></tbody>
-</table></div>
+<h2>Beyond the ribbon</h2>
+<p>Four hit styles, parry and clash flashes, shields and a cel-shaded option are in there as well. Every shape comes from code, and the minimum engine version is 4.4.</p>
+<p>Combine it with <a href="lightning-bolt-godot-4.html">electric strikes</a> or <a href="status-effects-godot-4.html">afflictions on the target</a>.</p>
 
 <div class="cta">
 <p><a href="https://gennai.itch.io/edgeflux-melee-combat-vfx?utm_source=github_pages&amp;utm_medium=vfx&amp;utm_campaign=sword-trail-and-slash-godot-4">Get Sword Trail &amp; Slash VFX for Godot 4 (EDGEFLUX) on itch.io</a></p>
-<p>There's also a bundle of my Godot 4 packs: <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=vfx&amp;utm_campaign=sword-trail-and-slash-godot-4">the complete collection</a>.</p>
+<p>Sword effects from this pack are included in <a href="https://gennai.itch.io/godot-4-vfx-complete-collection?utm_source=github_pages&amp;utm_medium=vfx&amp;utm_campaign=sword-trail-and-slash-godot-4">the complete collection</a>.</p>
 </div>
-
-<h2>More effects to try</h2>
-<ul class="list">
-<li><a href="burn-any-mesh-godot-4.html">Burn any mesh in Godot 4</a></li><li><a href="blow-up-anything-godot-4.html">Blow up anything in Godot 4</a></li><li><a href="lightning-bolt-godot-4.html">Strike lightning between any two points in Godot 4</a></li><li><a href="freeze-and-shatter-godot-4.html">Freeze and shatter any mesh in Godot 4</a></li><li><a href="rain-and-weather-godot-4.html">Add rain, snow and storms to a Godot 4 scene</a></li><li><a href="dissolve-to-ash-godot-4.html">Dissolve any mesh to ash or stone in Godot 4</a></li><li><a href="status-effects-godot-4.html">Put burn, freeze, shock, poison and petrify on any mesh in Godot 4</a></li></ul>
-
-<footer>
-<p>All packs and guides: <a href="../">Godot 4 VFX Packs by gennai</a>. <a href="https://gennai.itch.io/?utm_source=github_pages&amp;utm_medium=vfx">itch.io author page</a></p>
-</footer>
 </main>
 <footer class="site-foot"><div class="in"><span>Godot 4 VFX notes by <a href="../about.html">gennai</a></span><a href="../">All pages</a><a href="https://gennai.itch.io/">itch.io</a><a href="https://github.com/kai777123/godot-4-free-vfx">Free on GitHub</a></div></footer>
 </body>

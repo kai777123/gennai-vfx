@@ -22,7 +22,7 @@
  "url": "https://kai777123.github.io/gennai-vfx/explosion-effect-godot-4.html",
  "image": "https://kai777123.github.io/gennai-vfx/img/diy_explosion_godot4.png",
  "datePublished": "2026-11-06",
- "dateModified": "2026-12-25",
+ "dateModified": "2026-12-28",
  "author": {"@type": "Person", "name": "gennai", "url": "https://kai777123.github.io/gennai-vfx/about.html"},
  "proficiencyLevel": "Beginner",
  "dependencies": "Godot 4.4 or newer",
@@ -36,7 +36,7 @@
 <main>
 <p class="meta"><a href="./">Godot 4 VFX Packs by gennai</a> › Guides</p>
 <h1>How to make an explosion effect in Godot 4</h1>
-<p class="meta">Updated 2026-12-25. Tested on Godot 4.4.1, 4.7.2 and 4.8, Forward+, Mobile and Compatibility.</p>
+<p class="meta">Updated 2026-12-28. Tested on Godot 4.4.1, 4.7.2 and 4.8, Forward+, Mobile and Compatibility.</p>
 
 <p>Short version: an explosion is five layers that start at the same moment and end at different times. A flash of light that is gone in a tenth of a second, a fireball that burns from white to soot in under a second, smoke that keeps rising for three, a ring of dust pushed over the floor, and debris that falls back down. Each layer on its own looks like nothing much. It's the timing between them that makes it read as a blast. Below is all of it in one script and three short shaders, then how to change it for other kinds of explosion, and where this approach runs out. The pack I sell is at the end.</p>
 
@@ -373,7 +373,12 @@ void fragment() {
 </figure>
 <p>There's a free shockwave node on the same page under Download demo, and the free versions of all my packs are on <a href="https://github.com/kai777123/godot-4-free-vfx/tree/main/explosion">GitHub</a> under MIT.</p>
 
-<p>Want to see the pack's version run? <a href="vfx/blow-up-anything-godot-4.html">Blow up anything in Godot 4</a> has the call and a demo in the page.</p>
+<h2 id="pack-blast">Setting off a BLASTLUX blast from code</h2>
+<p>Blastlux.detonate() returns the blast node and frees it when it is done; connect its detonated and shocked signals if you want to know what it hit. Two groups change how a mesh takes it. <a href="demo/blastlux/index.html">Try the pack's demo in your browser</a>.</p>
+<pre><code>Blastlux.detonate(self, "blast_frag_medium", hit_point)
+$Crate/Mesh.add_to_group("blastlux_targets")     # reacts even without a collider
+$Crate/Mesh.add_to_group("blastlux_breakable")   # flies apart when the blast is close
+</code></pre>
 
 <!-- gs-links -->
 <p>If you only want a single shader to start from, I posted these on godotshaders.com under MIT: <a href="https://godotshaders.com/shader/shockwave-ring-shader-expanding-ground-blast/">Shockwave Ring Shader (Expanding Ground Blast)</a>, <a href="https://godotshaders.com/shader/explosion-fireball-shader/">Explosion Fireball Shader</a> and <a href="https://godotshaders.com/shader/pixel-art-explosion-shader-2d/">Pixel Art Explosion Shader (2D)</a>. The full list is on the <a href="./#shaders">main page</a>.</p>
