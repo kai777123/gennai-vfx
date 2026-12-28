@@ -173,7 +173,7 @@ void fragment() {
 <tr><td>Shader below, fade 1.0 / 0.5 / 0.0</td><td>60 / 101 / 127</td><td>60 / 101 / 127</td><td>64 / 102 / 128</td></tr>
 </tbody>
 </table></div>
-<p>Godot 4.4.1, 4.7.2 and 4.8 gave the same values on an RTX 4060 Ti. The Mobile doubling assumes HDR 2D is off, the default: with it on, 4.7.2 and 4.8 need no doubling (4.4.1 still did).</p>
+<p>Godot 4.4.1, 4.7.2 and 4.8 gave the same values on an RTX 4060 Ti. The Mobile doubling assumes HDR 2D is off, the default. With it on, 4.6.3, 4.7.2 and 4.8 need no doubling, while 4.4.1 and 4.5.2 still do. A <code>SubViewport</code> follows its own <code>use_hdr_2d</code>, not the project setting.</p>
 <pre><code>shader_type spatial;
 render_mode unshaded, blend_mul;
 
@@ -195,7 +195,7 @@ void fragment() {
 	vec3 c = mix(vec3(1.0), tint.rgb, fade);
 #endif
 #if CURRENT_RENDERER == RENDERER_MOBILE
-	c *= 2.0; // only with HDR 2D off
+	c *= 2.0; // HDR 2D off, or any Godot before 4.6
 #endif
 	ALBEDO = c;
 }</code></pre>
